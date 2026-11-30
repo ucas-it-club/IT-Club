@@ -31,7 +31,8 @@ before(async () => {
   newsId = (
     await db.query("insert into club_news(data) values($1) returning id", [JSON.stringify(payload)])
   ).rows[0].id;
-  await migrate(db, { from: "media_news_access" });
+  // Writes `data`, which 20261126120000_drop_content_data removes.
+  await migrate(db, { from: "media_news_access", before: "drop_content_data" });
   for (const [id, role] of [
     [owner, "super_admin"],
     [editor, "editor"],

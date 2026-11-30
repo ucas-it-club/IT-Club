@@ -7,6 +7,7 @@ import {
   articleFields,
   articleFromRow,
   articleToRow,
+  toColumns,
 } from "./public-api";
 import { prepareImage } from "./images";
 import {
@@ -149,14 +150,20 @@ export async function saveContent(
   const { publicationStatus, ...content } = value;
   contentSchema.parse(content);
 
+  const values: Record<string, unknown> = {
+    ...(kind === "events" || kind === "news"
+      ? articleToRow(kind, content)
+      : toColumns(kind, content)),
+    ...(kind === "news" ? { publication_status: publicationStatus ?? "draft" } : {}),
+    ...(slug === undefined ? {} : { slug }),
+  };
+
   if (id && kind !== originalKind) {
-    // The RPC inserts `data`; the column trigger fills the columns from it.
-    // shortcut: still the app shape, rewrite the RPC to columns in the drop-`data` PR (#50).
     const moved = await supabase().rpc("club_move_article", {
       source_kind: originalKind,
       target_kind: kind,
       article_id: id,
-      new_data: value,
+      new_data: values,
       new_slug: slug ?? null,
     });
     check(moved.error);
@@ -166,11 +173,6 @@ export async function saveContent(
   }
 
   const table = contentTables[kind];
-  const values: Record<string, unknown> = {
-    ...(kind === "events" || kind === "news" ? articleToRow(kind, content) : { data: content }),
-    ...(kind === "news" ? { publication_status: publicationStatus ?? "draft" } : {}),
-    ...(slug === undefined ? {} : { slug }),
-  };
   const query = id
     ? supabase().from(table).update(values).eq("id", id)
     : supabase().from(table).insert(values);
@@ -215,7 +217,10 @@ export async function removeContent(kind: ContentCollection, id: string) {
 }
 
 export async function saveSettings(data: Settings) {
-  const { error } = await supabase().from("club_settings").upsert({ id: "public", data });
+  // Upsert: the row only exists once settings or team visibility were first saved.
+  const { error } = await supabase()
+    .from("club_settings")
+    .upsert({ id: "public", ...toColumns("settings", data) });
   check(error);
   changed();
 }
