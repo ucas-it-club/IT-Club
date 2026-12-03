@@ -70,6 +70,11 @@ export type Content = {
   /** Events: presenters and organizers in display order, from club_event_people. */
   people?: EventPerson[];
   eventRegistration?: EventRegistration;
+  /** Events: how many attended, entered by admins. */
+  attendeeCount?: number;
+  campusBranch?: CampusBranch;
+  /** Events: linked club_partners ids, from club_event_partners. */
+  partnerIds?: string[];
   createdAt?: string;
   updatedAt?: string;
   updatedBy?: string;
@@ -117,6 +122,9 @@ export function personField(person: EventPerson, key: "name" | "bio", lang: Lang
 }
 
 export const maxEventPeople = 6;
+
+export const campusBranches = ["male", "female", "both"] as const;
+export type CampusBranch = (typeof campusBranches)[number];
 
 export type EventRegistration = {
   enabled: boolean;

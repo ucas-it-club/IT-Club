@@ -40,6 +40,8 @@ const eventRow = {
   registration_name_enabled: true,
   registration_phone_enabled: false,
   registration_attendance_enabled: true,
+  attendee_count: 0,
+  campus_branch: "female",
 };
 
 const event = {
@@ -63,6 +65,8 @@ const event = {
     phoneEnabled: false,
     attendanceEnabled: true,
   },
+  attendeeCount: 0,
+  campusBranch: "female",
 };
 
 const bare = {
@@ -102,6 +106,8 @@ test("null columns stay unset on read, and news always has featured", () => {
     registration_name_enabled: null,
     registration_phone_enabled: null,
     registration_attendance_enabled: null,
+    attendee_count: null,
+    campus_branch: null,
   });
   assert.deepEqual(plain(sparse), { ...bare, images: [], status: "past" });
   assert.ok(!("featured" in sparse) && !("eventRegistration" in sparse));
@@ -137,6 +143,8 @@ test("missing optional fields save as null, so an edit clears them", () => {
     "registration_name_enabled",
     "registration_phone_enabled",
     "registration_attendance_enabled",
+    "attendee_count",
+    "campus_branch",
   ])
     assert.equal(row[key], null, key);
 });
@@ -163,4 +171,24 @@ test("public reads select columns for events and news, not data", async () => {
   assert.equal(data.news[0].title_en, "News");
   assert.equal(data.news[0].featured, true);
   assert.equal(data.news[0].slug, "n");
+});
+
+test("public reads attach each event's partner ids", async () => {
+  const fetcher = async (input) => {
+    const url = new URL(input);
+    if (url.pathname.endsWith("club_events"))
+      return Response.json([
+        { id: "e1", ...eventRow },
+        { id: "e2", ...eventRow },
+      ]);
+    if (url.pathname.endsWith("club_event_partners"))
+      return Response.json([
+        { event_id: "e1", partner_id: "p1" },
+        { event_id: "e1", partner_id: "p2" },
+      ]);
+    return Response.json([]);
+  };
+  const { data } = await compile({ fetch: fetcher }).loadPublic(fetcher);
+  const ids = Object.fromEntries(data.events.map((e) => [e.id, plain(e.partnerIds)]));
+  assert.deepEqual(ids, { e1: ["p1", "p2"], e2: [] });
 });
