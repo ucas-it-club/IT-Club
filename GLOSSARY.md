@@ -56,5 +56,5 @@ A visitor signing up to attend one Event.
 _Avoid_: application, signup sheet
 
 **Contribution**:
-One piece of work a Member did for one Event or activity, such as organizing, presenting, design or media coverage. Recorded and approved by admins, never by the Member. Visible to admins only, never on the public site.
+One piece of work a person did for one Event: organizing, presenting, design, media coverage or coordination. Each person row on an Event is a Contribution (outside presenters included). Recorded and approved by admins, never by the Member. Only rows with "show on Event page" turned on (presenters and organizers) are public, on the Event page; hours, details, proof and approver stay admin-only.
 _Avoid_: achievement (an Achievement is a club-level result shown on the site)

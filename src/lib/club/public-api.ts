@@ -212,7 +212,8 @@ export function articleToRow(kind: Article, value: Omit<Content, "id">) {
  * The app keys of the tables whose typed columns map one to one (issue #50).
  * Each column is the key in snake_case. Members' student_id, email and
  * show_on_team are left out: visitors cannot read the first two, and the
- * editor does not set any of them, so a save must not reset them. Private
+ * editor does not set any of them, so a save must not reset them. The member
+ * record is its own kind, since visitors cannot read it either. Private
  * details live in club_member_private, read by super admins only.
  */
 const columnKeys = {
@@ -232,6 +233,9 @@ const columnKeys = {
     "linkedinUrl",
     "profileEnabled",
     "memberStatus",
+  ],
+  /** Members' record (issue #96): admins read it with their session; visitors cannot. */
+  memberRecord: [
     "certificateName_en",
     "campusBranch",
     "major",

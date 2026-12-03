@@ -31,15 +31,26 @@ test("a submission reaches the RPC with the service key and the visitor's IP", a
   );
   assert.equal(result.status, 200);
   assert.deepEqual(await result.json(), { message: "شكرًا لك" });
-  assert.equal(mock.calls.length, 1);
-  assert.equal(mock.calls[0].url, "https://test.invalid/rest/v1/rpc/club_submit_form");
-  assert.equal(mock.calls[0].init.headers.authorization, "Bearer server-only");
-  assert.deepEqual(JSON.parse(mock.calls[0].init.body), {
+  assert.equal(mock.calls.length, 2);
+  // The attempt is counted first, in its own transaction, so refused submissions count too.
+  assert.equal(mock.calls[0].url, "https://test.invalid/rest/v1/rpc/club_form_attempt");
+  assert.deepEqual(JSON.parse(mock.calls[0].init.body), { form_slug: "join", ip: "203.0.113.7" });
+  assert.equal(mock.calls[1].url, "https://test.invalid/rest/v1/rpc/club_submit_form");
+  for (const call of mock.calls)
+    assert.equal(call.init.headers.authorization, "Bearer server-only");
+  assert.deepEqual(JSON.parse(mock.calls[1].init.body), {
     form_slug: "join",
     answers,
     website: "",
     ip: "203.0.113.7",
   });
+});
+
+test("a rate-limited attempt is refused without submitting", async () => {
+  const mock = fakeHttp(400, { code: "P0001", message: "form_rate_limited" });
+  const result = await handleSubmitForm(post({ slug: "join", answers }), config, mock.http);
+  assert.equal(result.status, 429);
+  assert.equal(mock.calls.length, 1);
 });
 
 test("without Cloudflare's header the first forwarded address is used", async () => {
@@ -49,7 +60,7 @@ test("without Cloudflare's header the first forwarded address is used", async ()
     config,
     mock.http,
   );
-  assert.equal(JSON.parse(mock.calls[0].init.body).ip, "198.51.100.4");
+  assert.equal(JSON.parse(mock.calls[1].init.body).ip, "198.51.100.4");
 });
 
 test("database refusals come back as their code with a matching status", async () => {

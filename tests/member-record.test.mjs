@@ -101,8 +101,9 @@ test("visitors read the public columns but not student ID, email or private deta
   const row = await one(`select ${api.columnList("members")} from club_members where id=$1`, [
     memberId,
   ]);
-  assert.equal(row.certificate_name_en, "Full English Name");
   assert.equal(row.member_status, "active");
+  // The member record is admin-only (20261203160000_review_fixes).
+  await denied(db.query("select certificate_name_en from club_members"));
   await denied(db.query("select student_id from club_members"));
   await denied(db.query("select email from club_members"));
   await denied(db.query("select * from club_member_private"));
@@ -154,25 +155,26 @@ test("super admins read, change and remove private details", async () => {
   assert.equal((await db.query("select * from club_member_private")).rows.length, 0);
 });
 
-test("member saves carry the new public fields and status, never student ID or email", () => {
-  const value = {
+test("member saves carry the record and status, never student ID or email", () => {
+  const record = {
     certificateName_en: "Full English Name",
     campusBranch: "female",
     major: "Software Engineering",
     graduationYear: 2027,
     joinedOn: "2025-10-01",
     behanceUrl: "https://www.behance.net/example",
-    memberStatus: "alumni",
   };
-  const row = api.toColumns("members", value);
+  const row = api.toColumns("memberRecord", record);
   assert.equal(row.certificate_name_en, "Full English Name");
   assert.equal(row.graduation_year, 2027);
   assert.equal(row.joined_on, "2025-10-01");
   assert.equal(row.behance_url, "https://www.behance.net/example");
-  assert.equal(row.member_status, "alumni");
-  assert.deepEqual(JSON.parse(JSON.stringify(api.fromColumns("members", row))), {
-    ...value,
-    images: [],
-  });
-  assert.doesNotMatch(api.columnList("members"), /student_id|email|whatsapp|notes/);
+  assert.deepEqual(JSON.parse(JSON.stringify(api.fromColumns("memberRecord", row))), record);
+  const member = api.toColumns("members", { ...record, memberStatus: "alumni" });
+  assert.equal(member.member_status, "alumni");
+  // The public select and the record never overlap, so visitors' reads stay inside their grant.
+  assert.doesNotMatch(
+    api.columnList("members"),
+    /student_id|email|whatsapp|notes|certificate|major|graduation|joined|behance|campus/,
+  );
 });

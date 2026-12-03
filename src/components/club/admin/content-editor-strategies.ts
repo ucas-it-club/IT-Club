@@ -1,6 +1,7 @@
 import { ensureEventSheet } from "@/lib/club/sheets";
 import {
   campusBranches,
+  memberStatuses,
   eventDetailsSchema,
   type Content,
   type ContentCollection,
@@ -99,7 +100,7 @@ const strategies: Record<ContentCollection, ContentEditorStrategy> = {
         committee,
         gender,
         isFounder: committee === "administrative",
-        memberStatus: values["memberStatus"] || "active",
+        memberStatus: memberStatuses.find((s) => s === values["memberStatus"]) ?? "active",
       };
       // Blank optional fields stay absent, which a save writes as null.
       const branch = values["campusBranch"];

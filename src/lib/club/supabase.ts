@@ -7,6 +7,8 @@ import {
   articleFields,
   articleFromRow,
   articleToRow,
+  columnList,
+  fromColumns,
   toColumns,
 } from "./public-api";
 import { prepareImage } from "./images";
@@ -155,6 +157,8 @@ export async function saveContent(
     ...(kind === "events" || kind === "news"
       ? articleToRow(kind, content)
       : toColumns(kind, content)),
+    // The editor shows the member record only once loadMemberRecords has filled it in.
+    ...(kind === "members" ? toColumns("memberRecord", content) : {}),
     ...(kind === "news" ? { publication_status: publicationStatus ?? "draft" } : {}),
     ...(slug === undefined ? {} : { slug }),
   };
@@ -223,6 +227,19 @@ export async function saveMemberPrivate(memberId: string, details: MemberPrivate
     .from("club_member_private")
     .upsert({ member_id: memberId, ...details, updated_at: new Date().toISOString() });
   check(error);
+}
+
+export const memberRecordsKey = ["member-records"] as const;
+
+/** Every member's record (issue #96) by id, read with the admin session; visitors cannot read it. */
+export async function loadMemberRecords(): Promise<Record<string, Partial<Content>>> {
+  const fields = `id,${columnList("memberRecord")}`;
+  return Object.fromEntries(
+    (await rows("club_members", "id", "id", fields)).map((row) => [
+      String(row["id"]),
+      fromColumns("memberRecord", row) as Partial<Content>,
+    ]),
+  );
 }
 
 export const memberSkillsKey = ["member-skills"] as const;

@@ -43,6 +43,8 @@ import {
   saveMemberSkills,
   memberSkillsKey,
   loadMemberSkills,
+  loadMemberRecords,
+  memberRecordsKey,
   removeContent,
   saveSettings,
   setTeamVisibility,
@@ -57,6 +59,7 @@ import {
   contentSchema,
   defaultEventRegistration,
   eventPeople,
+  membershipLength,
   publicPeople,
   safeUrl,
   type Content,
@@ -288,7 +291,15 @@ function AdminWorkspace({ role, user }: { role: string; user: User }) {
     enabled: tab === "members",
   });
   const [articleSearch, setArticleSearch] = useState({ events: "", news: "" });
-  const managedMembers = data.members.filter((item) => canManageMember(role, item));
+  // Visitors cannot read the member record, so the public data lacks it; merge the admin read.
+  const memberRecords = useQuery({
+    queryKey: memberRecordsKey,
+    queryFn: loadMemberRecords,
+    enabled: tab === "members",
+  });
+  const managedMembers = data.members
+    .filter((item) => canManageMember(role, item))
+    .map((item) => ({ ...item, ...memberRecords.data?.[item.id] }));
   const memberItems = managedMembers
     .filter((item) =>
       [item.title, item.title_en].some((name) =>
@@ -389,7 +400,10 @@ function AdminWorkspace({ role, user }: { role: string; user: User }) {
             ...collections
               .filter((x) => x !== "news" || canManageNews(role))
               .map((x) => [x, labels[x][ar ? 0 : 1]]),
-            ["contributions", ar ? "المساهمات" : "Contributions"],
+            // Same roles as club_private.can_manage_events(); events_editor has its own list.
+            ...(role === "editor" || role === "super_admin"
+              ? [["contributions", ar ? "المساهمات" : "Contributions"]]
+              : []),
             ["joinRequests", ar ? "طلبات الانضمام" : "Applications"],
             ["contactMessages", ar ? "الرسائل" : "Messages"],
             ["feedback", ar ? "ملاحظات الموقع" : "Site feedback"],
@@ -634,23 +648,41 @@ function AdminWorkspace({ role, user }: { role: string; user: User }) {
         {activeCollection &&
           activeCollection !== "news" &&
           (editing !== undefined ? (
-            <ContentEditor
-              manageEventSheets={role === "super_admin" || eventsOnly}
-              memberRole={role}
-              key={tab + (editing?.id || "new")}
-              kind={activeCollection}
-              item={editing}
-              onDirtyChange={setDirty}
-              onCancel={() => {
-                setEditing(undefined);
-                setDirty(false);
-              }}
-              onSaved={() => {
-                setEditing(undefined);
-                setDirty(false);
-                setNotice(ar ? "تم نشر المحتوى." : "Content published.");
-              }}
-            />
+            // A save writes the whole member record, so an existing member opens only once
+            // it has loaded; otherwise the blanks would clear it.
+            activeCollection === "members" && editing && !memberRecords.data ? (
+              <p role={memberRecords.error ? "alert" : "status"}>
+                {memberRecords.error
+                  ? ar
+                    ? "تعذّر تحميل سجل العضو. أعد تحميل الصفحة."
+                    : "Could not load the member record. Reload the page."
+                  : ar
+                    ? "جارٍ التحميل…"
+                    : "Loading…"}
+              </p>
+            ) : (
+              <ContentEditor
+                manageEventSheets={role === "super_admin" || eventsOnly}
+                memberRole={role}
+                key={tab + (editing?.id || "new")}
+                kind={activeCollection}
+                item={
+                  activeCollection === "members" && editing
+                    ? { ...editing, ...memberRecords.data?.[editing.id] }
+                    : editing
+                }
+                onDirtyChange={setDirty}
+                onCancel={() => {
+                  setEditing(undefined);
+                  setDirty(false);
+                }}
+                onSaved={() => {
+                  setEditing(undefined);
+                  setDirty(false);
+                  setNotice(ar ? "تم نشر المحتوى." : "Content published.");
+                }}
+              />
+            )
           ) : (
             <>
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -1111,6 +1143,7 @@ export function ContentEditor({
         await saveEventPartners(savedId, partnerIds);
       }
       // Private details save after the member row; the fields exist only for super admins.
+      if (editorStrategy.member) void queryClient.invalidateQueries({ queryKey: memberRecordsKey });
       const privateDetails = editorStrategy.member ? memberPrivateFromForm(values) : null;
       if (privateDetails) {
         await saveMemberPrivate(savedId, privateDetails);
@@ -1562,6 +1595,10 @@ export function ContentEditor({
             <label className="block">
               <span className="mb-2 block">{ar ? "تاريخ الانضمام" : "Join date"}</span>
               <Input name="joinedOn" type="date" defaultValue={item?.joinedOn ?? ""} />
+              <MembershipLength
+                ar={ar}
+                length={membershipLength(item?.joinedOn, new Date().toLocaleDateString("en-CA"))}
+              />
             </label>
           </div>
           <MemberSkillsFields ar={ar} memberId={item?.id ?? ""} />
@@ -1959,5 +1996,23 @@ export function ContentEditor({
         </BrandButton>
       </div>
     </form>
+  );
+}
+
+/** Membership length from the saved join date (issue #96). */
+function MembershipLength({
+  ar,
+  length,
+}: {
+  ar: boolean;
+  length: ReturnType<typeof membershipLength>;
+}) {
+  if (!length) return null;
+  return (
+    <span className="mt-2 block text-sm text-muted-foreground">
+      {ar
+        ? `مدة العضوية: ${length.years} سنة و${length.months} شهر`
+        : `Member for ${length.years} years, ${length.months} months`}
+    </span>
   );
 }

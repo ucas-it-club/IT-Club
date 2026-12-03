@@ -18,8 +18,9 @@ const statusOf: Record<string, number> = {
 };
 
 /**
- * A visitor's form submission. All answer checks, the honeypot and the rate limit live in
- * club_submit_form; this only adds the visitor's IP, which a browser must not be trusted to send.
+ * A visitor's form submission. club_form_attempt counts every attempt against the rate limit;
+ * club_submit_form checks the honeypot and the answers. This only adds the visitor's IP, which a
+ * browser must not be trusted to send.
  */
 export async function handleSubmitForm(req: Request, config: Config, http: typeof fetch = fetch) {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
@@ -49,20 +50,25 @@ export async function handleSubmitForm(req: Request, config: Config, http: typeo
     const ip =
       req.headers.get("cf-connecting-ip") ||
       (req.headers.get("x-forwarded-for") || "").split(",")[0]!.trim();
-    const response = await http(`${config.url}/rest/v1/rpc/club_submit_form`, {
-      method: "POST",
-      headers: {
-        apikey: config.secret,
-        authorization: `Bearer ${config.secret}`,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
+    const rpc = (name: string, args: Record<string, unknown>) =>
+      http(`${config.url}/rest/v1/rpc/${name}`, {
+        method: "POST",
+        headers: {
+          apikey: config.secret,
+          authorization: `Bearer ${config.secret}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify(args),
+      });
+    // Its own call, so the attempt stays counted when the submission below is refused.
+    let response = await rpc("club_form_attempt", { form_slug: slug, ip });
+    if (response.ok)
+      response = await rpc("club_submit_form", {
         form_slug: slug,
         answers,
         website: typeof website === "string" ? website : "",
         ip,
-      }),
-    });
+      });
     const result = await response.json().catch(() => null);
     if (response.ok) return reply(200, { message: typeof result === "string" ? result : null });
     const code = typeof result?.message === "string" ? result.message : "";

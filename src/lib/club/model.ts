@@ -50,7 +50,7 @@ export type Content = {
   isFounder?: boolean;
   displayOrder?: number;
   /** Members: active, inactive, alumni or withdrawn (issue #96). */
-  memberStatus?: string;
+  memberStatus?: MemberStatus;
   /** Members: full English name printed on certificates. */
   certificateName_en?: string;
   major?: string;
@@ -162,6 +162,25 @@ export const maxEventPeople = 6;
 
 export const campusBranches = ["male", "female", "both"] as const;
 export type CampusBranch = (typeof campusBranches)[number];
+
+export const memberStatuses = ["active", "inactive", "alumni", "withdrawn"] as const;
+export type MemberStatus = (typeof memberStatuses)[number];
+
+/**
+ * Whole years and months a member has been in the club, from YYYY-MM-DD `joinedOn` to
+ * YYYY-MM-DD `today`; null when blank, malformed or in the future. Parsed as text, so time
+ * zones cannot shift a day.
+ */
+export function membershipLength(joinedOn: string | undefined, today: string) {
+  const parts = (date: string | undefined) => /^(\d{4})-(\d{2})-(\d{2})$/.exec(date ?? "");
+  const from = parts(joinedOn),
+    to = parts(today);
+  if (!from || !to || today < joinedOn!) return null;
+  const [, y1, m1, d1] = from.map(Number) as number[],
+    [, y2, m2, d2] = to.map(Number) as number[];
+  const months = (y2! - y1!) * 12 + (m2! - m1!) - (d2! < d1! ? 1 : 0);
+  return { years: Math.floor(months / 12), months: months % 12 };
+}
 
 export type EventRegistration = {
   enabled: boolean;
