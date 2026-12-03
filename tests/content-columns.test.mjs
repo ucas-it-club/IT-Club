@@ -106,9 +106,8 @@ test("each kind round-trips through its columns, absent keys still absent", () =
 
 test("member saves never touch the personal and team-page columns", () => {
   const row = api.toColumns("members", values.members);
-  for (const column of ["student_id", "email", "show_on_team", "member_status"])
-    assert.ok(!(column in row), column);
-  assert.doesNotMatch(api.columnList("members"), /student_id|email|show_on_team|member_status/);
+  for (const column of ["student_id", "email", "show_on_team"]) assert.ok(!(column in row), column);
+  assert.doesNotMatch(api.columnList("members"), /student_id|email|show_on_team/);
 });
 
 test("settings read keeps '' and drops null, so defaults still apply", () => {
@@ -143,6 +142,24 @@ before(async () => {
 
 after(() => db?.close());
 
+// This database stops before drop_content_data, so it lacks the #96 member
+// columns; member-record.test.mjs covers those on the full schema.
+const recordColumns = [
+  "member_status",
+  "certificate_name_en",
+  "campus",
+  "major",
+  "graduation_year",
+  "joined_on",
+  "behance_url",
+];
+const columnsOf = (kind, value) =>
+  Object.fromEntries(
+    Object.entries(api.toColumns(kind, value)).filter(
+      ([column]) => kind !== "members" || !recordColumns.includes(column),
+    ),
+  );
+
 /** Writes a JS row as columns, the way PostgREST would. */
 async function write(table, row, id) {
   const keys = Object.keys(row);
@@ -159,16 +176,18 @@ async function write(table, row, id) {
 
 test("a column save leaves data exactly as the old data save did", async () => {
   for (const kind of ["members", "partners", "achievements"]) {
-    const id = await write(tables[kind], api.toColumns(kind, values[kind]));
+    const id = await write(tables[kind], columnsOf(kind, values[kind]));
     // to_jsonb gives the row as PostgREST sends it (dates as text).
     const saved = await one(`select data, to_jsonb(t) r from ${tables[kind]} t where id=$1`, [id]);
     assert.deepEqual(saved.data, values[kind], kind);
-    assert.deepEqual(plain(api.fromColumns(kind, saved.r)), values[kind], kind);
+    // Every member row has a status (column default), so the load reports it.
+    const loaded = kind === "members" ? { ...values[kind], memberStatus: "active" } : values[kind];
+    assert.deepEqual(plain(api.fromColumns(kind, saved.r)), loaded, kind);
 
     // An edit that clears an optional field clears it in data too.
     const edited = { ...values[kind] };
     delete edited[kind === "achievements" ? "evidenceUrl" : "linkedinUrl"];
-    await write(tables[kind], api.toColumns(kind, edited), id);
+    await write(tables[kind], columnsOf(kind, edited), id);
     const after = await one(`select data from ${tables[kind]} where id=$1`, [id]);
     assert.deepEqual(after.data, edited, kind);
   }
@@ -192,7 +211,9 @@ test("a column save leaves data exactly as the old data save did", async () => {
 
 test("visitors can read every column the public load selects", async () => {
   await db.exec("reset role; set role anon");
-  for (const kind of ["members", "partners", "settings"])
+  for (const kind of ["partners", "settings"])
     await db.query(`select id, ${api.columnList(kind)} from ${tables[kind]} limit 1`);
+  const members = Object.keys(columnsOf("members", {})).join(",");
+  await db.query(`select id, ${members} from club_members limit 1`);
   await db.exec("reset role; set role authenticated");
 });

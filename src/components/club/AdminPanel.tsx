@@ -34,6 +34,9 @@ import {
   watchQuery,
   saveContent,
   saveEventPeople,
+  saveMemberPrivate,
+  memberPrivateFromForm,
+  memberPrivateKey,
   removeContent,
   saveSettings,
   setTeamVisibility,
@@ -55,6 +58,7 @@ import {
 import { contentEditorStrategy } from "./admin/content-editor-strategies";
 import { BrandButton } from "@/components/club/BrandButton";
 import { MemberTable } from "./admin/MemberTable";
+import { MemberPrivateFields } from "./admin/MemberPrivateFields";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "./PasswordInput";
 import { Textarea } from "@/components/ui/textarea";
@@ -952,7 +956,7 @@ export function ContentEditor({
     if (editorStrategy.article) value.driveImageUrls = driveImageUrls;
     if (targetKind === "news") value.publicationStatus = publicationStatus;
 
-    for (const key of ["websiteUrl", "githubUrl", "linkedinUrl"] as const) {
+    for (const key of ["websiteUrl", "githubUrl", "linkedinUrl", "behanceUrl"] as const) {
       const url = values[key]?.trim();
 
       if (url) {
@@ -987,6 +991,12 @@ export function ContentEditor({
       // Presenters and organizers save after the event row, which must exist first.
       if (targetKind === "events" && typeof checkedPeople !== "string")
         await saveEventPeople(savedId, checkedPeople);
+      // Private details save after the member row; the fields exist only for super admins.
+      const privateDetails = editorStrategy.member ? memberPrivateFromForm(values) : null;
+      if (privateDetails) {
+        await saveMemberPrivate(savedId, privateDetails);
+        queryClient.setQueryData(memberPrivateKey(savedId), privateDetails);
+      }
 
       if (manageEventSheets) await targetStrategy.afterSave?.(savedId, value);
 
@@ -1000,7 +1010,16 @@ export function ContentEditor({
               ? { people: checkedPeople }
               : {}),
           };
-          if (value.displayOrder === undefined) delete updated.displayOrder;
+          for (const key of [
+            "displayOrder",
+            "graduationYear",
+            "certificateName_en",
+            "campus",
+            "major",
+            "joinedOn",
+            "behanceUrl",
+          ] as const)
+            if (value[key] === undefined) delete updated[key];
           targetStrategy.sanitizeUpdated?.(updated);
           const nextData = { ...old.data };
           nextData[kind] = old.data[kind].filter((c) => c.id !== item.id);
@@ -1352,6 +1371,57 @@ export function ContentEditor({
               </SelectContent>
             </Select>
           </label>
+          <div className="grid gap-5 sm:grid-cols-3">
+            <label className="block">
+              <span className="mb-2 block">{ar ? "حالة العضوية" : "Membership status"}</span>
+              <Select
+                dir={ar ? "rtl" : "ltr"}
+                name="memberStatus"
+                defaultValue={item?.memberStatus || "active"}
+                onValueChange={() => setDirty(true)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent dir={ar ? "rtl" : "ltr"}>
+                  <SelectGroup>
+                    {(
+                      [
+                        ["active", "نشط", "Active"],
+                        ["inactive", "غير نشط", "Inactive"],
+                        ["alumni", "خريج", "Alumni"],
+                        ["withdrawn", "منسحب", "Withdrawn"],
+                      ] as const
+                    ).map(([key, a, en]) => (
+                      <SelectItem key={key} value={key}>
+                        {ar ? a : en}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </label>
+            <label className="block">
+              <span className="mb-2 block">
+                {ar ? "سنة التخرج المتوقعة" : "Expected graduation year"}
+              </span>
+              <Input
+                name="graduationYear"
+                type="number"
+                min={2000}
+                max={2100}
+                step={1}
+                defaultValue={item?.graduationYear ?? ""}
+              />
+            </label>
+            <label className="block">
+              <span className="mb-2 block">{ar ? "تاريخ الانضمام" : "Join date"}</span>
+              <Input name="joinedOn" type="date" defaultValue={item?.joinedOn ?? ""} />
+            </label>
+          </div>
+          {memberRole === "super_admin" && (
+            <MemberPrivateFields ar={ar} memberId={item?.id ?? ""} />
+          )}
         </>
       )}
       {targetStrategy.event && (

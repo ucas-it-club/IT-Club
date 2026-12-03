@@ -197,9 +197,10 @@ export function articleToRow(kind: Article, value: Omit<Content, "id">) {
 
 /**
  * The app keys of the tables whose typed columns map one to one (issue #50).
- * Each column is the key in snake_case. Members' student_id, email,
- * show_on_team and member_status are left out: visitors cannot read the first
- * two, and a save must not reset any of them.
+ * Each column is the key in snake_case. Members' student_id, email and
+ * show_on_team are left out: visitors cannot read the first two, and the
+ * editor does not set any of them, so a save must not reset them. Private
+ * details live in club_member_private, read by super admins only.
  */
 const columnKeys = {
   members: [
@@ -217,6 +218,13 @@ const columnKeys = {
     "githubUrl",
     "linkedinUrl",
     "profileEnabled",
+    "memberStatus",
+    "certificateName_en",
+    "campus",
+    "major",
+    "graduationYear",
+    "joinedOn",
+    "behanceUrl",
   ],
   partners: [
     "title",

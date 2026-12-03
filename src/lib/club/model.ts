@@ -49,6 +49,16 @@ export type Content = {
   gender?: "male" | "female";
   isFounder?: boolean;
   displayOrder?: number;
+  /** Members: active, inactive, alumni or withdrawn (issue #96). */
+  memberStatus?: string;
+  /** Members: full English name printed on certificates. */
+  certificateName_en?: string;
+  campus?: string;
+  major?: string;
+  graduationYear?: number;
+  /** Members: YYYY-MM-DD; membership length is counted from it. */
+  joinedOn?: string;
+  behanceUrl?: string;
   websiteUrl?: string;
   githubUrl?: string;
   linkedinUrl?: string;
