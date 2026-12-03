@@ -101,6 +101,10 @@ test("visitors read only shown rows and never the private columns", async () => 
     [eventId],
   );
   assert.deepEqual(seen, [{ role: "presenter", name: "ضيف قديم" }]);
+  // The public site's select list (public-api.ts) must stay inside the anon grant.
+  await db.query(
+    "select id,event_id,member_id,role,name,name_en,bio,bio_en,linkedin_url,github_url,display_order from club_event_people order by display_order desc, id",
+  );
   for (const column of ["hours", "details", "proof_url", "approved_by", "*"])
     await assert.rejects(
       () => db.query(`select ${column} from club_event_people`),
