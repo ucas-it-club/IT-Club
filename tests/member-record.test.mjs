@@ -57,9 +57,9 @@ before(async () => {
   memberId = (
     await one(
       `insert into club_members(title,title_en,description,description_en,committee,is_founder,
-        student_id,email,certificate_name_en,campus,major,graduation_year,joined_on,behance_url)
+        student_id,email,certificate_name_en,campus_branch,major,graduation_year,joined_on,behance_url)
        values('عضو','Member','وصف','About','media',false,'120230001','m@example.org',
-        'Full English Name','Gaza','Software Engineering',2027,'2025-10-01',
+        'Full English Name','female','Software Engineering',2027,'2025-10-01',
         'https://www.behance.net/example') returning id`,
     )
   ).id;
@@ -88,6 +88,7 @@ test("new public fields are checked", async () => {
     ["behance_url", "http://www.behance.net/x"],
     ["graduation_year", 1990],
     ["certificate_name_en", "x"],
+    ["campus_branch", "both"],
   ])
     await assert.rejects(
       db.query(`update club_members set ${column}=$1 where id=$2`, [value, memberId]),
@@ -156,7 +157,7 @@ test("super admins read, change and remove private details", async () => {
 test("member saves carry the new public fields and status, never student ID or email", () => {
   const value = {
     certificateName_en: "Full English Name",
-    campus: "Gaza",
+    campusBranch: "female",
     major: "Software Engineering",
     graduationYear: 2027,
     joinedOn: "2025-10-01",

@@ -12,24 +12,25 @@ alter table public.club_members
     check (member_status in ('active', 'inactive', 'alumni', 'withdrawn')),
   -- The full English name printed on certificates; title_en is the card name.
   add column certificate_name_en text,
-  add column campus text,
+  -- Male or female campus, as on events (20261203120000_event_fields.sql).
+  add column campus_branch text,
   add column major text,
   add column graduation_year integer,
   add column joined_on date,
   add column behance_url text,
   add constraint club_members_certificate_name_en
     check (length(trim(certificate_name_en)) between 2 and 200),
-  add constraint club_members_campus check (length(trim(campus)) between 2 and 100),
+  add constraint club_members_campus_branch check (campus_branch in ('male', 'female')),
   add constraint club_members_major check (length(trim(major)) between 2 and 200),
   add constraint club_members_graduation_year check (graduation_year between 2000 and 2100),
   add constraint club_members_behance_url
     check (behance_url ~ '^https://' and length(behance_url) <= 500);
 
 -- Public profile details: visitors read them like the other card columns.
-grant select(certificate_name_en, campus, major, graduation_year, joined_on, behance_url)
+grant select(certificate_name_en, campus_branch, major, graduation_year, joined_on, behance_url)
   on public.club_members to anon;
-grant insert(certificate_name_en, campus, major, graduation_year, joined_on, behance_url),
-  update(certificate_name_en, campus, major, graduation_year, joined_on, behance_url)
+grant insert(certificate_name_en, campus_branch, major, graduation_year, joined_on, behance_url),
+  update(certificate_name_en, campus_branch, major, graduation_year, joined_on, behance_url)
   on public.club_members to authenticated;
 
 create table public.club_member_private (

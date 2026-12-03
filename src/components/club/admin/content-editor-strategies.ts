@@ -1,5 +1,6 @@
 import { ensureEventSheet } from "@/lib/club/sheets";
 import {
+  campusBranches,
   eventDetailsSchema,
   type Content,
   type ContentCollection,
@@ -50,7 +51,6 @@ const fields: {
       en: "Full English name (for certificates)",
       type: "text",
     },
-    { key: "campus", ar: "فرع الكلية", en: "Campus branch", type: "text" },
     { key: "major", ar: "التخصص", en: "Major", type: "text" },
   ],
   partners: () => [
@@ -102,7 +102,9 @@ const strategies: Record<ContentCollection, ContentEditorStrategy> = {
         memberStatus: values["memberStatus"] || "active",
       };
       // Blank optional fields stay absent, which a save writes as null.
-      for (const key of ["certificateName_en", "campus", "major", "joinedOn"] as const) {
+      const branch = values["campusBranch"];
+      if (branch === "male" || branch === "female") data.campusBranch = branch;
+      for (const key of ["certificateName_en", "major", "joinedOn"] as const) {
         const text = values[key]?.trim();
         if (text) data[key] = text;
       }
@@ -156,10 +158,21 @@ const strategies: Record<ContentCollection, ContentEditorStrategy> = {
             : "Complete the event details. Duration must be between 0.25 and 24 hours.",
         };
       }
+      const attendees = context.values["attendeeCount"]?.trim();
+      const branch = campusBranches.find((b) => b === context.values["campusBranch"]);
+      if (attendees && !/^\d{1,7}$/.test(attendees)) {
+        return {
+          error: context.ar
+            ? "عدد الحضور يجب أن يكون رقمًا صحيحًا من 0 فأكثر."
+            : "Attendee count must be a whole number, 0 or more.",
+        };
+      }
       return {
         data: {
           ...articleData(context),
           ...eventDetails.data,
+          ...(attendees ? { attendeeCount: Number(attendees) } : {}),
+          ...(branch ? { campusBranch: branch } : {}),
           status: context.status,
           eventRegistration: context.eventRegistration,
         },

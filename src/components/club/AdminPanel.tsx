@@ -34,6 +34,7 @@ import {
   watchQuery,
   saveContent,
   saveEventPeople,
+  saveEventPartners,
   saveMemberPrivate,
   memberPrivateFromForm,
   memberPrivateKey,
@@ -844,6 +845,7 @@ export function ContentEditor({
       item ? [...eventPeople(item, "presenter"), ...eventPeople(item, "organizer")] : [],
     ),
   );
+  const [partnerIds, setPartnerIds] = useState(item?.partnerIds ?? []);
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
   useEffect(() => {
     if (!dirty) return;
@@ -989,8 +991,10 @@ export function ContentEditor({
       const savedId = await saveContent(targetKind, value, savedItemId, kind, typedSlug || null);
       setSavedItemId(savedId);
       // Presenters and organizers save after the event row, which must exist first.
-      if (targetKind === "events" && typeof checkedPeople !== "string")
+      if (targetKind === "events" && typeof checkedPeople !== "string") {
         await saveEventPeople(savedId, checkedPeople);
+        await saveEventPartners(savedId, partnerIds);
+      }
       // Private details save after the member row; the fields exist only for super admins.
       const privateDetails = editorStrategy.member ? memberPrivateFromForm(values) : null;
       if (privateDetails) {
@@ -1007,14 +1011,15 @@ export function ContentEditor({
             ...item,
             ...value,
             ...(targetKind === "events" && typeof checkedPeople !== "string"
-              ? { people: checkedPeople }
+              ? { people: checkedPeople, partnerIds }
               : {}),
           };
           for (const key of [
             "displayOrder",
+            "attendeeCount",
+            "campusBranch",
             "graduationYear",
             "certificateName_en",
-            "campus",
             "major",
             "joinedOn",
             "behanceUrl",
@@ -1371,7 +1376,7 @@ export function ContentEditor({
               </SelectContent>
             </Select>
           </label>
-          <div className="grid gap-5 sm:grid-cols-3">
+          <div className="grid gap-5 sm:grid-cols-2">
             <label className="block">
               <span className="mb-2 block">{ar ? "حالة العضوية" : "Membership status"}</span>
               <Select
@@ -1397,6 +1402,26 @@ export function ContentEditor({
                         {ar ? a : en}
                       </SelectItem>
                     ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </label>
+            <label className="block">
+              <span className="mb-2 block">{ar ? "فرع الكلية" : "Campus branch"}</span>
+              <Select
+                dir={ar ? "rtl" : "ltr"}
+                name="campusBranch"
+                defaultValue={item?.campusBranch ?? "unset"}
+                onValueChange={() => setDirty(true)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent dir={ar ? "rtl" : "ltr"}>
+                  <SelectGroup>
+                    <SelectItem value="unset">{ar ? "غير محدد" : "Not set"}</SelectItem>
+                    <SelectItem value="male">{ar ? "فرع الطلاب" : "Male branch"}</SelectItem>
+                    <SelectItem value="female">{ar ? "فرع الطالبات" : "Female branch"}</SelectItem>
                   </SelectGroup>
                 </SelectContent>
               </Select>
@@ -1465,7 +1490,72 @@ export function ContentEditor({
                   />
                 </label>
               ))}
+              <label className="block text-sm font-bold">
+                <span className="mb-2 block">{ar ? "عدد الحضور" : "Attendee count"}</span>
+                <Input
+                  name="attendeeCount"
+                  type="number"
+                  min={0}
+                  max={9999999}
+                  step={1}
+                  defaultValue={item?.attendeeCount ?? ""}
+                />
+              </label>
+              <label className="block text-sm font-bold">
+                <span className="mb-2 block">{ar ? "الفرع" : "Campus branch"}</span>
+                <Select
+                  name="campusBranch"
+                  dir={ar ? "rtl" : "ltr"}
+                  defaultValue={item?.campusBranch ?? "unset"}
+                  onValueChange={() => setDirty(true)}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent dir={ar ? "rtl" : "ltr"}>
+                    <SelectGroup>
+                      <SelectItem value="unset">{ar ? "غير محدد" : "Not set"}</SelectItem>
+                      <SelectItem value="male">{ar ? "فرع الطلاب" : "Male branch"}</SelectItem>
+                      <SelectItem value="female">
+                        {ar ? "فرع الطالبات" : "Female branch"}
+                      </SelectItem>
+                      <SelectItem value="both">{ar ? "الفرعان" : "Both branches"}</SelectItem>
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </label>
             </div>
+            <fieldset className="min-w-0">
+              <legend className="mb-2 text-sm font-bold">{ar ? "الشركاء" : "Partners"}</legend>
+              {data.partners.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  {ar ? "لا يوجد شركاء بعد." : "No partners yet."}
+                </p>
+              ) : (
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {data.partners.map((partner) => (
+                    <label
+                      key={partner.id}
+                      className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3 text-sm"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={partnerIds.includes(partner.id)}
+                        onChange={(e) =>
+                          setPartnerIds((ids) =>
+                            e.target.checked
+                              ? [...ids, partner.id]
+                              : ids.filter((id) => id !== partner.id),
+                          )
+                        }
+                        className="size-4 accent-primary"
+                      />
+                      <span>{ar ? partner.title : partner.title_en}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </fieldset>
           </fieldset>
           <fieldset className="min-w-0 space-y-5 rounded-2xl border border-border p-5">
             <legend className="px-2 font-bold">

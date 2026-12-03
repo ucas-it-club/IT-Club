@@ -147,7 +147,7 @@ after(() => db?.close());
 const recordColumns = [
   "member_status",
   "certificate_name_en",
-  "campus",
+  "campus_branch",
   "major",
   "graduation_year",
   "joined_on",
