@@ -1005,6 +1005,8 @@ export function ContentEditor({
               : {}),
           };
           if (value.displayOrder === undefined) delete updated.displayOrder;
+          if (value.attendeeCount === undefined) delete updated.attendeeCount;
+          if (value.campusBranch === undefined) delete updated.campusBranch;
           targetStrategy.sanitizeUpdated?.(updated);
           const nextData = { ...old.data };
           nextData[kind] = old.data[kind].filter((c) => c.id !== item.id);
