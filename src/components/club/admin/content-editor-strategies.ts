@@ -1,5 +1,6 @@
 import { ensureEventSheet } from "@/lib/club/sheets";
 import {
+  campusBranches,
   eventDetailsSchema,
   type Content,
   type ContentCollection,
@@ -130,10 +131,21 @@ const strategies: Record<ContentCollection, ContentEditorStrategy> = {
             : "Complete the event details. Duration must be between 0.25 and 24 hours.",
         };
       }
+      const attendees = context.values["attendeeCount"]?.trim();
+      const branch = campusBranches.find((b) => b === context.values["campusBranch"]);
+      if (attendees && !/^\d{1,7}$/.test(attendees)) {
+        return {
+          error: context.ar
+            ? "عدد الحضور يجب أن يكون رقمًا صحيحًا من 0 فأكثر."
+            : "Attendee count must be a whole number, 0 or more.",
+        };
+      }
       return {
         data: {
           ...articleData(context),
           ...eventDetails.data,
+          ...(attendees ? { attendeeCount: Number(attendees) } : {}),
+          ...(branch ? { campusBranch: branch } : {}),
           status: context.status,
           eventRegistration: context.eventRegistration,
         },

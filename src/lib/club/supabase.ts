@@ -204,6 +204,17 @@ export async function saveEventPeople(eventId: string, people: EventPerson[]) {
   changed();
 }
 
+/** Replaces an event's partners with these club_partners ids. */
+export async function saveEventPartners(eventId: string, partnerIds: string[]) {
+  const { error } = await supabase().rpc("club_save_event_partners", {
+    target_event: eventId,
+    partner_ids: partnerIds,
+  });
+
+  check(error);
+  changed();
+}
+
 export async function removeContent(kind: ContentCollection, id: string) {
   const { error } = await supabase()
     .from(contentTables[kind])

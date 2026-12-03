@@ -79,12 +79,19 @@ async function request<T>(path: string, init: RequestInit, f: Fetcher): Promise<
   throw new Error(message);
 }
 
-async function rows(table: string, order: string, f: Fetcher, signal: AbortSignal, fields: string) {
+async function rows(
+  table: string,
+  order: string,
+  f: Fetcher,
+  signal: AbortSignal,
+  fields: string,
+  tiebreak = "id",
+) {
   const result: Row[] = [];
 
   for (let offset = 0; ; offset += 500) {
     const page = await request<Row[]>(
-      `${table}?select=${fields}&order=${order}.desc,id.asc&offset=${offset}&limit=500`,
+      `${table}?select=${fields}&order=${order}.desc,${tiebreak}.asc&offset=${offset}&limit=500`,
       { method: "GET", signal },
       f,
     );
@@ -111,7 +118,7 @@ const articleColumns =
 
 /** The typed columns events and news are read from (issue #50). */
 export const articleFields: Record<Article, string> = {
-  events: `${articleColumns},status,event_time,duration_minutes,event_type,event_type_en,registration_enabled,registration_name_enabled,registration_phone_enabled,registration_attendance_enabled`,
+  events: `${articleColumns},status,event_time,duration_minutes,event_type,event_type_en,registration_enabled,registration_name_enabled,registration_phone_enabled,registration_attendance_enabled,attendee_count,campus_branch`,
   news: `${articleColumns},featured`,
 };
 
@@ -158,6 +165,8 @@ export function articleFromRow(kind: Article, row: Row): Omit<Content, "id"> {
             attendanceEnabled: row["registration_attendance_enabled"] === true,
           }
         : undefined,
+    attendeeCount: typeof row["attendee_count"] === "number" ? row["attendee_count"] : undefined,
+    campusBranch: (["male", "female", "both"] as const).find((b) => b === row["campus_branch"]),
   });
 }
 
@@ -194,6 +203,8 @@ export function articleToRow(kind: Article, value: Omit<Content, "id">) {
     registration_name_enabled: registration?.nameEnabled ?? null,
     registration_phone_enabled: registration?.phoneEnabled ?? null,
     registration_attendance_enabled: registration?.attendanceEnabled ?? null,
+    attendee_count: value.attendeeCount ?? null,
+    campus_branch: value.campusBranch ?? null,
   };
 }
 
@@ -320,7 +331,7 @@ export async function loadPublic(f: Fetcher = fetch, callerSignal?: AbortSignal)
   const deadline = AbortSignal.timeout(8000);
   const signal = callerSignal ? AbortSignal.any([callerSignal, deadline]) : deadline;
   const meta = "id,slug,created_at,updated_at,updated_by";
-  const [members, events, news, partners, settings, people] = await Promise.all([
+  const [members, events, news, partners, settings, people, eventPartners] = await Promise.all([
     rows(contentTables.members, "updated_at", f, signal, `${meta},${columnList("members")}`),
     rows(contentTables.events, "updated_at", f, signal, `${meta},${articleFields.events}`),
     rows(contentTables.news, "updated_at", f, signal, `${meta},${articleFields.news}`),
@@ -339,7 +350,14 @@ export async function loadPublic(f: Fetcher = fetch, callerSignal?: AbortSignal)
       signal,
       "id,event_id,member_id,role,name,name_en,bio,bio_en,linkedin_url,github_url,display_order",
     ),
+    rows("club_event_partners", "event_id", f, signal, "event_id,partner_id", "partner_id"),
   ]);
+
+  const partnersByEvent = new Map<string, string[]>();
+  for (const row of eventPartners) {
+    const id = String(row["event_id"]);
+    partnersByEvent.set(id, [...(partnersByEvent.get(id) ?? []), String(row["partner_id"])]);
+  }
 
   const peopleByEvent = new Map<string, EventPerson[]>();
 
@@ -388,7 +406,12 @@ export async function loadPublic(f: Fetcher = fetch, callerSignal?: AbortSignal)
         createdAt: String(row["created_at"] ?? ""),
         updatedAt: String(row["updated_at"] ?? ""),
         updatedBy: String(row["updated_by"] || ""),
-        ...(kind === "events" ? { people: peopleByEvent.get(String(row["id"])) ?? [] } : {}),
+        ...(kind === "events"
+          ? {
+              people: peopleByEvent.get(String(row["id"])) ?? [],
+              partnerIds: partnersByEvent.get(String(row["id"])) ?? [],
+            }
+          : {}),
       });
   }
 

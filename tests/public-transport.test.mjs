@@ -33,6 +33,7 @@ test("public reads use one stable order and propagate cancellation", async () =>
       "club_partners",
       "club_settings",
       "club_event_people",
+      "club_event_partners",
     ]),
   );
   assert.deepEqual(content.url.searchParams.getAll("order"), ["updated_at.desc,id.asc"]);
