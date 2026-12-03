@@ -168,6 +168,10 @@ export const pages = {
     },
     en: { title: "Break the Ice | UCAS IT Club", description: "Random ice-breaker questions." },
   },
+  f: {
+    ar: { title: "نموذج | النادي التكنولوجي", description: "نموذج من النادي التكنولوجي." },
+    en: { title: "Form | UCAS IT Club", description: "A form from the UCAS IT Club." },
+  },
   missing: {
     ar: {
       title: "الصفحة غير موجودة | النادي التكنولوجي",

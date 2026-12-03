@@ -1,5 +1,7 @@
 import type { Content, ContentCollection, EventPerson, Settings } from "./model";
 import type { FeedbackKind } from "./feedback";
+// Types only: the tests run this file on its own, without its imports.
+import type { FormAnswers, PublicForm } from "./forms";
 
 /**
  * The public read path, and the one anonymous write (Site Feedback), without the Supabase SDK.
@@ -467,4 +469,37 @@ export async function sendFeedback(input: FeedbackInput) {
     },
     fetch,
   );
+}
+
+/** One form for its public page, or null when no form has this slug. */
+export async function loadForm(slug: string) {
+  // SAFETY: club_form returns the PublicForm shape, or null.
+  return request<PublicForm | null>(
+    "rpc/club_form",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ form_slug: slug }),
+    },
+    fetch,
+  );
+}
+
+/** Sends a form's answers through the submit-form Edge Function; returns the thank-you message. */
+export async function submitForm(slug: string, answers: FormAnswers, website: string) {
+  const response = await fetch(`${url}/functions/v1/submit-form`, {
+    method: "POST",
+    signal: AbortSignal.timeout(15000),
+    headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ slug, answers, website }),
+  });
+  // SAFETY: the function answers { message } or { error, question? }; anything else is "failed".
+  const body = (await response.json().catch(() => ({}))) as {
+    message?: string | null;
+    error?: string;
+    question?: string;
+  };
+  if (!response.ok)
+    throw Object.assign(new Error(body.error || "failed"), { question: body.question });
+  return body.message ?? null;
 }
