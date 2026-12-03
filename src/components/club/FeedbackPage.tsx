@@ -13,7 +13,6 @@ import {
   type FeedbackKind,
 } from "@/lib/club/feedback";
 
-/** Site Feedback: any visitor reports a problem on the site or suggests an improvement. */
 export function FeedbackPage() {
   const { lang } = useClub();
   const ar = lang === "ar";
@@ -145,7 +144,6 @@ export function FeedbackPage() {
             </label>
           </div>
 
-          {/* Honeypot: hidden from people and assistive tech; bots fill it in. */}
           <div aria-hidden="true" className="absolute -start-[9999px] h-px w-px overflow-hidden">
             <label>
               Website

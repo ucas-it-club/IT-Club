@@ -7,7 +7,6 @@ const cors = {
 const reply = (status: number, body: Record<string, unknown>) =>
   Response.json(body, { status, headers: { ...cors, "Cache-Control": "no-store" } });
 
-/** Only a verified general administrator can create or delete editor accounts. */
 export async function handleMediaAccount(req: Request, config: Config, http: typeof fetch = fetch) {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
   if (req.method !== "POST") return reply(405, { error: "Method not allowed" });
@@ -64,8 +63,6 @@ export async function handleMediaAccount(req: Request, config: Config, http: typ
         ].includes(targets[0]?.role)
       )
         return reply(403, { error: "Only editor accounts can be deleted" });
-      // Delete the identity first. The club_admins foreign key cascades in the same
-      // transaction, so a failed Auth deletion leaves the account visible for retry.
       const deleted = await http(
         `${config.url}/auth/v1/admin/users/${encodeURIComponent(body.id)}`,
         {
@@ -139,15 +136,12 @@ export async function handleMediaAccount(req: Request, config: Config, http: typ
     const account = await created.json();
     if (typeof account.id !== "string")
       return reply(502, { error: "Account creation was not confirmed" });
-    // Only the verified administrator can choose a role; the server rejects elevated or unknown types.
     const granted = await http(`${config.url}/rest/v1/club_admins`, {
       method: "POST",
       headers: privileged,
       body: JSON.stringify({ id: account.id, name, email, role }),
     });
     if (!granted.ok) {
-      // A created identity without an assignment has no website administrative rights.
-      // Keep it for recovery; never delete an account as an automatic rollback.
       return reply(502, {
         error:
           "Identity created but access was not assigned. Ask the administrator to assign the existing UID.",

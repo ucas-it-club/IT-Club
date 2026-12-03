@@ -7,10 +7,6 @@ import { ClubLink } from "./ClubContent";
 import { ContentImage } from "./ContentImage";
 import { HomeStories, topNews } from "./HomeNews";
 
-/**
- * News reads like the events page: a written record grouped by year and month,
- * newest first, every entry with its own photo.
- */
 export function NewsPage() {
   const { lang, data } = useClub();
   const ar = lang === "ar";
@@ -24,8 +20,6 @@ export function NewsPage() {
       src: contentImageUrls(item)[0],
       path: itemPage("news", item, data),
     }));
-  // Year, then month: the month is what stays with you while you scroll, the year is a
-  // plain divider above its months.
   const years: { year: string; months: { month: string; stories: typeof news }[] }[] = [];
   for (const story of news) {
     const year = story.date?.year ?? "—";

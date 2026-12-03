@@ -24,9 +24,7 @@ export function storeAdminDateOrder(
 ) {
   try {
     localStorage.setItem(adminDateOrderStorageKeys[kind], String(enabled));
-  } catch {
-    // Storage is optional (for example, in privacy-restricted browsers).
-  }
+  } catch {}
 }
 
 export function sortAdminContentByDate(items: Content[], byDate: boolean) {

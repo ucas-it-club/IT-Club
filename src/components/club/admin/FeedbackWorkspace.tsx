@@ -31,7 +31,6 @@ import {
 const feedbackKey = ["club-feedback"];
 const all: [string, string] = ["الكل", "All"];
 
-/** Site Feedback for super admins and editors: filter, set status, link a ticket, delete. */
 export function FeedbackWorkspace({ ar }: { ar: boolean }) {
   const t = ([a, e]: readonly [string, string]) => (ar ? a : e);
   const queryClient = useQueryClient();
@@ -78,7 +77,6 @@ export function FeedbackWorkspace({ ar }: { ar: boolean }) {
       return;
     }
     const fresh = items.filter((item) => item.status === "new").map((item) => item.id);
-    // run() clears messages first, so the confirmation is set after it.
     if (fresh.length) await run(() => markFeedbackSeen(fresh));
     setCopied(
       ar
@@ -296,7 +294,6 @@ function FeedbackActions({
           onSubmit={(event) => {
             event.preventDefault();
             if (linkInvalid) return;
-            // Saving a link marks the item Done; clearing it keeps the current status.
             void run(() =>
               updateFeedback(item.id, {
                 issue_url: clean || null,

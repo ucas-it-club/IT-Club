@@ -1,4 +1,3 @@
-/** Devices that should get the plain page instead of scroll scenes. */
 export function weakDevice() {
   const nav = navigator as Navigator & {
     deviceMemory?: number;

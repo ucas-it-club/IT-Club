@@ -13,7 +13,6 @@ function safeHttpsUrl(value: string | undefined) {
   }
 }
 
-/** Convert a public Google Drive share link into an image URL suitable for <img>. */
 export function googleDriveImageUrl(value: string | undefined) {
   if (!value?.trim()) return undefined;
 
@@ -35,7 +34,6 @@ export function googleDriveImageUrl(value: string | undefined) {
   }
 }
 
-/** Prefer Drive-hosted article images while retaining existing legacy images. */
 export function contentImageUrls(item: Pick<Content, "driveImageUrls" | "images">) {
   const urls = [
     ...(item.driveImageUrls

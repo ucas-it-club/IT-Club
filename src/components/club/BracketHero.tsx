@@ -16,24 +16,6 @@ import { weakDevice } from "@/lib/club/device";
 import { CountUp } from "./CountUp";
 import { buildScrub, hugShift } from "./hero-story";
 
-/**
- * Home hero: the club name between the logo's two brackets.
- *
- * The first screen is the name and nothing else. Scrolling holds the stage in
- * place, opens the brackets to the screen edges and passes three panels
- * between them, each saying one thing: who we are, the club in numbers, and
- * the motto with the way in.
- *
- * Three modes, decided on the client so the server render is always the plain
- * first screen:
- *   pending  server render / before JS: the name only.
- *   live     1024px and up: sticky stage, scrubbed by GSAP ScrollTrigger.
- *   static   narrower, reduced motion, a weak device or GSAP failing to load: every
- *            panel stacked and the page scrolls normally.
- * The mode follows the width live, so a resize needs no reload.
- * GSAP is imported on demand so it never touches the entry bundle.
- */
-
 type Mode = "pending" | "live" | "static";
 
 const committeeIds = ["administrative", "activities", "relations", "media"];
@@ -54,18 +36,12 @@ function useFacts() {
     events: data.events.length,
     open: Boolean(settings.registrationOpen),
     instagram: safeUrl(settings.instagram),
-    // The club's own photographs, for the opening screen studies.
     photos: data.events.flatMap((item) => contentImageUrls(item)).slice(0, 6),
     next: next ? local(next, "title", lang) : "",
     nextDate: dateParts(next?.date, lang),
   };
 }
 
-/**
- * One bracket of the club logo, cut pixel-for-pixel out of ucas-logo.webp
- * (src/assets/logo/). Nothing is redrawn. Its grey dot rides with it at the
- * same offset the logo has. `side` is visual and never flips with the language.
- */
 function Arm({ side }: { side: "left" | "right" }) {
   const left = side === "left";
 
@@ -124,10 +100,6 @@ function Actions() {
   );
 }
 
-/**
- * Prototype for the stacked layout: who the club is, in one sentence that carries its
- * own figures, finished by the four fields as a ruled row, then the motto and the way in.
- */
 function Sentence({ majors }: { majors: string[] }) {
   const { ar, members, committees, events } = useFacts();
   const locale = "en-US";
@@ -175,16 +147,12 @@ function Sentence({ majors }: { majors: string[] }) {
 export function BracketHero() {
   const { ar, lang, members, committees, events, open, photos, next, nextDate } = useFacts();
   const [mode, setMode] = useState<Mode>("pending");
-  // No scroll story at any width, and no opening either.
   const [plain, setPlain] = useState(false);
-  // The hand-over plays only on a visit that showed the loading screen.
   const [opening, setOpening] = useState(false);
   useEffect(() => {
     setOpening(!document.documentElement.classList.contains("boot-seen"));
   }, []);
   const root = useRef<HTMLElement>(null);
-  // Prototype (on by default, ?intro=0 for the old hero): name, motto, numbers, name play
-  // on their own before any scrolling, and every scroll step rises in like the name.
   const {
     intro: introParam,
     hero: heroParam,
@@ -194,10 +162,8 @@ export function BracketHero() {
     hero?: unknown;
     after?: unknown;
   };
-  // Prototype (?after=sentence): below 1024px, one sentence replaces the stacked panels.
   const sentence = afterParam === "sentence" && mode === "static";
   const story = String(introParam) !== "0";
-  // Opening-screen studies: ?hero=wall | masthead | split. Absent keeps today's hero.
   const variant =
     heroParam === "wall" ||
     heroParam === "shelf" ||
@@ -212,9 +178,6 @@ export function BracketHero() {
 
     const still = plain || variant !== null || reduced || weakDevice();
     const html = document.documentElement;
-    // Writing the scrollbar width inside the observation would resize the full-bleed
-    // bands that read it, so the observer would fire again on its own write. Only a
-    // real change lands, and it lands after the round that asked for it has finished.
     let sbwValue = "";
     let sbwQueued = 0;
     const sbw = () => {
@@ -227,8 +190,6 @@ export function BracketHero() {
         html.style.setProperty("--sbw", next);
       });
     };
-    // A ResizeObserver, not a resize listener: the scrollbar also comes and goes
-    // when the opening locks scrolling, which fires no resize event.
     sbw();
     const ro = new ResizeObserver(sbw);
     ro.observe(html);
@@ -238,7 +199,6 @@ export function BracketHero() {
     pick();
     wide.addEventListener("change", pick);
     setPlain(still);
-    // No opening will run, so the loading screen should not wait for one.
     if (still) window.__bootDone?.();
 
     return () => {
@@ -263,15 +223,12 @@ export function BracketHero() {
 
       if (cancelled) return;
       if (!loaded) {
-        // A failed script must not leave a tall empty track or a hidden name.
         node.dataset["ready"] = "";
         setPlain(true);
         return;
       }
       const [{ gsap }, { ScrollTrigger }] = loaded;
       gsap.registerPlugin(ScrollTrigger);
-      // A reload starts the story over, like the opening does; the router would otherwise
-      // put the visitor back deep inside it. Back and forward keep their place.
       const nav = performance.getEntriesByType("navigation")[0] as
         PerformanceNavigationTiming | undefined;
 
@@ -279,17 +236,12 @@ export function BracketHero() {
         window.scrollTo({ top: 0, behavior: "instant" });
 
       const q = <T extends Element>(sel: string) => gsap.utils.toArray<T>(sel, node);
-      // Reverting a rebuild drops the count tweens back to 0: show the real figures again.
       q<HTMLElement>("[data-count]").forEach((el) => {
         el.textContent = Number(el.dataset["count"]).toLocaleString("en-US");
       });
       const ctx = gsap.context((self) => {
         const intro = gsap.timeline({ defaults: { ease: "expo.out" } });
 
-        // With the loading screen, HeroOpening brings the brackets and the name in.
-        // Without it, the brackets start together in the middle as the logo and
-        // part to their places. Percent offsets, because the parallax owns x/y.
-        // Coming back mid-story (back button) the scroll story owns the name; no entrance.
         if (!opening && window.scrollY < 40) {
           const row = node.querySelector<HTMLElement>(".bh-row")!.getBoundingClientRect();
           const cx = row.left + row.width / 2;
@@ -297,7 +249,6 @@ export function BracketHero() {
           for (const side of ["left", "right"] as const) {
             const bracket = node.querySelector<HTMLElement>(`.bh-arm-${side} .bh-bracket`)!;
             const b = bracket.getBoundingClientRect();
-            // Where this bracket sits in the assembled logo, relative to the logo's centre.
             const sign = side === "left" ? -1 : 1;
             const dx = cx + sign * 0.47 * b.width - (b.left + b.width / 2);
             const dy = cy + sign * 0.3 * b.width - (b.top + b.height / 2);
@@ -316,22 +267,15 @@ export function BracketHero() {
               )
               .to(parts, { xPercent: 0, yPercent: 0, duration: 1.1, ease: "expo.inOut" }, 0.55);
           }
-          // Once the brackets have all but parted (they settle at 1.65), so the name
-          // never rises underneath them while they still cross the middle.
-          // Hidden from the start, not when their tween begins: a `from` placed later in
-          // the timeline leaves the name showing, under the brackets, until then.
           gsap.set(".bh-word", { yPercent: 115 });
           intro.to(".bh-word", { yPercent: 0, duration: 1.1, stagger: 0.08 }, 1.5);
         }
         intro.from(".bh-cue", { opacity: 0, y: -8, duration: 0.8 }, opening ? 3 : 1.6);
 
-        // Nothing below belongs on the static layout.
         if (mode !== "live") return;
 
         q(".bh-dot").forEach((el, i) =>
           gsap.to(el, {
-            // yPercent, so the drift never fights the parallax, which sets y.
-            // It starts once the entrance, which also moves yPercent, is over.
             delay: opening ? 4 : 1.8,
             yPercent: i % 2 ? 14 : -14,
             duration: 2.8 + i * 0.4,
@@ -341,8 +285,6 @@ export function BracketHero() {
           }),
         );
 
-        // Pointer parallax, fine pointers only. Moves the images inside each
-        // arm so it never fights the scroll timeline, which moves the arms.
         if (window.matchMedia("(pointer: fine)").matches) {
           const layers = q<HTMLElement>("[data-depth]").map((el) => ({
             x: gsap.quickTo(el, "x", { duration: 0.9, ease: "power3.out" }),
@@ -366,20 +308,13 @@ export function BracketHero() {
         const stage = node.querySelector<HTMLElement>(".bh-stage")!;
         const left = node.querySelector<HTMLElement>(".bh-arm-left")!;
         const right = node.querySelector<HTMLElement>(".bh-arm-right")!;
-        // How far each arm may travel: to the stage's own side padding, never past it.
-        // offsetLeft ignores transforms, so this measures the resting layout.
         const edge = () => parseFloat(getComputedStyle(stage).paddingInlineStart) || 16;
         const toLeft = () => -Math.max(0, left.offsetLeft - edge());
         const toRight = () =>
           Math.max(0, stage.clientWidth - right.offsetLeft - right.offsetWidth - edge());
-        // Each panel's arm targets: they stay around the name unless the panel is clearly
-        // wider, then open to a little more than the name's gap (see hugShift). Read when the tween first runs, so the layout is settled.
         const gap = () =>
           parseFloat(getComputedStyle(node.querySelector(".bh-row")!).columnGap) || 0;
         const hug = (panel: string) => {
-          // Where its ink starts and ends, in the stage's own coordinates: text lines,
-          // pills, buttons and counters, not the blocks around them, which stretch to
-          // the panel's max width.
           const ink = () => {
             const box = node.querySelector<HTMLElement>(panel);
             const rects = box
@@ -434,8 +369,6 @@ export function BracketHero() {
 
         const tl = gsap.timeline({
           defaults: { ease: "none" },
-          // The story plays on a timer, after the entrance has settled. Without it
-          // (?intro=0) the old scroll-scrubbed story stays.
           ...(story
             ? { delay: opening ? 5 : 4.2 }
             : {
@@ -443,7 +376,6 @@ export function BracketHero() {
                   trigger: ".bh-track",
                   start: "top top",
                   end: "bottom bottom",
-                  // Catches up over a moment instead of following the wheel exactly: the glide.
                   scrub: 1.1,
                   invalidateOnRefresh: true,
                 },
@@ -464,14 +396,10 @@ export function BracketHero() {
         tl.to(".bh-cue", { opacity: 0, duration: 0.2 }, 0);
         arms(".bh-who", 0, 1);
 
-        // The panels change on their own clock, whatever the scroll does, and the
-        // story loops. It pauses while the hero is off screen.
         if (story) {
           buildScrub(gsap, node, tl, true);
-          // Between panels, while one line leaves and the next rises.
           arms(".bh-numbers", 3.2, 0.6);
           arms(".bh-join", 5.2, 0.6);
-          // The arms close again as the last panel leaves.
           tl.to(left, { x: 0, duration: 1, ease: "power2.inOut" }, 8.5).to(
             right,
             { x: 0, duration: 1, ease: "power2.inOut" },
@@ -500,7 +428,6 @@ export function BracketHero() {
           tl.to(
             proxy,
             {
-              // Read when the tween first runs, so counts that load late are used.
               v: () => Number(el.dataset["count"]),
               duration: 0.7,
               ease: "power2.out",
@@ -513,7 +440,6 @@ export function BracketHero() {
         });
       }, node);
 
-      // The entrance has set its starting state; the brackets and name may show.
       node.dataset["ready"] = "";
 
       dispose = ((prev) => () => {
@@ -526,8 +452,6 @@ export function BracketHero() {
       cancelled = true;
       dispose();
     };
-    // Not the counts: rebuilding when they load would replay the entrance mid-way.
-    // Both paths read them from data-count when they animate.
   }, [mode, opening, story, ar]);
 
   const majors = ar
@@ -649,8 +573,6 @@ export function BracketHero() {
                     ] as const
                   ).map(([v, label]) => (
                     <div key={label}>
-                      {/* Holds the final figure's width while it counts up from 0, so the
-                          columns stay put and the brackets measure the real width. */}
                       <dt data-count={v} style={{ minWidth: `${n(v).length}ch` }}>
                         {n(v)}
                       </dt>

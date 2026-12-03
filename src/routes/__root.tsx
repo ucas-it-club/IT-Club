@@ -71,9 +71,6 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  // Every page, 404s included, renders inside ClubSite, whose footer waits for
-  // this data. Only the few contact facts the head needs are returned; the
-  // payload itself already ships once, in the query cache.
   loader: async ({ context }): Promise<{ contact: Contact }> => {
     const settings = (await loadClubData(context.queryClient))?.settings;
     const profiles = [settings?.linkedin, settings?.instagram, settings?.facebook, settings?.github]
@@ -82,14 +79,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
     return { contact: { email: settings?.email?.trim() || undefined, profiles } };
   },
-  // After the loader: the router infers head's loaderData from it, in object order.
   head: ({ matches, loaderData }) => {
     const lang = langOf(matches.at(-1)?.pathname ?? "/");
     const missing = matches.some((routeMatch) => routeMatch.status === "notFound");
-    // TanStack 1.170 currently loses root-loader data in this callback's
-    // generic type, although the runtime value is the loader result above.
     const rootData = loaderData as unknown as { contact: Contact } | undefined;
-    // Only unmatched URLs end here; every page route sets its own tags on top.
     const page = missing ? "missing" : "home";
 
     return {
@@ -112,9 +105,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           rel: "stylesheet",
           href: appCss,
         },
-        // Cairo, self-hosted: the same face the club already uses, without a
-        // render-blocking stylesheet on a third-party origin. Both cuts are
-        // variable, so one file per script covers every weight.
         {
           rel: "preload",
           as: "font",
@@ -122,8 +112,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           href: cairoArabic,
           crossOrigin: "anonymous",
         },
-        // The loading screen and the hero are built from these four pieces: fetch them with the
-        // stylesheet instead of after the HTML is parsed.
         ...[bracketLeft, bracketRight, dotTop, dotBottom].map((href) => ({
           rel: "preload",
           as: "image",
@@ -140,10 +128,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
-  // The address is the language, on the server and in the browser alike.
   const lang = langOf(useLocation().pathname);
-  // Read once: inline scripts add classes to <html> and the toggle edits it directly,
-  // so a changed prop on a later render would wipe them (and bring the loader back).
   const [theme] = useState(readTheme);
 
   return (
@@ -155,10 +140,6 @@ function RootShell({ children }: { children: ReactNode }) {
       suppressHydrationWarning
     >
       <head>
-        {/* Covers visitors whose preference predates the cookie: apply their
-            stored theme before first paint and seed the cookie so the next
-            document is server-rendered with it. It first notes the theme this
-            document was rendered with, so hydration starts from the same one. */}
         <script
           dangerouslySetInnerHTML={{
             __html: `(function(){document.documentElement.classList.add('js');window.__ssrTheme=/(^|; )ucas-theme=dark/.test(document.cookie)?'dark':'light';try{var theme=localStorage.getItem('ucas-theme');if(!theme)return;var dark=theme==='dark';document.documentElement.classList.toggle('dark',dark);document.documentElement.style.colorScheme=dark?'dark':'light';document.cookie='ucas-theme='+(dark?'dark':'light')+'; path=/; max-age=31536000; samesite=lax';}catch(e){}})();`,
@@ -180,9 +161,7 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* One site chrome for every route; only the page inside it changes. */}
       <ClubSite>
-        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
       </ClubSite>
     </QueryClientProvider>

@@ -1,6 +1,3 @@
-// Captures the original Error out-of-band so server.ts can recover the stack
-// when h3 has already swallowed the throw into a generic 500 Response.
-
 let lastCapturedError: { error: unknown; at: number } | undefined;
 
 const TTL_MS = 5_000;
@@ -17,10 +14,6 @@ function isNumber(value: unknown): value is number {
   return typeof value === "number";
 }
 
-// h3's HTTPError serializes to {"status":500,"unhandled":true,"message":"HTTPError"} —
-// no stack, no cause — so a plain console.error(error) reaches the log pipeline with
-// the failure detail stripped. Expand Error-like args into a string that keeps the
-// message, stack, and the full cause chain.
 const CAUSE_DEPTH_LIMIT = 5;
 
 const DESCRIPTION_LENGTH_LIMIT = 8_000;
@@ -45,8 +38,6 @@ export function describeError(cause: unknown): string {
 }
 
 function describeStatus(error: Error): string {
-  // SAFETY: h3's HTTPError and fetch-layer errors attach status/statusCode that
-  // aren't part of the Error type; isNumber below discards anything else.
   const { status, statusCode } = error as { status?: unknown; statusCode?: unknown };
   const value = status ?? statusCode;
 
@@ -65,9 +56,6 @@ function isErrorLike(value: unknown): value is Error {
   return value instanceof Error;
 }
 
-// Wrap console.error so errors logged by any layer — including h3's internal
-// unhandled-error logging, which this file cannot hook directly — are both
-// recorded for consumeLastCapturedError and expanded before serialization.
 const originalConsoleError = console.error.bind(console);
 
 console.error = (...args: unknown[]) => {
@@ -83,13 +71,9 @@ console.error = (...args: unknown[]) => {
 
 if ("addEventListener" in globalThis) {
   globalThis.addEventListener("error", (event) => {
-    // SAFETY: this listener is only ever registered for the "error" event, whose
-    // event object the DOM spec guarantees is an ErrorEvent.
     record((event as ErrorEvent).error ?? event);
   });
   globalThis.addEventListener("unhandledrejection", (event) => {
-    // SAFETY: this listener is only ever registered for "unhandledrejection", whose
-    // event object the spec guarantees is a PromiseRejectionEvent.
     record((event as PromiseRejectionEvent).reason);
   });
 }

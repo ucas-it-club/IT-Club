@@ -1,14 +1,3 @@
-/**
- * Ice-breaker questions for the unlisted /ask page (field event, shown on a screen or phone).
- *
- * Plain static data: no database, edit the sets below and redeploy. Keep each question to
- * one or two short lines so it reads at a glance. Ids come from the position, so appending is
- * always safe.
- *
- * Two sets live here; `active` at the bottom picks the one the page shows. Swap it and redeploy.
- * Each category's `tone` picks one of the four card colours in ask-page.css (edu, faith, tech, life).
- */
-
 type Tone = "edu" | "faith" | "tech" | "life";
 
 type QuestionSet = {
@@ -18,7 +7,6 @@ type QuestionSet = {
 
 export type AskQuestion = { id: string; category: string; tone: Tone; text: string };
 
-/** The first set: general campus, faith, tech and life questions. */
 const general: QuestionSet = {
   categories: [
     { key: "edu", label: "تعليمي", tone: "edu" },
@@ -198,7 +186,6 @@ const general: QuestionSet = {
   },
 };
 
-/** Student interview bank (UCAS IT Club, 90 questions, 8 topics), worded for all students. */
 const interview: QuestionSet = {
   categories: [
     { key: "ai", label: "الذكاء الاصطناعي", tone: "tech" },
@@ -320,7 +307,7 @@ const interview: QuestionSet = {
   },
 };
 
-const active = interview; // swap to `general` to bring back the first set
+const active = interview;
 
 export const askCategories = active.categories;
 
@@ -333,7 +320,6 @@ export const askQuestions: readonly AskQuestion[] = active.categories.flatMap(({
   })),
 );
 
-/** A shuffled copy: the order a visitor swipes through, so nothing repeats until the pool is done. */
 export function shuffle<T>(items: readonly T[], random: () => number = Math.random): T[] {
   const out = [...items];
 
