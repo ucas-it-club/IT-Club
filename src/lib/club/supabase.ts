@@ -22,6 +22,7 @@ import {
 import { loginEmail } from "./admin-access";
 import type { Feedback, FeedbackStatus } from "./feedback";
 import type { MemberSkill, MemberSkillsSave, Skill } from "./skills";
+import type { ImportMember } from "./member-import";
 
 export { url, key, configured, SetupRequiredError } from "./public-api";
 
@@ -227,6 +228,21 @@ export async function saveMemberPrivate(memberId: string, details: MemberPrivate
     .from("club_member_private")
     .upsert({ member_id: memberId, ...details, updated_at: new Date().toISOString() });
   check(error);
+}
+
+/** Every member's student ID and email, read with the admin session, for import duplicate checks (issue #55). */
+export async function loadMemberIdentities() {
+  return (await rows("club_members", "id", "id", "student_id,email")) as {
+    student_id: string | null;
+    email: string | null;
+  }[];
+}
+
+/** Saves imported members in one transaction: all or none (issue #55). */
+export async function importMembers(members: ImportMember[]) {
+  const { error } = await supabase().rpc("club_import_members", { members });
+  check(error);
+  changed();
 }
 
 export const memberRecordsKey = ["member-records"] as const;

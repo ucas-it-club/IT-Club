@@ -68,6 +68,7 @@ import {
 import { contentEditorStrategy } from "./admin/content-editor-strategies";
 import { BrandButton } from "@/components/club/BrandButton";
 import { MemberTable } from "./admin/MemberTable";
+import { MemberImport } from "./admin/MemberImport";
 import { MemberPrivateFields } from "./admin/MemberPrivateFields";
 import { MemberSkillsFields, SkillListEditor } from "./admin/MemberSkills";
 import {
@@ -815,6 +816,7 @@ function AdminWorkspace({ role, user }: { role: string; user: User }) {
               {activeCollection === "members" && (role === "editor" || role === "super_admin") && (
                 <SkillListEditor ar={ar} />
               )}
+              {activeCollection === "members" && <MemberImport ar={ar} role={role} />}
               {activeCollection === "events" && (
                 <label className="mb-6 block">
                   <span className="mb-2 block text-sm font-bold">
@@ -853,6 +855,7 @@ function AdminWorkspace({ role, user }: { role: string; user: User }) {
                 <MemberTable
                   ar={ar}
                   members={memberItems}
+                  canDelete={role === "super_admin"}
                   onEdit={setEditing}
                   onDelete={(id) => run(() => deleteContent("members", id))}
                 />
