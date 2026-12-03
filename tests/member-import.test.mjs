@@ -106,3 +106,18 @@ test("without WhatsApp access the column is dropped, not checked", () => {
   assert.deepEqual(row.errors, []);
   assert.equal(row.member.whatsapp, "");
 });
+
+test("a single role column is the Arabic role", () => {
+  const { records } = parseMemberCsv("name_ar,name_en,committee,role\nأحمد,Ahmad,media,مصمم");
+  assert.equal(checkImport(records, anyCommittee)[0].member.role, "مصمم");
+});
+
+test("a row with errors does not make a later row a duplicate", () => {
+  const { records } = parseMemberCsv(
+    `${header}\nأ,Ahmad,media,,,a@example.org,,120230001\nأحمد,Ahmad,media,,,a@example.org,,120230001`,
+  );
+  assert.deepEqual(
+    checkImport(records, anyCommittee).map((row) => row.errors),
+    [["name_ar"], []],
+  );
+});

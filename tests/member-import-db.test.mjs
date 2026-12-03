@@ -73,7 +73,7 @@ test("a super admin imports members hidden from the team page, with WhatsApp", a
   assert.equal(n, 2);
   const rows = (
     await db.query(
-      `select m.title_en, m.role_en, m.committee, m.is_founder, m.show_on_team, m.member_status,
+      `select m.title_en, m.role_en, m.committee, m.is_founder, m.show_on_team, m.profile_enabled, m.member_status,
          m.email, m.student_id, m.slug, m.description, m.description_en, p.whatsapp
        from club_members m left join club_member_private p on p.member_id = m.id
        order by m.title`,
@@ -86,6 +86,10 @@ test("a super admin imports members hidden from the team page, with WhatsApp", a
       ["Member 1", "media", false, false, "active"],
       ["Member 1", "activities", false, false, "active"],
     ],
+  );
+  assert.deepEqual(
+    rows.map((r) => r.profile_enabled),
+    [false, false],
   );
   assert.equal(rows[0].role_en, "Designer");
   assert.equal(rows[0].email, "one@example.org");

@@ -214,6 +214,8 @@ export function ListingPage({ kind }: { kind: ContentCollection }) {
   if (kind === "events") return <EventsPage />;
   if (kind === "news") return <NewsPage />;
   // Members switched off the team page (issue #55) are left out of the listing.
+  // shortcut: visitors still download hidden members' public columns; filter with anon RLS
+  // once the admin reads members with its own session instead of the public load.
   const items = data[kind].filter((item) => item.showOnTeam !== false);
 
   return (

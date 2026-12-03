@@ -14,7 +14,7 @@ export const importColumns = [
 ] as const;
 const required = ["name_ar", "name_en", "committee"] as const;
 
-export type ImportRecord = Partial<Record<(typeof importColumns)[number], string>>;
+export type ImportRecord = Partial<Record<(typeof importColumns)[number] | "role", string>>;
 
 export type ImportError =
   | "name_ar"
@@ -111,7 +111,8 @@ export function checkImport(
       title: value("name_ar"),
       title_en: value("name_en"),
       committee: committee ?? value("committee"),
-      role: value("role_ar"),
+      // "role" alone, as the issue names it, is the Arabic role.
+      role: value("role_ar") || value("role"),
       role_en: value("role_en"),
       email: value("email"),
       whatsapp: options.whatsapp ? value("whatsapp") : "",
@@ -132,8 +133,11 @@ export function checkImport(
       errors.push("duplicate_existing");
     else if ((id && fileIds.has(id)) || (email && fileEmails.has(email)))
       errors.push("duplicate_file");
-    if (id) fileIds.add(id);
-    if (email) fileEmails.add(email);
+    // Only a row that will be saved can make a later row a duplicate.
+    if (errors.length === 0) {
+      if (id) fileIds.add(id);
+      if (email) fileEmails.add(email);
+    }
 
     // Line 1 is the header.
     return { line: index + 2, errors, member };
