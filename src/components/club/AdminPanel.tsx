@@ -49,7 +49,7 @@ import {
   saveSettings,
   setTeamVisibility,
 } from "@/lib/club/supabase";
-import { loadPublic } from "@/lib/club/public-api";
+import { fromColumns, loadPublic, toColumns } from "@/lib/club/public-api";
 import { matchesArticleSearch, normalizeAdminSearch } from "@/lib/club/admin-search";
 import { googleDriveImageUrl } from "@/lib/club/google-drive";
 import {
@@ -1142,8 +1142,18 @@ export function ContentEditor({
         await saveEventPeople(savedId, checkedPeople);
         await saveEventPartners(savedId, partnerIds);
       }
+      if (editorStrategy.member) {
+        // Set before the refetch, so reopening this member cannot show (and resave) the old record.
+        // SAFETY: toColumns copies the form's plain values, so the row is JSON.
+        const row = toColumns("memberRecord", value) as Parameters<typeof fromColumns>[1];
+        const record = fromColumns("memberRecord", row);
+        queryClient.setQueryData<Record<string, Partial<Content>>>(memberRecordsKey, (old) => ({
+          ...old,
+          [savedId]: record as Partial<Content>,
+        }));
+        void queryClient.invalidateQueries({ queryKey: memberRecordsKey });
+      }
       // Private details save after the member row; the fields exist only for super admins.
-      if (editorStrategy.member) void queryClient.invalidateQueries({ queryKey: memberRecordsKey });
       const privateDetails = editorStrategy.member ? memberPrivateFromForm(values) : null;
       if (privateDetails) {
         await saveMemberPrivate(savedId, privateDetails);
