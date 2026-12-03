@@ -104,10 +104,12 @@ test("each kind round-trips through its columns, absent keys still absent", () =
   assert.deepEqual(plain(api.toColumns("partners", noImages).images), []);
 });
 
-test("member saves never touch the personal and team-page columns", () => {
+test("member saves never touch the personal columns", () => {
   const row = api.toColumns("members", values.members);
-  for (const column of ["student_id", "email", "show_on_team"]) assert.ok(!(column in row), column);
-  assert.doesNotMatch(api.columnList("members"), /student_id|email|show_on_team/);
+  for (const column of ["student_id", "email"]) assert.ok(!(column in row), column);
+  assert.doesNotMatch(api.columnList("members"), /student_id|email/);
+  // The editor sets show_on_team since #55, so a save carries it.
+  assert.ok("show_on_team" in row);
 });
 
 test("settings read keeps '' and drops null, so defaults still apply", () => {
@@ -143,8 +145,10 @@ before(async () => {
 after(() => db?.close());
 
 // This database stops before drop_content_data, so it lacks the #96 member
-// columns; member-record.test.mjs covers those on the full schema.
+// columns; member-record.test.mjs covers those on the full schema. show_on_team
+// (set by the editor since #55) was never part of `data`, so it is left out too.
 const recordColumns = [
+  "show_on_team",
   "member_status",
   "certificate_name_en",
   "campus_branch",
@@ -181,7 +185,10 @@ test("a column save leaves data exactly as the old data save did", async () => {
     const saved = await one(`select data, to_jsonb(t) r from ${tables[kind]} t where id=$1`, [id]);
     assert.deepEqual(saved.data, values[kind], kind);
     // Every member row has a status (column default), so the load reports it.
-    const loaded = kind === "members" ? { ...values[kind], memberStatus: "active" } : values[kind];
+    const loaded =
+      kind === "members"
+        ? { ...values[kind], memberStatus: "active", showOnTeam: true }
+        : values[kind];
     assert.deepEqual(plain(api.fromColumns(kind, saved.r)), loaded, kind);
 
     // An edit that clears an optional field clears it in data too.
