@@ -184,6 +184,46 @@ export async function saveContent(
   return String(result.data.id);
 }
 
+/** A member's private details (issue #96). The database lets only super admins read or write them. */
+export type MemberPrivate = {
+  whatsapp: string | null;
+  shirt_size: string | null;
+  equipment: string | null;
+  notes: string | null;
+};
+
+export const memberPrivateKey = (id: string) => ["member-private", id] as const;
+
+/** The private details as the form sent them, or null when the fields were not shown. */
+export function memberPrivateFromForm(values: Record<string, string>): MemberPrivate | null {
+  if (!("whatsapp" in values)) return null;
+  const text = (key: string) => values[key]?.trim() || null;
+  const size = values["shirt_size"];
+  return {
+    whatsapp: text("whatsapp"),
+    shirt_size: size && size !== "none" ? size : null,
+    equipment: text("equipment"),
+    notes: text("notes"),
+  };
+}
+
+export async function loadMemberPrivate(memberId: string): Promise<MemberPrivate> {
+  const { data, error } = await supabase()
+    .from("club_member_private")
+    .select("whatsapp,shirt_size,equipment,notes")
+    .eq("member_id", memberId)
+    .maybeSingle();
+  check(error);
+  return data ?? { whatsapp: null, shirt_size: null, equipment: null, notes: null };
+}
+
+export async function saveMemberPrivate(memberId: string, details: MemberPrivate) {
+  const { error } = await supabase()
+    .from("club_member_private")
+    .upsert({ member_id: memberId, ...details, updated_at: new Date().toISOString() });
+  check(error);
+}
+
 /**
  * Replaces an event's Contributions; list order is display order. Send the full list
  * from loadEventContributions: rows left out are deleted.

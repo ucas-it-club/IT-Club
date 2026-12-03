@@ -39,6 +39,8 @@ function target(page: string): { kind?: ContentCollection; ref?: string | undefi
 
   if (rest.length) return undefined;
   if (fixed.includes(first)) return ref === undefined ? {} : undefined;
+  // A form's public link, /f/<slug>; the page itself reports a form that does not exist.
+  if (first === "f") return ref && slug.test(ref) ? {} : undefined;
   if (isCollection(first)) return { kind: first, ref };
 
   return undefined;
@@ -146,7 +148,8 @@ export function pageHead(
 
   // SAFETY: hasOwn confirms first is one of copy's keys before the cast.
   const key: PageKey = missing || !Object.hasOwn(copy, first) ? "missing" : (first as PageKey);
-  const noindex = key === "missing" || key === "admin" || key === "ask" || key === "feedback";
+  const noindex =
+    key === "missing" || key === "admin" || key === "ask" || key === "feedback" || key === "f";
 
   return {
     meta: seo({

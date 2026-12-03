@@ -44,6 +44,14 @@ const fields: {
   members: (ar: boolean) => [
     { key: "githubUrl", ar: "رابط GitHub", en: "GitHub URL", type: "url" },
     { key: "linkedinUrl", ar: "رابط LinkedIn", en: "LinkedIn URL", type: "url" },
+    { key: "behanceUrl", ar: "رابط Behance", en: "Behance URL", type: "url" },
+    {
+      key: "certificateName_en",
+      ar: "الاسم الكامل بالإنجليزية (للشهادات)",
+      en: "Full English name (for certificates)",
+      type: "text",
+    },
+    { key: "major", ar: "التخصص", en: "Major", type: "text" },
   ],
   partners: () => [
     {
@@ -91,7 +99,26 @@ const strategies: Record<ContentCollection, ContentEditorStrategy> = {
         committee,
         gender,
         isFounder: committee === "administrative",
+        memberStatus: values["memberStatus"] || "active",
       };
+      // Blank optional fields stay absent, which a save writes as null.
+      const branch = values["campusBranch"];
+      if (branch === "male" || branch === "female") data.campusBranch = branch;
+      for (const key of ["certificateName_en", "major", "joinedOn"] as const) {
+        const text = values[key]?.trim();
+        if (text) data[key] = text;
+      }
+      if (values["graduationYear"]?.trim()) {
+        const year = Number(values["graduationYear"]);
+        if (!Number.isInteger(year) || year < 2000 || year > 2100) {
+          return {
+            error: ar
+              ? "سنة التخرج المتوقعة يجب أن تكون بين 2000 و2100."
+              : "Expected graduation year must be from 2000 to 2100.",
+          };
+        }
+        data.graduationYear = year;
+      }
       if (data.isFounder && values["boardOrder"]?.trim()) {
         const order = Number(values["boardOrder"]);
         if (!Number.isInteger(order) || order < 1 || order > 9999) {
