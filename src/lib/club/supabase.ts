@@ -7,6 +7,8 @@ import {
   articleFields,
   articleFromRow,
   articleToRow,
+  columnList,
+  fromColumns,
   toColumns,
 } from "./public-api";
 import { prepareImage } from "./images";
@@ -19,6 +21,8 @@ import {
 } from "./model";
 import { loginEmail } from "./admin-access";
 import type { Feedback, FeedbackStatus } from "./feedback";
+import type { MemberSkill, MemberSkillsSave, Skill } from "./skills";
+import type { ImportMember } from "./member-import";
 
 export { url, key, configured, SetupRequiredError } from "./public-api";
 
@@ -154,6 +158,8 @@ export async function saveContent(
     ...(kind === "events" || kind === "news"
       ? articleToRow(kind, content)
       : toColumns(kind, content)),
+    // The editor shows the member record only once loadMemberRecords has filled it in.
+    ...(kind === "members" ? toColumns("memberRecord", content) : {}),
     ...(kind === "news" ? { publication_status: publicationStatus ?? "draft" } : {}),
     ...(slug === undefined ? {} : { slug }),
   };
@@ -184,11 +190,126 @@ export async function saveContent(
   return String(result.data.id);
 }
 
-/** Replaces an event's presenters and organizers; list order is display order. */
+/** A member's private details (issue #96). The database lets only super admins read or write them. */
+export type MemberPrivate = {
+  whatsapp: string | null;
+  shirt_size: string | null;
+  equipment: string | null;
+  notes: string | null;
+};
+
+export const memberPrivateKey = (id: string) => ["member-private", id] as const;
+
+/** The private details as the form sent them, or null when the fields were not shown. */
+export function memberPrivateFromForm(values: Record<string, string>): MemberPrivate | null {
+  if (!("whatsapp" in values)) return null;
+  const text = (key: string) => values[key]?.trim() || null;
+  const size = values["shirt_size"];
+  return {
+    whatsapp: text("whatsapp"),
+    shirt_size: size && size !== "none" ? size : null,
+    equipment: text("equipment"),
+    notes: text("notes"),
+  };
+}
+
+export async function loadMemberPrivate(memberId: string): Promise<MemberPrivate> {
+  const { data, error } = await supabase()
+    .from("club_member_private")
+    .select("whatsapp,shirt_size,equipment,notes")
+    .eq("member_id", memberId)
+    .maybeSingle();
+  check(error);
+  return data ?? { whatsapp: null, shirt_size: null, equipment: null, notes: null };
+}
+
+export async function saveMemberPrivate(memberId: string, details: MemberPrivate) {
+  const { error } = await supabase()
+    .from("club_member_private")
+    .upsert({ member_id: memberId, ...details, updated_at: new Date().toISOString() });
+  check(error);
+}
+
+/** Every member's student ID and email, read with the admin session, for import duplicate checks (issue #55). */
+export async function loadMemberIdentities() {
+  return (await rows("club_members", "id", "id", "student_id,email")) as {
+    student_id: string | null;
+    email: string | null;
+  }[];
+}
+
+/** Saves imported members in one transaction: all or none (issue #55). */
+export async function importMembers(members: ImportMember[]) {
+  const { error } = await supabase().rpc("club_import_members", { members });
+  check(error);
+  changed();
+}
+
+export const memberRecordsKey = ["member-records"] as const;
+
+/** Every member's record (issue #96) by id, read with the admin session; visitors cannot read it. */
+export async function loadMemberRecords(): Promise<Record<string, Partial<Content>>> {
+  const fields = `id,${columnList("memberRecord")}`;
+  return Object.fromEntries(
+    (await rows("club_members", "id", "id", fields)).map((row) => [
+      String(row["id"]),
+      fromColumns("memberRecord", row) as Partial<Content>,
+    ]),
+  );
+}
+
+export const memberSkillsKey = ["member-skills"] as const;
+
+/** The skill list, every level and every member's software, read with the admin session (issue #98). */
+export async function loadMemberSkills() {
+  const [skills, levels, software] = await Promise.all([
+    rows("club_skills", "created_at", "id", "id,name,name_en"),
+    rows("club_member_skills", "member_id", "skill_id", "member_id,skill_id,level"),
+    rows("club_members", "id", "id", "id,software"),
+  ]);
+  return {
+    skills: skills as unknown as Skill[],
+    levels: levels as unknown as MemberSkill[],
+    software: Object.fromEntries(
+      software.map((row) => [String(row["id"]), String(row["software"] ?? "")]),
+    ) as Record<string, string>,
+  };
+}
+
+/** Replaces a member's software and skill levels in one transaction. */
+export async function saveMemberSkills(memberId: string, value: MemberSkillsSave) {
+  const { error } = await supabase().rpc("club_save_member_skills", {
+    target_member: memberId,
+    member_software: value.software,
+    member_skills: value.skills,
+  });
+  check(error);
+}
+
+export async function saveSkill(skill: Omit<Skill, "id"> & { id?: string | undefined }) {
+  const { error } = skill.id
+    ? await supabase()
+        .from("club_skills")
+        .update({ name: skill.name, name_en: skill.name_en })
+        .eq("id", skill.id)
+    : await supabase().from("club_skills").insert({ name: skill.name, name_en: skill.name_en });
+  check(error);
+}
+
+export async function deleteSkill(id: string) {
+  const { error } = await supabase().from("club_skills").delete().eq("id", id);
+  check(error);
+}
+
+/**
+ * Replaces an event's Contributions; list order is display order. Send the full list
+ * from loadEventContributions: rows left out are deleted.
+ */
 export async function saveEventPeople(eventId: string, people: EventPerson[]) {
   const { error } = await supabase().rpc("club_save_event_people", {
     target_event: eventId,
     people: people.map((person) => ({
+      id: person.id ?? null,
       role: person.role,
       member_id: person.memberId ?? null,
       name: person.name ?? null,
@@ -197,7 +318,66 @@ export async function saveEventPeople(eventId: string, people: EventPerson[]) {
       bio_en: person.bio_en ?? null,
       linkedin_url: person.linkedinUrl ?? null,
       github_url: person.githubUrl ?? null,
+      details: person.details ?? null,
+      hours: person.hours ?? null,
+      proof_url: person.proofUrl ?? null,
+      show_on_event_page: person.showOnEventPage ?? null,
     })),
+  });
+
+  check(error);
+  changed();
+}
+
+const contributionFields =
+  "id,event_id,member_id,role,name,name_en,bio,bio_en,linkedin_url,github_url,details,hours,proof_url,approved_by,show_on_event_page,display_order";
+
+function contribution(row: Row): EventPerson & { eventId: string } {
+  const text = (key: string) => (typeof row[key] === "string" ? String(row[key]) : undefined);
+  return {
+    id: text("id"),
+    eventId: String(row["event_id"]),
+    // SAFETY: the table's role check allows only EventPerson roles.
+    role: row["role"] as EventPerson["role"],
+    memberId: text("member_id"),
+    name: text("name"),
+    name_en: text("name_en"),
+    bio: text("bio"),
+    bio_en: text("bio_en"),
+    linkedinUrl: text("linkedin_url"),
+    githubUrl: text("github_url"),
+    details: text("details"),
+    hours: row["hours"] == null ? undefined : Number(row["hours"]),
+    proofUrl: text("proof_url"),
+    approvedBy: text("approved_by"),
+    showOnEventPage: row["show_on_event_page"] === true,
+  };
+}
+
+/** One event's Contributions, hidden ones included, in display order. Event managers only. */
+export async function loadEventContributions(eventId: string): Promise<EventPerson[]> {
+  const { data, error } = await supabase()
+    .from("club_event_people")
+    .select<string, Row>(contributionFields)
+    .eq("event_id", eventId)
+    .order("display_order");
+  check(error);
+  return (data || []).map((row) => {
+    const { eventId: _eventId, ...person } = contribution(row);
+    return person;
+  });
+}
+
+/** Every event's Contributions, for the per-Member view. Event managers only. */
+export async function loadContributions() {
+  return (await rows("club_event_people", "event_id", "id", contributionFields)).map(contribution);
+}
+
+/** Replaces an event's partners with these club_partners ids. */
+export async function saveEventPartners(eventId: string, partnerIds: string[]) {
+  const { error } = await supabase().rpc("club_save_event_partners", {
+    target_event: eventId,
+    partner_ids: partnerIds,
   });
 
   check(error);

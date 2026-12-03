@@ -42,6 +42,8 @@ const FeedbackPage = lazy(() =>
   import("./FeedbackPage").then((module) => ({ default: module.FeedbackPage })),
 );
 
+const FormPage = lazy(() => import("./FormPage").then((module) => ({ default: module.FormPage })));
+
 const AskPage = lazy(() => import("./AskPage").then((module) => ({ default: module.AskPage })));
 
 const navigationItems = [
@@ -332,6 +334,12 @@ export function ContentPage() {
     return (
       <Suspense fallback={<LoadingView />}>
         <FeedbackPage />
+      </Suspense>
+    );
+  if (page === "f" && id)
+    return (
+      <Suspense fallback={<LoadingView />}>
+        <FormPage slug={id} />
       </Suspense>
     );
   if (page === "privacy")

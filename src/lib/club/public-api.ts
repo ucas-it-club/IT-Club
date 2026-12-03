@@ -1,5 +1,7 @@
 import type { Content, ContentCollection, EventPerson, Settings } from "./model";
 import type { FeedbackKind } from "./feedback";
+// Types only: the tests run this file on its own, without its imports.
+import type { FormAnswers, PublicForm } from "./forms";
 
 /**
  * The public read path, and the one anonymous write (Site Feedback), without the Supabase SDK.
@@ -77,12 +79,19 @@ async function request<T>(path: string, init: RequestInit, f: Fetcher): Promise<
   throw new Error(message);
 }
 
-async function rows(table: string, order: string, f: Fetcher, signal: AbortSignal, fields: string) {
+async function rows(
+  table: string,
+  order: string,
+  f: Fetcher,
+  signal: AbortSignal,
+  fields: string,
+  tiebreak = "id",
+) {
   const result: Row[] = [];
 
   for (let offset = 0; ; offset += 500) {
     const page = await request<Row[]>(
-      `${table}?select=${fields}&order=${order}.desc,id.asc&offset=${offset}&limit=500`,
+      `${table}?select=${fields}&order=${order}.desc,${tiebreak}.asc&offset=${offset}&limit=500`,
       { method: "GET", signal },
       f,
     );
@@ -109,7 +118,7 @@ const articleColumns =
 
 /** The typed columns events and news are read from (issue #50). */
 export const articleFields: Record<Article, string> = {
-  events: `${articleColumns},status,event_time,duration_minutes,event_type,event_type_en,registration_enabled,registration_name_enabled,registration_phone_enabled,registration_attendance_enabled`,
+  events: `${articleColumns},status,event_time,duration_minutes,event_type,event_type_en,registration_enabled,registration_name_enabled,registration_phone_enabled,registration_attendance_enabled,attendee_count,campus_branch`,
   news: `${articleColumns},featured`,
 };
 
@@ -156,6 +165,8 @@ export function articleFromRow(kind: Article, row: Row): Omit<Content, "id"> {
             attendanceEnabled: row["registration_attendance_enabled"] === true,
           }
         : undefined,
+    attendeeCount: typeof row["attendee_count"] === "number" ? row["attendee_count"] : undefined,
+    campusBranch: (["male", "female", "both"] as const).find((b) => b === row["campus_branch"]),
   });
 }
 
@@ -192,14 +203,18 @@ export function articleToRow(kind: Article, value: Omit<Content, "id">) {
     registration_name_enabled: registration?.nameEnabled ?? null,
     registration_phone_enabled: registration?.phoneEnabled ?? null,
     registration_attendance_enabled: registration?.attendanceEnabled ?? null,
+    attendee_count: value.attendeeCount ?? null,
+    campus_branch: value.campusBranch ?? null,
   };
 }
 
 /**
  * The app keys of the tables whose typed columns map one to one (issue #50).
- * Each column is the key in snake_case. Members' student_id, email,
- * show_on_team and member_status are left out: visitors cannot read the first
- * two, and a save must not reset any of them.
+ * Each column is the key in snake_case. Members' student_id and email are
+ * left out: visitors cannot read them, and the editor does not set them, so a
+ * save must not reset them. The member
+ * record is its own kind, since visitors cannot read it either. Private
+ * details live in club_member_private, read by super admins only.
  */
 const columnKeys = {
   members: [
@@ -217,6 +232,17 @@ const columnKeys = {
     "githubUrl",
     "linkedinUrl",
     "profileEnabled",
+    "showOnTeam",
+    "memberStatus",
+  ],
+  /** Members' record (issue #96): admins read it with their session; visitors cannot. */
+  memberRecord: [
+    "certificateName_en",
+    "campusBranch",
+    "major",
+    "graduationYear",
+    "joinedOn",
+    "behanceUrl",
   ],
   partners: [
     "title",
@@ -318,7 +344,7 @@ export async function loadPublic(f: Fetcher = fetch, callerSignal?: AbortSignal)
   const deadline = AbortSignal.timeout(8000);
   const signal = callerSignal ? AbortSignal.any([callerSignal, deadline]) : deadline;
   const meta = "id,slug,created_at,updated_at,updated_by";
-  const [members, events, news, partners, settings, people] = await Promise.all([
+  const [members, events, news, partners, settings, people, eventPartners] = await Promise.all([
     rows(contentTables.members, "updated_at", f, signal, `${meta},${columnList("members")}`),
     rows(contentTables.events, "updated_at", f, signal, `${meta},${articleFields.events}`),
     rows(contentTables.news, "updated_at", f, signal, `${meta},${articleFields.news}`),
@@ -337,7 +363,14 @@ export async function loadPublic(f: Fetcher = fetch, callerSignal?: AbortSignal)
       signal,
       "id,event_id,member_id,role,name,name_en,bio,bio_en,linkedin_url,github_url,display_order",
     ),
+    rows("club_event_partners", "event_id", f, signal, "event_id,partner_id", "partner_id"),
   ]);
+
+  const partnersByEvent = new Map<string, string[]>();
+  for (const row of eventPartners) {
+    const id = String(row["event_id"]);
+    partnersByEvent.set(id, [...(partnersByEvent.get(id) ?? []), String(row["partner_id"])]);
+  }
 
   const peopleByEvent = new Map<string, EventPerson[]>();
 
@@ -386,7 +419,12 @@ export async function loadPublic(f: Fetcher = fetch, callerSignal?: AbortSignal)
         createdAt: String(row["created_at"] ?? ""),
         updatedAt: String(row["updated_at"] ?? ""),
         updatedBy: String(row["updated_by"] || ""),
-        ...(kind === "events" ? { people: peopleByEvent.get(String(row["id"])) ?? [] } : {}),
+        ...(kind === "events"
+          ? {
+              people: peopleByEvent.get(String(row["id"])) ?? [],
+              partnerIds: partnersByEvent.get(String(row["id"])) ?? [],
+            }
+          : {}),
       });
   }
 
@@ -436,4 +474,37 @@ export async function sendFeedback(input: FeedbackInput) {
     },
     fetch,
   );
+}
+
+/** One form for its public page, or null when no form has this slug. */
+export async function loadForm(slug: string) {
+  // SAFETY: club_form returns the PublicForm shape, or null.
+  return request<PublicForm | null>(
+    "rpc/club_form",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ form_slug: slug }),
+    },
+    fetch,
+  );
+}
+
+/** Sends a form's answers through the submit-form Edge Function; returns the thank-you message. */
+export async function submitForm(slug: string, answers: FormAnswers, website: string) {
+  const response = await fetch(`${url}/functions/v1/submit-form`, {
+    method: "POST",
+    signal: AbortSignal.timeout(15000),
+    headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ slug, answers, website }),
+  });
+  // SAFETY: the function answers { message } or { error, question? }; anything else is "failed".
+  const body = (await response.json().catch(() => ({}))) as {
+    message?: string | null;
+    error?: string;
+    question?: string;
+  };
+  if (!response.ok)
+    throw Object.assign(new Error(body.error || "failed"), { question: body.question });
+  return body.message ?? null;
 }

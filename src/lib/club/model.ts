@@ -45,10 +45,21 @@ export type Content = {
   role_en?: string;
   /** Whether visitors can open this member's individual profile page. */
   profileEnabled?: boolean;
+  /** Members: listed on the public team page; imported members start hidden (issue #55). */
+  showOnTeam?: boolean;
   committee?: string;
   gender?: "male" | "female";
   isFounder?: boolean;
   displayOrder?: number;
+  /** Members: active, inactive, alumni or withdrawn (issue #96). */
+  memberStatus?: MemberStatus;
+  /** Members: full English name printed on certificates. */
+  certificateName_en?: string;
+  major?: string;
+  graduationYear?: number;
+  /** Members: YYYY-MM-DD; membership length is counted from it. */
+  joinedOn?: string;
+  behanceUrl?: string;
   websiteUrl?: string;
   githubUrl?: string;
   linkedinUrl?: string;
@@ -70,6 +81,11 @@ export type Content = {
   /** Events: presenters and organizers in display order, from club_event_people. */
   people?: EventPerson[];
   eventRegistration?: EventRegistration;
+  /** Events: how many attended, entered by admins. */
+  attendeeCount?: number;
+  campusBranch?: CampusBranch;
+  /** Events: linked club_partners ids, from club_event_partners. */
+  partnerIds?: string[];
   createdAt?: string;
   updatedAt?: string;
   updatedBy?: string;
@@ -80,15 +96,32 @@ export type Content = {
  * one is picked, so later profile edits do not change past events.
  */
 export type EventPerson = {
+  /** club_event_people id; sent back on save so the row keeps its approver. */
+  id?: string | undefined;
   memberId?: string | undefined;
-  role: "presenter" | "organizer";
+  role: "presenter" | "organizer" | ContributionRole;
   name?: string | undefined;
   name_en?: string | undefined;
   bio?: string | undefined;
   bio_en?: string | undefined;
   linkedinUrl?: string | undefined;
   githubUrl?: string | undefined;
+  /** Admin-only Contribution fields; visitors cannot read them. */
+  details?: string | undefined;
+  hours?: number | undefined;
+  proofUrl?: string | undefined;
+  approvedBy?: string | undefined;
+  /** Presenters and organizers only; other roles never show on the Event page. */
+  showOnEventPage?: boolean | undefined;
 };
+
+/** Contributions that are never listed on the Event page. */
+export const contributionRoles = [
+  ["media_coverage", "تغطية إعلامية", "Media coverage"],
+  ["design", "تصميم", "Design"],
+  ["coordination", "تنسيق", "Coordination"],
+] as const;
+export type ContributionRole = (typeof contributionRoles)[number][0];
 
 /** An event's people in one role. Before club_event_people loads, the old single presenter. */
 export function eventPeople(event: Content, role: EventPerson["role"]): EventPerson[] {
@@ -108,6 +141,17 @@ export function eventPeople(event: Content, role: EventPerson["role"]): EventPer
   return (event.people ?? legacy).filter((person) => person.role === role);
 }
 
+/** What visitors may see of an event's Contributions: shown presenters and organizers. */
+export function publicPeople(people: EventPerson[]): EventPerson[] {
+  return people
+    .filter(
+      (person) =>
+        person.showOnEventPage !== false &&
+        (person.role === "presenter" || person.role === "organizer"),
+    )
+    .map(({ details: _d, hours: _h, proofUrl: _p, approvedBy: _a, ...person }) => person);
+}
+
 /** The visitor's language, else the other one. */
 export function personField(person: EventPerson, key: "name" | "bio", lang: Lang) {
   const arabic = person[key]?.trim() || "";
@@ -117,6 +161,28 @@ export function personField(person: EventPerson, key: "name" | "bio", lang: Lang
 }
 
 export const maxEventPeople = 6;
+
+export const campusBranches = ["male", "female", "both"] as const;
+export type CampusBranch = (typeof campusBranches)[number];
+
+export const memberStatuses = ["active", "inactive", "alumni", "withdrawn"] as const;
+export type MemberStatus = (typeof memberStatuses)[number];
+
+/**
+ * Whole years and months a member has been in the club, from YYYY-MM-DD `joinedOn` to
+ * YYYY-MM-DD `today`; null when blank, malformed or in the future. Parsed as text, so time
+ * zones cannot shift a day.
+ */
+export function membershipLength(joinedOn: string | undefined, today: string) {
+  const parts = (date: string | undefined) => /^(\d{4})-(\d{2})-(\d{2})$/.exec(date ?? "");
+  const from = parts(joinedOn),
+    to = parts(today);
+  if (!from || !to || today < joinedOn!) return null;
+  const [, y1, m1, d1] = from.map(Number) as number[],
+    [, y2, m2, d2] = to.map(Number) as number[];
+  const months = (y2! - y1!) * 12 + (m2! - m1!) - (d2! < d1! ? 1 : 0);
+  return { years: Math.floor(months / 12), months: months % 12 };
+}
 
 export type EventRegistration = {
   enabled: boolean;

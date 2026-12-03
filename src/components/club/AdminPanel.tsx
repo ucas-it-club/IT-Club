@@ -14,6 +14,7 @@ import { AdminUsersEditor } from "./admin/AdminUsersEditor";
 import { NewsWorkspace } from "./admin/NewsWorkspace";
 import { AchievementWorkspace } from "./admin/AchievementWorkspace";
 import { FeedbackWorkspace } from "./admin/FeedbackWorkspace";
+import { ContributionsWorkspace } from "./admin/ContributionsWorkspace";
 import { checkPeople, EventPeopleEditor, initialPeopleRows } from "./admin/EventPeopleEditor";
 import { canManageMember, canManageNews } from "@/lib/club/admin-access";
 import {
@@ -23,7 +24,7 @@ import {
 } from "./admin/content-order";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useClub, clubPublicKey } from "./club-context";
 import {
   configured,
@@ -34,11 +35,21 @@ import {
   watchQuery,
   saveContent,
   saveEventPeople,
+  loadEventContributions,
+  saveEventPartners,
+  saveMemberPrivate,
+  memberPrivateFromForm,
+  memberPrivateKey,
+  saveMemberSkills,
+  memberSkillsKey,
+  loadMemberSkills,
+  loadMemberRecords,
+  memberRecordsKey,
   removeContent,
   saveSettings,
   setTeamVisibility,
 } from "@/lib/club/supabase";
-import { loadPublic } from "@/lib/club/public-api";
+import { fromColumns, loadPublic, toColumns } from "@/lib/club/public-api";
 import { matchesArticleSearch, normalizeAdminSearch } from "@/lib/club/admin-search";
 import { googleDriveImageUrl } from "@/lib/club/google-drive";
 import {
@@ -48,6 +59,8 @@ import {
   contentSchema,
   defaultEventRegistration,
   eventPeople,
+  membershipLength,
+  publicPeople,
   safeUrl,
   type Content,
   type ContentCollection,
@@ -55,6 +68,16 @@ import {
 import { contentEditorStrategy } from "./admin/content-editor-strategies";
 import { BrandButton } from "@/components/club/BrandButton";
 import { MemberTable } from "./admin/MemberTable";
+import { MemberImport } from "./admin/MemberImport";
+import { MemberPrivateFields } from "./admin/MemberPrivateFields";
+import { MemberSkillsFields, SkillListEditor } from "./admin/MemberSkills";
+import {
+  hasSkill,
+  levelLabels,
+  memberSkillsFromForm,
+  skillLevels,
+  type SkillLevel,
+} from "@/lib/club/skills";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "./PasswordInput";
 import { Textarea } from "@/components/ui/textarea";
@@ -259,13 +282,33 @@ function AdminWorkspace({ role, user }: { role: string; user: User }) {
     eventsOnly ? "events" : communications ? "news" : partnershipsOnly ? "partners" : "dashboard",
   );
   const [memberSearch, setMemberSearch] = useState("");
+  const [skillFilter, setSkillFilter] = useState<{ skill: string; level: SkillLevel }>({
+    skill: "",
+    level: "basic",
+  });
+  const memberSkills = useQuery({
+    queryKey: memberSkillsKey,
+    queryFn: loadMemberSkills,
+    enabled: tab === "members",
+  });
   const [articleSearch, setArticleSearch] = useState({ events: "", news: "" });
-  const managedMembers = data.members.filter((item) => canManageMember(role, item));
+  // Visitors cannot read the member record, so the public data lacks it; merge the admin read.
+  const memberRecords = useQuery({
+    queryKey: memberRecordsKey,
+    queryFn: loadMemberRecords,
+    enabled: tab === "members",
+  });
+  const managedMembers = data.members
+    .filter((item) => canManageMember(role, item))
+    .map((item) => ({ ...item, ...memberRecords.data?.[item.id] }));
   const memberItems = managedMembers
     .filter((item) =>
       [item.title, item.title_en].some((name) =>
         normalizeAdminSearch(name || "").includes(normalizeAdminSearch(memberSearch)),
       ),
+    )
+    .filter((item) =>
+      hasSkill(memberSkills.data?.levels ?? [], item.id, skillFilter.skill, skillFilter.level),
     )
     .sort((a, b) => {
       const aBoard = Boolean(a.isFounder || a.committee === "administrative");
@@ -332,6 +375,7 @@ function AdminWorkspace({ role, user }: { role: string; user: User }) {
   const tabs = eventsOnly
     ? [
         ["events", ar ? "الفعاليات" : "Events"],
+        ["contributions", ar ? "المساهمات" : "Contributions"],
         ["members", ar ? "أعضاء لجنة الأنشطة" : "Activities members"],
         ["achievements", ar ? "إنجازات النادي" : "Achievements"],
         ["media", ar ? "صور الفعاليات" : "Event media"],
@@ -357,6 +401,10 @@ function AdminWorkspace({ role, user }: { role: string; user: User }) {
             ...collections
               .filter((x) => x !== "news" || canManageNews(role))
               .map((x) => [x, labels[x][ar ? 0 : 1]]),
+            // Same roles as club_private.can_manage_events(); events_editor has its own list.
+            ...(role === "editor" || role === "super_admin"
+              ? [["contributions", ar ? "المساهمات" : "Contributions"]]
+              : []),
             ["joinRequests", ar ? "طلبات الانضمام" : "Applications"],
             ["contactMessages", ar ? "الرسائل" : "Messages"],
             ["feedback", ar ? "ملاحظات الموقع" : "Site feedback"],
@@ -601,23 +649,41 @@ function AdminWorkspace({ role, user }: { role: string; user: User }) {
         {activeCollection &&
           activeCollection !== "news" &&
           (editing !== undefined ? (
-            <ContentEditor
-              manageEventSheets={role === "super_admin" || eventsOnly}
-              memberRole={role}
-              key={tab + (editing?.id || "new")}
-              kind={activeCollection}
-              item={editing}
-              onDirtyChange={setDirty}
-              onCancel={() => {
-                setEditing(undefined);
-                setDirty(false);
-              }}
-              onSaved={() => {
-                setEditing(undefined);
-                setDirty(false);
-                setNotice(ar ? "تم نشر المحتوى." : "Content published.");
-              }}
-            />
+            // A save writes the whole member record, so an existing member opens only once
+            // it has loaded; otherwise the blanks would clear it.
+            activeCollection === "members" && editing && !memberRecords.data ? (
+              <p role={memberRecords.error ? "alert" : "status"}>
+                {memberRecords.error
+                  ? ar
+                    ? "تعذّر تحميل سجل العضو. أعد تحميل الصفحة."
+                    : "Could not load the member record. Reload the page."
+                  : ar
+                    ? "جارٍ التحميل…"
+                    : "Loading…"}
+              </p>
+            ) : (
+              <ContentEditor
+                manageEventSheets={role === "super_admin" || eventsOnly}
+                memberRole={role}
+                key={tab + (editing?.id || "new")}
+                kind={activeCollection}
+                item={
+                  activeCollection === "members" && editing
+                    ? { ...editing, ...memberRecords.data?.[editing.id] }
+                    : editing
+                }
+                onDirtyChange={setDirty}
+                onCancel={() => {
+                  setEditing(undefined);
+                  setDirty(false);
+                }}
+                onSaved={() => {
+                  setEditing(undefined);
+                  setDirty(false);
+                  setNotice(ar ? "تم نشر المحتوى." : "Content published.");
+                }}
+              />
+            )
           ) : (
             <>
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -688,11 +754,69 @@ function AdminWorkspace({ role, user }: { role: string; user: User }) {
                   />
                   {memberItems.length === 0 && managedMembers.length > 0 && (
                     <p role="status" className="mt-2 text-sm text-muted-foreground">
-                      {ar ? "لا يوجد أعضاء بهذا الاسم." : "No members match this name."}
+                      {ar ? "لا يوجد أعضاء بهذا البحث." : "No members match this search."}
                     </p>
                   )}
                 </label>
               )}
+              {activeCollection === "members" && (
+                <div className="mb-6 grid gap-4 sm:grid-cols-2">
+                  <label className="block text-sm font-bold">
+                    <span className="mb-2 block">{ar ? "المهارة" : "Skill"}</span>
+                    <Select
+                      dir={ar ? "rtl" : "ltr"}
+                      value={skillFilter.skill || "any"}
+                      onValueChange={(skill) =>
+                        setSkillFilter((current) => ({
+                          ...current,
+                          skill: skill === "any" ? "" : skill,
+                        }))
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent dir={ar ? "rtl" : "ltr"}>
+                        <SelectGroup>
+                          <SelectItem value="any">{ar ? "كل المهارات" : "Any skill"}</SelectItem>
+                          {memberSkills.data?.skills.map((skill) => (
+                            <SelectItem key={skill.id} value={skill.id}>
+                              {ar ? skill.name : skill.name_en}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                  </label>
+                  <label className="block text-sm font-bold">
+                    <span className="mb-2 block">{ar ? "أدنى مستوى" : "Minimum level"}</span>
+                    <Select
+                      dir={ar ? "rtl" : "ltr"}
+                      value={skillFilter.level}
+                      onValueChange={(level) =>
+                        setSkillFilter((current) => ({ ...current, level: level as SkillLevel }))
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent dir={ar ? "rtl" : "ltr"}>
+                        <SelectGroup>
+                          {skillLevels.map((level) => (
+                            <SelectItem key={level} value={level}>
+                              {levelLabels[level][ar ? 0 : 1]}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                  </label>
+                </div>
+              )}
+              {activeCollection === "members" && (role === "editor" || role === "super_admin") && (
+                <SkillListEditor ar={ar} />
+              )}
+              {activeCollection === "members" && <MemberImport ar={ar} role={role} />}
               {activeCollection === "events" && (
                 <label className="mb-6 block">
                   <span className="mb-2 block text-sm font-bold">
@@ -731,6 +855,7 @@ function AdminWorkspace({ role, user }: { role: string; user: User }) {
                 <MemberTable
                   ar={ar}
                   members={memberItems}
+                  canDelete={role === "super_admin"}
                   onEdit={setEditing}
                   onDelete={(id) => run(() => deleteContent("members", id))}
                 />
@@ -774,6 +899,7 @@ function AdminWorkspace({ role, user }: { role: string; user: User }) {
             </>
           ))}
         {tab === "feedback" && <FeedbackWorkspace ar={ar} />}
+        {tab === "contributions" && <ContributionsWorkspace ar={ar} />}
         {tab === "joinRequests" && <RegistrationAdmin canEdit={role === "super_admin"} />}
         {tab === "contactMessages" && (
           <section className="rounded-3xl border border-border bg-card p-6 space-y-4">
@@ -840,6 +966,28 @@ export function ContentEditor({
       item ? [...eventPeople(item, "presenter"), ...eventPeople(item, "organizer")] : [],
     ),
   );
+  // The public cache has only the shown rows without hours or proof, and a save replaces
+  // the whole list, so an event's people are editable only after the admin load.
+  const peopleEventId = kind === "events" ? item?.id : undefined;
+  const [peopleState, setPeopleState] = useState<"loading" | "ready" | "failed">(
+    peopleEventId ? "loading" : "ready",
+  );
+  useEffect(() => {
+    if (!peopleEventId) return;
+    let active = true;
+    loadEventContributions(peopleEventId).then(
+      (people) => {
+        if (!active) return;
+        setPeopleRows(initialPeopleRows(people));
+        setPeopleState("ready");
+      },
+      () => active && setPeopleState("failed"),
+    );
+    return () => {
+      active = false;
+    };
+  }, [peopleEventId]);
+  const [partnerIds, setPartnerIds] = useState(item?.partnerIds ?? []);
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
   useEffect(() => {
     if (!dirty) return;
@@ -945,6 +1093,14 @@ export function ContentEditor({
       return;
     }
     Object.assign(value, specific.data);
+    if (targetKind === "events" && peopleState !== "ready") {
+      setError(
+        ar
+          ? "لم تُحمّل مساهمات الفعالية بعد. أعد تحميل الصفحة وحاول مجددًا."
+          : "The event's contributions have not loaded. Reload the page and try again.",
+      );
+      return;
+    }
     if (targetKind === "events" && typeof checkedPeople === "string") {
       setError(checkedPeople);
       return;
@@ -952,7 +1108,7 @@ export function ContentEditor({
     if (editorStrategy.article) value.driveImageUrls = driveImageUrls;
     if (targetKind === "news") value.publicationStatus = publicationStatus;
 
-    for (const key of ["websiteUrl", "githubUrl", "linkedinUrl"] as const) {
+    for (const key of ["websiteUrl", "githubUrl", "linkedinUrl", "behanceUrl"] as const) {
       const url = values[key]?.trim();
 
       if (url) {
@@ -985,8 +1141,32 @@ export function ContentEditor({
       const savedId = await saveContent(targetKind, value, savedItemId, kind, typedSlug || null);
       setSavedItemId(savedId);
       // Presenters and organizers save after the event row, which must exist first.
-      if (targetKind === "events" && typeof checkedPeople !== "string")
+      if (targetKind === "events" && typeof checkedPeople !== "string") {
         await saveEventPeople(savedId, checkedPeople);
+        await saveEventPartners(savedId, partnerIds);
+      }
+      if (editorStrategy.member) {
+        // Set before the refetch, so reopening this member cannot show (and resave) the old record.
+        // SAFETY: toColumns copies the form's plain values, so the row is JSON.
+        const row = toColumns("memberRecord", value) as Parameters<typeof fromColumns>[1];
+        const record = fromColumns("memberRecord", row);
+        queryClient.setQueryData<Record<string, Partial<Content>>>(memberRecordsKey, (old) => ({
+          ...old,
+          [savedId]: record as Partial<Content>,
+        }));
+        void queryClient.invalidateQueries({ queryKey: memberRecordsKey });
+      }
+      // Private details save after the member row; the fields exist only for super admins.
+      const privateDetails = editorStrategy.member ? memberPrivateFromForm(values) : null;
+      if (privateDetails) {
+        await saveMemberPrivate(savedId, privateDetails);
+        queryClient.setQueryData(memberPrivateKey(savedId), privateDetails);
+      }
+      const skills = editorStrategy.member ? memberSkillsFromForm(values) : null;
+      if (skills) {
+        await saveMemberSkills(savedId, skills);
+        void queryClient.invalidateQueries({ queryKey: memberSkillsKey });
+      }
 
       if (manageEventSheets) await targetStrategy.afterSave?.(savedId, value);
 
@@ -997,10 +1177,20 @@ export function ContentEditor({
             ...item,
             ...value,
             ...(targetKind === "events" && typeof checkedPeople !== "string"
-              ? { people: checkedPeople }
+              ? { people: publicPeople(checkedPeople), partnerIds }
               : {}),
           };
-          if (value.displayOrder === undefined) delete updated.displayOrder;
+          for (const key of [
+            "displayOrder",
+            "attendeeCount",
+            "campusBranch",
+            "graduationYear",
+            "certificateName_en",
+            "major",
+            "joinedOn",
+            "behanceUrl",
+          ] as const)
+            if (value[key] === undefined) delete updated[key];
           targetStrategy.sanitizeUpdated?.(updated);
           const nextData = { ...old.data };
           nextData[kind] = old.data[kind].filter((c) => c.id !== item.id);
@@ -1231,6 +1421,26 @@ export function ContentEditor({
         </label>
       )}
       {editorStrategy.member && (
+        <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-border p-4">
+          <input
+            type="checkbox"
+            name="showOnTeam"
+            defaultChecked={item?.showOnTeam !== false}
+            className="mt-1 size-4 accent-primary"
+          />
+          <span>
+            <span className="block font-bold">
+              {ar ? "الإظهار في صفحة الفريق" : "Show on the team page"}
+            </span>
+            <span className="mt-1 block text-sm font-normal text-muted-foreground">
+              {ar
+                ? "الأعضاء المستوردون مخفيون حتى تفعّل هذا الخيار."
+                : "Imported members stay hidden until you turn this on."}
+            </span>
+          </span>
+        </label>
+      )}
+      {editorStrategy.member && (
         <label className="block text-sm font-bold">
           <span className="mb-2 block">
             {ar ? "اسم رابط صفحة العضو (بالإنجليزية)" : "Member page URL name (English)"}
@@ -1352,6 +1562,82 @@ export function ContentEditor({
               </SelectContent>
             </Select>
           </label>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <label className="block">
+              <span className="mb-2 block">{ar ? "حالة العضوية" : "Membership status"}</span>
+              <Select
+                dir={ar ? "rtl" : "ltr"}
+                name="memberStatus"
+                defaultValue={item?.memberStatus || "active"}
+                onValueChange={() => setDirty(true)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent dir={ar ? "rtl" : "ltr"}>
+                  <SelectGroup>
+                    {(
+                      [
+                        ["active", "نشط", "Active"],
+                        ["inactive", "غير نشط", "Inactive"],
+                        ["alumni", "خريج", "Alumni"],
+                        ["withdrawn", "منسحب", "Withdrawn"],
+                      ] as const
+                    ).map(([key, a, en]) => (
+                      <SelectItem key={key} value={key}>
+                        {ar ? a : en}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </label>
+            <label className="block">
+              <span className="mb-2 block">{ar ? "فرع الكلية" : "Campus branch"}</span>
+              <Select
+                dir={ar ? "rtl" : "ltr"}
+                name="campusBranch"
+                defaultValue={item?.campusBranch ?? "unset"}
+                onValueChange={() => setDirty(true)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent dir={ar ? "rtl" : "ltr"}>
+                  <SelectGroup>
+                    <SelectItem value="unset">{ar ? "غير محدد" : "Not set"}</SelectItem>
+                    <SelectItem value="male">{ar ? "فرع الطلاب" : "Male branch"}</SelectItem>
+                    <SelectItem value="female">{ar ? "فرع الطالبات" : "Female branch"}</SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </label>
+            <label className="block">
+              <span className="mb-2 block">
+                {ar ? "سنة التخرج المتوقعة" : "Expected graduation year"}
+              </span>
+              <Input
+                name="graduationYear"
+                type="number"
+                min={2000}
+                max={2100}
+                step={1}
+                defaultValue={item?.graduationYear ?? ""}
+              />
+            </label>
+            <label className="block">
+              <span className="mb-2 block">{ar ? "تاريخ الانضمام" : "Join date"}</span>
+              <Input name="joinedOn" type="date" defaultValue={item?.joinedOn ?? ""} />
+              <MembershipLength
+                ar={ar}
+                length={membershipLength(item?.joinedOn, new Date().toLocaleDateString("en-CA"))}
+              />
+            </label>
+          </div>
+          <MemberSkillsFields ar={ar} memberId={item?.id ?? ""} />
+          {memberRole === "super_admin" && (
+            <MemberPrivateFields ar={ar} memberId={item?.id ?? ""} />
+          )}
         </>
       )}
       {targetStrategy.event && (
@@ -1395,21 +1681,98 @@ export function ContentEditor({
                   />
                 </label>
               ))}
+              <label className="block text-sm font-bold">
+                <span className="mb-2 block">{ar ? "عدد الحضور" : "Attendee count"}</span>
+                <Input
+                  name="attendeeCount"
+                  type="number"
+                  min={0}
+                  max={9999999}
+                  step={1}
+                  defaultValue={item?.attendeeCount ?? ""}
+                />
+              </label>
+              <label className="block text-sm font-bold">
+                <span className="mb-2 block">{ar ? "الفرع" : "Campus branch"}</span>
+                <Select
+                  name="campusBranch"
+                  dir={ar ? "rtl" : "ltr"}
+                  defaultValue={item?.campusBranch ?? "unset"}
+                  onValueChange={() => setDirty(true)}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent dir={ar ? "rtl" : "ltr"}>
+                    <SelectGroup>
+                      <SelectItem value="unset">{ar ? "غير محدد" : "Not set"}</SelectItem>
+                      <SelectItem value="male">{ar ? "فرع الطلاب" : "Male branch"}</SelectItem>
+                      <SelectItem value="female">
+                        {ar ? "فرع الطالبات" : "Female branch"}
+                      </SelectItem>
+                      <SelectItem value="both">{ar ? "الفرعان" : "Both branches"}</SelectItem>
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </label>
             </div>
+            <fieldset className="min-w-0">
+              <legend className="mb-2 text-sm font-bold">{ar ? "الشركاء" : "Partners"}</legend>
+              {data.partners.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  {ar ? "لا يوجد شركاء بعد." : "No partners yet."}
+                </p>
+              ) : (
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {data.partners.map((partner) => (
+                    <label
+                      key={partner.id}
+                      className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3 text-sm"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={partnerIds.includes(partner.id)}
+                        onChange={(e) =>
+                          setPartnerIds((ids) =>
+                            e.target.checked
+                              ? [...ids, partner.id]
+                              : ids.filter((id) => id !== partner.id),
+                          )
+                        }
+                        className="size-4 accent-primary"
+                      />
+                      <span>{ar ? partner.title : partner.title_en}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </fieldset>
           </fieldset>
           <fieldset className="min-w-0 space-y-5 rounded-2xl border border-border p-5">
             <legend className="px-2 font-bold">
-              {ar ? "المقدمون والمنظمون" : "Presenters and organizers"}
+              {ar ? "المساهمون في الفعالية" : "Event contributions"}
             </legend>
-            <EventPeopleEditor
-              rows={peopleRows}
-              onChange={(rows) => {
-                setPeopleRows(rows);
-                setDirty(true);
-              }}
-              members={data.members}
-              ar={ar}
-            />
+            {peopleState === "ready" ? (
+              <EventPeopleEditor
+                rows={peopleRows}
+                onChange={(rows) => {
+                  setPeopleRows(rows);
+                  setDirty(true);
+                }}
+                members={data.members}
+                ar={ar}
+              />
+            ) : (
+              <p role="status" className="text-sm text-muted-foreground">
+                {peopleState === "loading"
+                  ? ar
+                    ? "جارٍ تحميل المساهمات…"
+                    : "Loading contributions…"
+                  : ar
+                    ? "تعذر تحميل المساهمات. أعد تحميل الصفحة."
+                    : "Could not load contributions. Reload the page."}
+              </p>
+            )}
           </fieldset>
           <label className="block">
             <span className="mb-2 block">{ar ? "الحالة" : "Status"}</span>
@@ -1666,5 +2029,23 @@ export function ContentEditor({
         </BrandButton>
       </div>
     </form>
+  );
+}
+
+/** Membership length from the saved join date (issue #96). */
+function MembershipLength({
+  ar,
+  length,
+}: {
+  ar: boolean;
+  length: ReturnType<typeof membershipLength>;
+}) {
+  if (!length) return null;
+  return (
+    <span className="mt-2 block text-sm text-muted-foreground">
+      {ar
+        ? `مدة العضوية: ${length.years} سنة و${length.months} شهر`
+        : `Member for ${length.years} years, ${length.months} months`}
+    </span>
   );
 }

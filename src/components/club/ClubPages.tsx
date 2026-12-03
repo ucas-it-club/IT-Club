@@ -131,7 +131,9 @@ export function AboutPage() {
       </p>
       <div className="grid gap-4 sm:grid-cols-3">
         {committees.map(([key, arabic, english], index) => {
-          const count = data.members.filter((member) => member.committee === key).length;
+          const count = data.members.filter(
+            (member) => member.committee === key && member.showOnTeam !== false,
+          ).length;
           const contents = (
             <>
               <span aria-hidden="true" className="h-1.5 w-12 rounded-full bg-brand-gradient" />
@@ -211,7 +213,10 @@ export function ListingPage({ kind }: { kind: ContentCollection }) {
   const ar = lang === "ar";
   if (kind === "events") return <EventsPage />;
   if (kind === "news") return <NewsPage />;
-  const items = data[kind];
+  // Members switched off the team page (issue #55) are left out of the listing.
+  // shortcut: visitors still download hidden members' public columns; filter with anon RLS
+  // once the admin reads members with its own session instead of the public load.
+  const items = data[kind].filter((item) => item.showOnTeam !== false);
 
   return (
     <>
