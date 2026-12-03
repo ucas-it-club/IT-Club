@@ -1418,6 +1418,26 @@ export function ContentEditor({
         </label>
       )}
       {editorStrategy.member && (
+        <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-border p-4">
+          <input
+            type="checkbox"
+            name="showOnTeam"
+            defaultChecked={item?.showOnTeam !== false}
+            className="mt-1 size-4 accent-primary"
+          />
+          <span>
+            <span className="block font-bold">
+              {ar ? "الإظهار في صفحة الفريق" : "Show on the team page"}
+            </span>
+            <span className="mt-1 block text-sm font-normal text-muted-foreground">
+              {ar
+                ? "الأعضاء المستوردون مخفيون حتى تفعّل هذا الخيار."
+                : "Imported members stay hidden until you turn this on."}
+            </span>
+          </span>
+        </label>
+      )}
+      {editorStrategy.member && (
         <label className="block text-sm font-bold">
           <span className="mb-2 block">
             {ar ? "اسم رابط صفحة العضو (بالإنجليزية)" : "Member page URL name (English)"}

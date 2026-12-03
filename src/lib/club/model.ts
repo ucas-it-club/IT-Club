@@ -45,6 +45,8 @@ export type Content = {
   role_en?: string;
   /** Whether visitors can open this member's individual profile page. */
   profileEnabled?: boolean;
+  /** Members: listed on the public team page; imported members start hidden (issue #55). */
+  showOnTeam?: boolean;
   committee?: string;
   gender?: "male" | "female";
   isFounder?: boolean;

@@ -97,6 +97,7 @@ const strategies: Record<ContentCollection, ContentEditorStrategy> = {
         role: values["role"] || "",
         role_en: values["role_en"] || "",
         profileEnabled: values["profileEnabled"] === "on",
+        showOnTeam: values["showOnTeam"] === "on",
         committee,
         gender,
         isFounder: committee === "administrative",
