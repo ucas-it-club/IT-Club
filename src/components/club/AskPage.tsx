@@ -13,36 +13,28 @@ import { isTestMode, track } from "@/lib/club/ask-track";
 import { askCategories, askQuestions, shuffle, type AskQuestion } from "@/lib/club/ice-questions";
 import { SiteBackground } from "./SiteBackground";
 
-const GAP = 20; // wider than the page margin, so a resting card never shows a sliver of its neighbour
-const INTRO = -1; // the welcome card sits just before the first question
+const GAP = 20;
+const INTRO = -1;
 const labelOf = (key: string) => askCategories.find((c) => c.key === key)?.label ?? "";
 const mod = (n: number, m: number) => ((n % m) + m) % m;
 const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const easeOutCubic = (p: number) => 1 - Math.pow(1 - p, 3);
-const confetti = ["#78b7f3", "#86cd62", "#35c9c1", "#cdd8e6"]; // the four category colours
+const confetti = ["#78b7f3", "#86cd62", "#35c9c1", "#cdd8e6"];
 
-/** idle; spin: the reel is running; land: the card just stopped (one-off flash, then idle). */
 type Phase = "idle" | "spin" | "land";
 
 type Go = { ms?: number; ease?: (p: number) => number; done?: () => void };
 
-/**
- * /ask: unlisted ice-breaker page for the field event. One screen, no site chrome (see Shell),
- * no way out and no way back. The big button spins the cards like a slot reel, the background
- * speeds up, and a random question lands with its category tag. A swipe browses the row by hand,
- * as on the quote-card page.
- */
 export function AskPage() {
-  // Shuffled once the page is on screen (random order must not differ between server and browser).
   const [deck, setDeck] = useState<readonly AskQuestion[]>([]);
-  const [index, setIndex] = useState(INTRO); // the card nearest the middle
+  const [index, setIndex] = useState(INTRO);
   const [phase, setPhase] = useState<Phase>("idle");
-  const [pop, setPop] = useState(0); // bumped when a spin lands, to replay the card's entrance
-  const pos = useRef(INTRO); // where the row really is: fractional while dragging or settling
+  const [pop, setPop] = useState(0);
+  const pos = useRef(INTRO);
   const cards = useRef(new Map<number, HTMLElement>());
   const stage = useRef<HTMLDivElement>(null);
   const raf = useRef(0);
-  const busy = useRef(false); // a spin is running: ignore swipes and further presses
+  const busy = useRef(false);
   const landTimer = useRef(0);
   const landed = useRef(INTRO);
   const touch = useRef<{ x0: number; t0: number; base: number; moved: boolean; dx: number } | null>(
@@ -61,8 +53,6 @@ export function AskPage() {
     };
   }, []);
 
-  // Keep the visitor here: an extra history entry that is re-added on every back press, and no
-  // browser back-swipe from a sideways drag on the cards.
   useEffect(() => {
     const hold = () => history.pushState(history.state, "", location.href);
     const root = document.documentElement;
@@ -79,7 +69,6 @@ export function AskPage() {
 
   const questionAt = (i: number) => (i < 0 || !deck.length ? undefined : deck[mod(i, deck.length)]);
 
-  // Cards sit flat in a row: offset 0 middle, -1 the next one on the left (the page is RTL).
   const place = () => {
     for (const [i, el] of cards.current) {
       const o = pos.current - i;
@@ -119,7 +108,6 @@ export function AskPage() {
       const p = time ? Math.min(1, (now - start) / time) : 1;
 
       pos.current = from + (to - from) * ease(p);
-      // Cards blur in proportion to the reel's speed (cards per second).
       const speed = Math.abs(pos.current - last) / Math.max(1, now - lastAt);
 
       stage.current?.style.setProperty("--blur", `${Math.min(2.5, speed * 90).toFixed(2)}px`);
@@ -137,7 +125,6 @@ export function AskPage() {
     raf.current = requestAnimationFrame(step);
   };
 
-  // The game: spin the reel past 9 to 16 cards and let it slow down onto a question.
   const spin = () => {
     if (busy.current || !deck.length) return;
     if (reduceMotion()) return go(Math.round(pos.current) + 1);
@@ -159,11 +146,10 @@ export function AskPage() {
     });
   };
 
-  // Swipe: the row follows the finger. Release past 22% of a card, or a flick, moves one more.
   const width = () => (cards.current.get(index)?.offsetWidth ?? 280) + GAP;
   const down = (e: PointerEvent<HTMLElement>) => {
     if (e.button > 0 || busy.current) return;
-    cancelAnimationFrame(raf.current); // grab the row where it is
+    cancelAnimationFrame(raf.current);
     touch.current = {
       x0: e.clientX,
       t0: performance.now(),
@@ -197,14 +183,13 @@ export function AskPage() {
       const hit = (e.target as HTMLElement).closest<HTMLElement>("[data-i]");
       const i = hit ? Number(hit.dataset["i"]) : nearest;
 
-      // A tap on the middle card plays the game; a tap on a neighbour turns to it.
       if (e.type !== "pointerup") return go(nearest);
 
       return i === nearest ? spin() : go(i);
     }
     const dir = Math.sign(t.dx);
     const drag = pos.current - nearest;
-    const fast = Math.abs(t.dx) > 20 && Math.abs(t.dx) / (performance.now() - t.t0) > 0.5; // px per ms
+    const fast = Math.abs(t.dx) > 20 && Math.abs(t.dx) / (performance.now() - t.t0) > 0.5;
 
     go((fast && drag * dir > -0.2) || drag * dir > 0.22 ? nearest + dir : nearest);
   };
@@ -213,7 +198,6 @@ export function AskPage() {
   const shown = [index - 2, index - 1, index, index + 1, index + 2].filter(
     (i) => i === INTRO || (i >= 0 && deck.length > 0),
   );
-  // Confetti thrown from the middle when a spin lands; the angles are random per landing.
   const pieces = useMemo(
     () =>
       pop
@@ -284,12 +268,10 @@ export function AskPage() {
               aria-hidden={i !== index}
             >
               {question && phase === "spin" ? (
-                // No text while the reel runs: it could not keep up, and the reveal is the point.
                 <div className="ask-back" aria-hidden="true">
                   ؟
                 </div>
               ) : question ? (
-                // The middle card remounts on every landing: tag first, then the question.
                 <div key={i === index ? `${i}:${pop}` : i} className="ask-q">
                   <span className="ask-tag">{labelOf(question.category)}</span>
                   <p>{question.text}</p>

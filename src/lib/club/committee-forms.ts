@@ -1,5 +1,4 @@
 export type Pair = readonly [ar: string, en: string];
-/** `hint` is Arabic only: applicants answer in Arabic whatever language the page is in. */
 type Base = {
   name: string;
   label: Pair;
@@ -18,7 +17,6 @@ export type Question =
 export type FormStep = { title: Pair; questions: readonly Question[] };
 export type Committee = { id: string; name: Pair; blurb: Pair; steps: readonly FormStep[] };
 
-/** Every applicant answers the same core questions, so reviewers compare people equally. */
 export const aboutStep: FormStep = {
   title: ["بياناتك", "About you"],
   questions: [
@@ -350,7 +348,6 @@ export const committees: readonly Committee[] = [
     ],
   },
   {
-    // DRAFT: the real public-relations questions were not received. Replace before launch.
     id: "relations",
     name: ["العلاقات العامة", "Public relations"],
     blurb: [

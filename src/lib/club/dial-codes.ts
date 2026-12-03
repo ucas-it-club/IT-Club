@@ -1,4 +1,3 @@
-/** [dial code, Arabic name, English name]. The first three are suggested; the rest sort by name. */
 export const suggestedDialCodes = [
   ["+970", "فلسطين", "Palestine"],
   ["+972", "إسرائيل", "Israel"],

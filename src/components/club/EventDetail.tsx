@@ -77,7 +77,6 @@ function EventFact({
   );
 }
 
-/** The member a person was picked from, if they still exist. */
 function useMember(person: EventPerson) {
   const { data } = useClub();
   const member = person.memberId
@@ -205,7 +204,6 @@ function Organizer({ person, lang }: { person: EventPerson; lang: Lang }) {
   );
 }
 
-/** One presenter gets the full card; several get a list that opens one at a time. */
 function EventPeople({ event, lang }: { event: Content; lang: Lang }) {
   const ar = lang === "ar";
   const presenters = eventPeople(event, "presenter");

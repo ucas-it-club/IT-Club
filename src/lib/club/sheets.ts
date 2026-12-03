@@ -29,7 +29,6 @@ export type Registration = z.infer<typeof registrationSchema>;
 
 export class SheetsError extends Error {}
 
-/** Applications are being accepted and there is room for one more. */
 export const isOpen = (r: Registration) =>
   r.enabled && r.open && r.count < r.limit && r.remaining > 0;
 
@@ -92,7 +91,6 @@ export async function loadRegistration(): Promise<Registration> {
 }
 
 export async function configureRegistration(enabled: boolean, limit: number) {
-  // Only the current Supabase session authenticates the admin. Form data never goes there.
   const { supabase } = await import("./supabase");
   const { data, error } = await supabase().auth.getSession();
 
@@ -153,7 +151,6 @@ export async function submitToSheet(
   await request(join ? "join" : "contact", { action: join ? "join" : "contact", requestId, data });
 }
 
-/** Committee join application. Missing optional answers go to the sheet as empty cells. */
 export async function submitApplication(values: unknown, requestId: string) {
   const data = applicationSchema.parse(values);
   await request("applications", { action: "apply", requestId, data });

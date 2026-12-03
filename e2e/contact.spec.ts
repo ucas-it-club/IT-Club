@@ -1,11 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// Skip the boot screen: it covers the page until the app has loaded once per tab.
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem("ucas-boot", "1"));
 });
 
-/** The heading is the element actually on top at its own centre, so nothing covers it (#61). */
 async function headingOnTop(page: Page) {
   const heading = page.locator("#contact-heading");
   const box = await heading.boundingBox();
@@ -37,11 +35,9 @@ for (const p of pages) {
     await expect(page.getByRole("heading", { level: 1, name: p.heading })).toBeVisible();
     await headingOnTop(page);
 
-    // Instagram, Facebook, LinkedIn; email is added only when settings has one.
     const bands = page.locator(".contact-band-link");
     expect(await bands.count()).toBeGreaterThanOrEqual(3);
 
-    // The call to action sits at the reading end of the band: left in Arabic, right in English.
     const first = bands.first();
     await expect(first.locator(".contact-band-action")).toContainText(p.action);
     const name = await first.locator(".contact-band-name").boundingBox();

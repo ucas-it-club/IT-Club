@@ -127,11 +127,6 @@ export function RegistrationAdmin({ canEdit }: { canEdit: boolean }) {
                   setStatus(value);
                   setUnavailable(false);
 
-                  // Mirror the resulting state into club_settings so public
-                  // pages can decide whether to show the join prompt without
-                  // each visitor paying for a call to Apps Script. A failure
-                  // here must not look like the save failed: Apps Script is
-                  // authoritative and has already accepted the change.
                   const open = isOpen(value);
 
                   if (open !== settings.registrationOpen) {

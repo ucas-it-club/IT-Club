@@ -12,8 +12,6 @@ export function ClubProvider({ children }: { children: ReactNode }) {
   const [visitorCount, setVisitorCount] = useState<number | null>(null);
   useEffect(() => {
     let active = true;
-    // Visit accounting is useful, but it must not compete with hydration,
-    // fonts and above-the-fold assets on a slow phone connection.
     const timer = window.setTimeout(() => {
       void recordVisit()
         .then((count) => {
@@ -27,9 +25,6 @@ export function ClubProvider({ children }: { children: ReactNode }) {
       window.clearTimeout(timer);
     };
   }, []);
-  // The URL is the language: /en/... is English, everything else Arabic. No
-  // cookie or stored preference, so every address shows one language to
-  // everyone, search engines included.
   const lang = langOf(useLocation().pathname);
   useEffect(() => {
     document.documentElement.lang = lang;

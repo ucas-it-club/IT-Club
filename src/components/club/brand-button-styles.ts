@@ -17,15 +17,12 @@ const sizeClasses: Record<BrandButtonSize, string> = {
   lg: "px-9 py-4 text-lg rounded-full gap-2.5",
 };
 
-/** The button's classes, for a link that must look exactly like one. */
 export function brandButtonClass(
   variant: BrandButtonVariant = "primary",
   size: BrandButtonSize = "md",
   className?: string,
 ) {
   return cn(
-    // The press is quick and the release is the normal one: the button dips at
-    // once and comes back on the ordinary transition.
     "club-sheen inline-flex items-center justify-center font-bold transition-[color,background-color,border-color,box-shadow,transform,scale] duration-200 active:scale-[var(--press-scale)] active:duration-[var(--dur-press)] disabled:pointer-events-none disabled:opacity-40",
     variantClasses[variant],
     sizeClasses[size],
