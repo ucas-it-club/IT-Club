@@ -94,15 +94,32 @@ export type Content = {
  * one is picked, so later profile edits do not change past events.
  */
 export type EventPerson = {
+  /** club_event_people id; sent back on save so the row keeps its approver. */
+  id?: string | undefined;
   memberId?: string | undefined;
-  role: "presenter" | "organizer";
+  role: "presenter" | "organizer" | ContributionRole;
   name?: string | undefined;
   name_en?: string | undefined;
   bio?: string | undefined;
   bio_en?: string | undefined;
   linkedinUrl?: string | undefined;
   githubUrl?: string | undefined;
+  /** Admin-only Contribution fields; visitors cannot read them. */
+  details?: string | undefined;
+  hours?: number | undefined;
+  proofUrl?: string | undefined;
+  approvedBy?: string | undefined;
+  /** Presenters and organizers only; other roles never show on the Event page. */
+  showOnEventPage?: boolean | undefined;
 };
+
+/** Contributions that are never listed on the Event page. */
+export const contributionRoles = [
+  ["media_coverage", "تغطية إعلامية", "Media coverage"],
+  ["design", "تصميم", "Design"],
+  ["coordination", "تنسيق", "Coordination"],
+] as const;
+export type ContributionRole = (typeof contributionRoles)[number][0];
 
 /** An event's people in one role. Before club_event_people loads, the old single presenter. */
 export function eventPeople(event: Content, role: EventPerson["role"]): EventPerson[] {
@@ -120,6 +137,17 @@ export function eventPeople(event: Content, role: EventPerson["role"]): EventPer
       : [];
 
   return (event.people ?? legacy).filter((person) => person.role === role);
+}
+
+/** What visitors may see of an event's Contributions: shown presenters and organizers. */
+export function publicPeople(people: EventPerson[]): EventPerson[] {
+  return people
+    .filter(
+      (person) =>
+        person.showOnEventPage !== false &&
+        (person.role === "presenter" || person.role === "organizer"),
+    )
+    .map(({ details: _d, hours: _h, proofUrl: _p, approvedBy: _a, ...person }) => person);
 }
 
 /** The visitor's language, else the other one. */

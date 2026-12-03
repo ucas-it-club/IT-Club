@@ -14,6 +14,7 @@ import { AdminUsersEditor } from "./admin/AdminUsersEditor";
 import { NewsWorkspace } from "./admin/NewsWorkspace";
 import { AchievementWorkspace } from "./admin/AchievementWorkspace";
 import { FeedbackWorkspace } from "./admin/FeedbackWorkspace";
+import { ContributionsWorkspace } from "./admin/ContributionsWorkspace";
 import { checkPeople, EventPeopleEditor, initialPeopleRows } from "./admin/EventPeopleEditor";
 import { canManageMember, canManageNews } from "@/lib/club/admin-access";
 import {
@@ -34,6 +35,7 @@ import {
   watchQuery,
   saveContent,
   saveEventPeople,
+  loadEventContributions,
   saveEventPartners,
   saveMemberPrivate,
   memberPrivateFromForm,
@@ -55,6 +57,7 @@ import {
   contentSchema,
   defaultEventRegistration,
   eventPeople,
+  publicPeople,
   safeUrl,
   type Content,
   type ContentCollection,
@@ -360,6 +363,7 @@ function AdminWorkspace({ role, user }: { role: string; user: User }) {
   const tabs = eventsOnly
     ? [
         ["events", ar ? "الفعاليات" : "Events"],
+        ["contributions", ar ? "المساهمات" : "Contributions"],
         ["members", ar ? "أعضاء لجنة الأنشطة" : "Activities members"],
         ["achievements", ar ? "إنجازات النادي" : "Achievements"],
         ["media", ar ? "صور الفعاليات" : "Event media"],
@@ -385,6 +389,7 @@ function AdminWorkspace({ role, user }: { role: string; user: User }) {
             ...collections
               .filter((x) => x !== "news" || canManageNews(role))
               .map((x) => [x, labels[x][ar ? 0 : 1]]),
+            ["contributions", ar ? "المساهمات" : "Contributions"],
             ["joinRequests", ar ? "طلبات الانضمام" : "Applications"],
             ["contactMessages", ar ? "الرسائل" : "Messages"],
             ["feedback", ar ? "ملاحظات الموقع" : "Site feedback"],
@@ -859,6 +864,7 @@ function AdminWorkspace({ role, user }: { role: string; user: User }) {
             </>
           ))}
         {tab === "feedback" && <FeedbackWorkspace ar={ar} />}
+        {tab === "contributions" && <ContributionsWorkspace ar={ar} />}
         {tab === "joinRequests" && <RegistrationAdmin canEdit={role === "super_admin"} />}
         {tab === "contactMessages" && (
           <section className="rounded-3xl border border-border bg-card p-6 space-y-4">
@@ -925,6 +931,27 @@ export function ContentEditor({
       item ? [...eventPeople(item, "presenter"), ...eventPeople(item, "organizer")] : [],
     ),
   );
+  // The public cache has only the shown rows without hours or proof, and a save replaces
+  // the whole list, so an event's people are editable only after the admin load.
+  const peopleEventId = kind === "events" ? item?.id : undefined;
+  const [peopleState, setPeopleState] = useState<"loading" | "ready" | "failed">(
+    peopleEventId ? "loading" : "ready",
+  );
+  useEffect(() => {
+    if (!peopleEventId) return;
+    let active = true;
+    loadEventContributions(peopleEventId).then(
+      (people) => {
+        if (!active) return;
+        setPeopleRows(initialPeopleRows(people));
+        setPeopleState("ready");
+      },
+      () => active && setPeopleState("failed"),
+    );
+    return () => {
+      active = false;
+    };
+  }, [peopleEventId]);
   const [partnerIds, setPartnerIds] = useState(item?.partnerIds ?? []);
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
   useEffect(() => {
@@ -1031,6 +1058,14 @@ export function ContentEditor({
       return;
     }
     Object.assign(value, specific.data);
+    if (targetKind === "events" && peopleState !== "ready") {
+      setError(
+        ar
+          ? "لم تُحمّل مساهمات الفعالية بعد. أعد تحميل الصفحة وحاول مجددًا."
+          : "The event's contributions have not loaded. Reload the page and try again.",
+      );
+      return;
+    }
     if (targetKind === "events" && typeof checkedPeople === "string") {
       setError(checkedPeople);
       return;
@@ -1096,7 +1131,7 @@ export function ContentEditor({
             ...item,
             ...value,
             ...(targetKind === "events" && typeof checkedPeople !== "string"
-              ? { people: checkedPeople, partnerIds }
+              ? { people: publicPeople(checkedPeople), partnerIds }
               : {}),
           };
           for (const key of [
@@ -1645,17 +1680,29 @@ export function ContentEditor({
           </fieldset>
           <fieldset className="min-w-0 space-y-5 rounded-2xl border border-border p-5">
             <legend className="px-2 font-bold">
-              {ar ? "المقدمون والمنظمون" : "Presenters and organizers"}
+              {ar ? "المساهمون في الفعالية" : "Event contributions"}
             </legend>
-            <EventPeopleEditor
-              rows={peopleRows}
-              onChange={(rows) => {
-                setPeopleRows(rows);
-                setDirty(true);
-              }}
-              members={data.members}
-              ar={ar}
-            />
+            {peopleState === "ready" ? (
+              <EventPeopleEditor
+                rows={peopleRows}
+                onChange={(rows) => {
+                  setPeopleRows(rows);
+                  setDirty(true);
+                }}
+                members={data.members}
+                ar={ar}
+              />
+            ) : (
+              <p role="status" className="text-sm text-muted-foreground">
+                {peopleState === "loading"
+                  ? ar
+                    ? "جارٍ تحميل المساهمات…"
+                    : "Loading contributions…"
+                  : ar
+                    ? "تعذر تحميل المساهمات. أعد تحميل الصفحة."
+                    : "Could not load contributions. Reload the page."}
+              </p>
+            )}
           </fieldset>
           <label className="block">
             <span className="mb-2 block">{ar ? "الحالة" : "Status"}</span>
