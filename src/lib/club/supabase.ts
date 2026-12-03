@@ -184,11 +184,15 @@ export async function saveContent(
   return String(result.data.id);
 }
 
-/** Replaces an event's presenters and organizers; list order is display order. */
+/**
+ * Replaces an event's Contributions; list order is display order. Send the full list
+ * from loadEventContributions: rows left out are deleted.
+ */
 export async function saveEventPeople(eventId: string, people: EventPerson[]) {
   const { error } = await supabase().rpc("club_save_event_people", {
     target_event: eventId,
     people: people.map((person) => ({
+      id: person.id ?? null,
       role: person.role,
       member_id: person.memberId ?? null,
       name: person.name ?? null,
@@ -197,11 +201,59 @@ export async function saveEventPeople(eventId: string, people: EventPerson[]) {
       bio_en: person.bio_en ?? null,
       linkedin_url: person.linkedinUrl ?? null,
       github_url: person.githubUrl ?? null,
+      details: person.details ?? null,
+      hours: person.hours ?? null,
+      proof_url: person.proofUrl ?? null,
+      show_on_event_page: person.showOnEventPage ?? null,
     })),
   });
 
   check(error);
   changed();
+}
+
+const contributionFields =
+  "id,event_id,member_id,role,name,name_en,bio,bio_en,linkedin_url,github_url,details,hours,proof_url,approved_by,show_on_event_page,display_order";
+
+function contribution(row: Row): EventPerson & { eventId: string } {
+  const text = (key: string) => (typeof row[key] === "string" ? String(row[key]) : undefined);
+  return {
+    id: text("id"),
+    eventId: String(row["event_id"]),
+    // SAFETY: the table's role check allows only EventPerson roles.
+    role: row["role"] as EventPerson["role"],
+    memberId: text("member_id"),
+    name: text("name"),
+    name_en: text("name_en"),
+    bio: text("bio"),
+    bio_en: text("bio_en"),
+    linkedinUrl: text("linkedin_url"),
+    githubUrl: text("github_url"),
+    details: text("details"),
+    hours: row["hours"] == null ? undefined : Number(row["hours"]),
+    proofUrl: text("proof_url"),
+    approvedBy: text("approved_by"),
+    showOnEventPage: row["show_on_event_page"] === true,
+  };
+}
+
+/** One event's Contributions, hidden ones included, in display order. Event managers only. */
+export async function loadEventContributions(eventId: string): Promise<EventPerson[]> {
+  const { data, error } = await supabase()
+    .from("club_event_people")
+    .select<string, Row>(contributionFields)
+    .eq("event_id", eventId)
+    .order("display_order");
+  check(error);
+  return (data || []).map((row) => {
+    const { eventId: _eventId, ...person } = contribution(row);
+    return person;
+  });
+}
+
+/** Every event's Contributions, for the per-Member view. Event managers only. */
+export async function loadContributions() {
+  return (await rows("club_event_people", "event_id", "id", contributionFields)).map(contribution);
 }
 
 /** Replaces an event's partners with these club_partners ids. */
