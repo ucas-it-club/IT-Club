@@ -19,6 +19,7 @@ import {
 } from "./model";
 import { loginEmail } from "./admin-access";
 import type { Feedback, FeedbackStatus } from "./feedback";
+import type { MemberSkill, MemberSkillsSave, Skill } from "./skills";
 
 export { url, key, configured, SetupRequiredError } from "./public-api";
 
@@ -221,6 +222,49 @@ export async function saveMemberPrivate(memberId: string, details: MemberPrivate
   const { error } = await supabase()
     .from("club_member_private")
     .upsert({ member_id: memberId, ...details, updated_at: new Date().toISOString() });
+  check(error);
+}
+
+export const memberSkillsKey = ["member-skills"] as const;
+
+/** The skill list, every level and every member's software, read with the admin session (issue #98). */
+export async function loadMemberSkills() {
+  const [skills, levels, software] = await Promise.all([
+    rows("club_skills", "created_at", "id", "id,name,name_en"),
+    rows("club_member_skills", "member_id", "skill_id", "member_id,skill_id,level"),
+    rows("club_members", "id", "id", "id,software"),
+  ]);
+  return {
+    skills: skills as unknown as Skill[],
+    levels: levels as unknown as MemberSkill[],
+    software: Object.fromEntries(
+      software.map((row) => [String(row["id"]), String(row["software"] ?? "")]),
+    ) as Record<string, string>,
+  };
+}
+
+/** Replaces a member's software and skill levels in one transaction. */
+export async function saveMemberSkills(memberId: string, value: MemberSkillsSave) {
+  const { error } = await supabase().rpc("club_save_member_skills", {
+    target_member: memberId,
+    member_software: value.software,
+    member_skills: value.skills,
+  });
+  check(error);
+}
+
+export async function saveSkill(skill: Omit<Skill, "id"> & { id?: string | undefined }) {
+  const { error } = skill.id
+    ? await supabase()
+        .from("club_skills")
+        .update({ name: skill.name, name_en: skill.name_en })
+        .eq("id", skill.id)
+    : await supabase().from("club_skills").insert({ name: skill.name, name_en: skill.name_en });
+  check(error);
+}
+
+export async function deleteSkill(id: string) {
+  const { error } = await supabase().from("club_skills").delete().eq("id", id);
   check(error);
 }
 

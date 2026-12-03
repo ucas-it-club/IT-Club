@@ -23,7 +23,7 @@ import {
 } from "./admin/content-order";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useClub, clubPublicKey } from "./club-context";
 import {
   configured,
@@ -38,6 +38,9 @@ import {
   saveMemberPrivate,
   memberPrivateFromForm,
   memberPrivateKey,
+  saveMemberSkills,
+  memberSkillsKey,
+  loadMemberSkills,
   removeContent,
   saveSettings,
   setTeamVisibility,
@@ -60,6 +63,14 @@ import { contentEditorStrategy } from "./admin/content-editor-strategies";
 import { BrandButton } from "@/components/club/BrandButton";
 import { MemberTable } from "./admin/MemberTable";
 import { MemberPrivateFields } from "./admin/MemberPrivateFields";
+import { MemberSkillsFields, SkillListEditor } from "./admin/MemberSkills";
+import {
+  hasSkill,
+  levelLabels,
+  memberSkillsFromForm,
+  skillLevels,
+  type SkillLevel,
+} from "@/lib/club/skills";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "./PasswordInput";
 import { Textarea } from "@/components/ui/textarea";
@@ -264,6 +275,15 @@ function AdminWorkspace({ role, user }: { role: string; user: User }) {
     eventsOnly ? "events" : communications ? "news" : partnershipsOnly ? "partners" : "dashboard",
   );
   const [memberSearch, setMemberSearch] = useState("");
+  const [skillFilter, setSkillFilter] = useState<{ skill: string; level: SkillLevel }>({
+    skill: "",
+    level: "basic",
+  });
+  const memberSkills = useQuery({
+    queryKey: memberSkillsKey,
+    queryFn: loadMemberSkills,
+    enabled: tab === "members",
+  });
   const [articleSearch, setArticleSearch] = useState({ events: "", news: "" });
   const managedMembers = data.members.filter((item) => canManageMember(role, item));
   const memberItems = managedMembers
@@ -271,6 +291,9 @@ function AdminWorkspace({ role, user }: { role: string; user: User }) {
       [item.title, item.title_en].some((name) =>
         normalizeAdminSearch(name || "").includes(normalizeAdminSearch(memberSearch)),
       ),
+    )
+    .filter((item) =>
+      hasSkill(memberSkills.data?.levels ?? [], item.id, skillFilter.skill, skillFilter.level),
     )
     .sort((a, b) => {
       const aBoard = Boolean(a.isFounder || a.committee === "administrative");
@@ -693,10 +716,67 @@ function AdminWorkspace({ role, user }: { role: string; user: User }) {
                   />
                   {memberItems.length === 0 && managedMembers.length > 0 && (
                     <p role="status" className="mt-2 text-sm text-muted-foreground">
-                      {ar ? "لا يوجد أعضاء بهذا الاسم." : "No members match this name."}
+                      {ar ? "لا يوجد أعضاء بهذا البحث." : "No members match this search."}
                     </p>
                   )}
                 </label>
+              )}
+              {activeCollection === "members" && (
+                <div className="mb-6 grid gap-4 sm:grid-cols-2">
+                  <label className="block text-sm font-bold">
+                    <span className="mb-2 block">{ar ? "المهارة" : "Skill"}</span>
+                    <Select
+                      dir={ar ? "rtl" : "ltr"}
+                      value={skillFilter.skill || "any"}
+                      onValueChange={(skill) =>
+                        setSkillFilter((current) => ({
+                          ...current,
+                          skill: skill === "any" ? "" : skill,
+                        }))
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent dir={ar ? "rtl" : "ltr"}>
+                        <SelectGroup>
+                          <SelectItem value="any">{ar ? "كل المهارات" : "Any skill"}</SelectItem>
+                          {memberSkills.data?.skills.map((skill) => (
+                            <SelectItem key={skill.id} value={skill.id}>
+                              {ar ? skill.name : skill.name_en}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                  </label>
+                  <label className="block text-sm font-bold">
+                    <span className="mb-2 block">{ar ? "أدنى مستوى" : "Minimum level"}</span>
+                    <Select
+                      dir={ar ? "rtl" : "ltr"}
+                      value={skillFilter.level}
+                      onValueChange={(level) =>
+                        setSkillFilter((current) => ({ ...current, level: level as SkillLevel }))
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent dir={ar ? "rtl" : "ltr"}>
+                        <SelectGroup>
+                          {skillLevels.map((level) => (
+                            <SelectItem key={level} value={level}>
+                              {levelLabels[level][ar ? 0 : 1]}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                  </label>
+                </div>
+              )}
+              {activeCollection === "members" && (role === "editor" || role === "super_admin") && (
+                <SkillListEditor ar={ar} />
               )}
               {activeCollection === "events" && (
                 <label className="mb-6 block">
@@ -1000,6 +1080,11 @@ export function ContentEditor({
       if (privateDetails) {
         await saveMemberPrivate(savedId, privateDetails);
         queryClient.setQueryData(memberPrivateKey(savedId), privateDetails);
+      }
+      const skills = editorStrategy.member ? memberSkillsFromForm(values) : null;
+      if (skills) {
+        await saveMemberSkills(savedId, skills);
+        void queryClient.invalidateQueries({ queryKey: memberSkillsKey });
       }
 
       if (manageEventSheets) await targetStrategy.afterSave?.(savedId, value);
@@ -1444,6 +1529,7 @@ export function ContentEditor({
               <Input name="joinedOn" type="date" defaultValue={item?.joinedOn ?? ""} />
             </label>
           </div>
+          <MemberSkillsFields ar={ar} memberId={item?.id ?? ""} />
           {memberRole === "super_admin" && (
             <MemberPrivateFields ar={ar} memberId={item?.id ?? ""} />
           )}
