@@ -1,12 +1,5 @@
 import type { CSSProperties } from "react";
 
-/**
- * The page's background: a faint grid, soft brand glows, and a few small lights that
- * travel along the grid lines so the screen is never entirely still. Fixed behind
- * everything and drawn from transforms only. Particles are off for reduced motion.
- *
- * Each particle: [axis, grid line index, seconds per pass, start offset, reversed, colour].
- */
 const particles: [
   axis: "x" | "y",
   line: number,

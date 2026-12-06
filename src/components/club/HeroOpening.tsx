@@ -5,17 +5,6 @@ import bracketRight from "@/assets/logo/bracket-right.webp";
 import dotTop from "@/assets/logo/dot-top.webp";
 import dotBottom from "@/assets/logo/dot-bottom.webp";
 
-/**
- * The hand-over from the loading screen to the home hero, after uos.acm.org.
- *
- * The logo stays exactly where the loading screen left it, on its navy splash.
- * A diamond fills in behind it with the page's own background and grows until
- * it covers the screen, opening the page in either theme; then each logo
- * piece flies into its bracket around the club name and the name rises. Runs only on a visit that showed the
- * loading screen, and only in BracketHero's live mode.
- */
-
-// Same placement as the loading screen, so the hand-over is seamless.
 const pieces = [
   [
     "left",
@@ -73,7 +62,6 @@ export function HeroOpening() {
     };
 
     void (async () => {
-      // Sit exactly where the loading screen's logo is, before it fades.
       const logo = node.querySelector<HTMLElement>(".ho-logo")!;
       const r = document.querySelector("#boot .boot-logo")?.getBoundingClientRect();
       const size =
@@ -82,8 +70,6 @@ export function HeroOpening() {
       logo.style.left = `${r?.width ? r.left : (innerWidth - size) / 2}px`;
       logo.style.top = `${r?.width ? r.top : (innerHeight - size) / 2}px`;
 
-      // The shape is the loading screen's own ring (BootScreen: a 125%-wide square,
-      // rotated 45deg, 1% stroke), drawn in place before the screen leaves.
       const cx = parseFloat(logo.style.left) + size / 2;
       const cy = parseFloat(logo.style.top) + size / 2;
       const shape = node.querySelector<HTMLElement>(".ho-shape")!;
@@ -98,13 +84,11 @@ export function HeroOpening() {
         opacity: "1",
       });
 
-      // The opening is in place: the loading screen may finish now.
       window.__bootDone?.();
       await bootGone(html);
       const { gsap } = await import("gsap");
 
       if (cancelled) return;
-      // A diamond |x|+|y| <= R covers the screen once R reaches half its width plus half its height.
       const cover = ((innerWidth + innerHeight) / 2 / (side / Math.SQRT2)) * 1.08;
       const atTop = window.scrollY < 10;
       const tl = gsap.timeline({
@@ -114,15 +98,11 @@ export function HeroOpening() {
         },
       });
 
-      // Rotation through GSAP: it clears the CSS `rotate` property when it animates.
-      // The ring that was drawn while loading is this shape: it fills with the page's
-      // own background and grows, so the page opens in either theme.
       gsap.set(shape, { rotation: 45 });
       tl.to(shape, { backgroundColor: "var(--background)", duration: 0.4 }, 0)
         .to(shape, { scale: cover, duration: 0.9, ease: "power3.inOut" }, 0.2)
         .set(".ho-cover", { opacity: 0 }, 1.1);
 
-      // Each logo piece flies into its place in the hero.
       for (const [name, , , target] of pieces) {
         const el = node.querySelector<HTMLElement>(`.ho-piece-${name}`)!;
         const to = document.querySelector<HTMLElement>(target)?.getBoundingClientRect();
@@ -148,13 +128,10 @@ export function HeroOpening() {
         ".bh-word",
         { yPercent: 115 },
         { yPercent: 0, duration: 1, stagger: 0.08, ease: "expo.out" },
-        // After the pieces have nearly landed (1.1 + 1.1), not while they cross the name.
         2.0,
       );
     })();
 
-    // Cleanup only restores the page: React re-runs effects in dev, and the
-    // overlay must survive that.
     return () => {
       cancelled = true;
       restore();
@@ -163,8 +140,6 @@ export function HeroOpening() {
 
   if (done) return null;
 
-  // Portalled: <main> keeps a transform from its entrance animation, which
-  // would pin `position: fixed` to <main> instead of the screen.
   return createPortal(
     <div ref={root} className="ho" aria-hidden="true">
       <div className="ho-cover" />

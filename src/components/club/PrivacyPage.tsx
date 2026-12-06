@@ -1,13 +1,5 @@
 import { useClub } from "./club-context";
 
-/**
- * What the site stores, in plain language.
- *
- * Every row here is checked against the code: the theme cookie written by
- * prefs.ts, the visit id in visits.ts and the dismissal flag in PrivacyNotice.tsx.
- * Language needs no storage: it is part of the address (/en for English).
- * Nothing else is set, so nothing else is listed.
- */
 const rows: [string, string, string, string, string, string][] = [
   [
     "ucas-theme",

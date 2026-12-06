@@ -67,7 +67,6 @@ export function SiteFooter() {
           </div>
 
           <Column title={ar ? "الأقسام" : "Sections"}>
-            {/* Rendered only after loading; on a failed load every list is empty, so keep them. */}
             {sections
               .filter(([path]) => error || !isUnavailableSection(path, data, settings))
               .map(([path, a, e]) => (
@@ -75,7 +74,6 @@ export function SiteFooter() {
                   {ar ? a : e}
                 </Link>
               ))}
-            {/* Legal sits with the pages, not alone at the end of the credit line. */}
             <Link
               to={hrefOf(lang, "privacy")}
               className={`${itemClass} mt-1 w-full border-t border-border pt-4`}

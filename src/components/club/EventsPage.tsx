@@ -26,7 +26,6 @@ function useEvents() {
       past: eventDisplayStatus(item, now) === "past",
       path: itemPage("events", item, data),
     }));
-  // Upcoming and running events lead in the large card above; the record is the past.
   const past = events.filter((e) => e.past);
   return { ar, lang, past };
 }
@@ -39,12 +38,9 @@ function Head({ ar }: { ar: boolean }) {
   );
 }
 
-/** The top events taking turns in one large card, the past as a written record by year. */
 export function EventsPage() {
   const { ar, lang, past } = useEvents();
   const top = topEvents(useClub().data.events);
-  // Year, then month: the month stays with you while you scroll, the year is a plain
-  // divider above its months.
   const years: { year: string; months: { month: string; events: typeof past }[] }[] = [];
   for (const e of past) {
     const year = e.date?.year ?? "—";
@@ -61,7 +57,6 @@ export function EventsPage() {
   return (
     <section className="ev-chronicle" aria-labelledby="ev-heading">
       <Head ar={ar} />
-      {/* Every upcoming event, then the latest run, one large card at a time. */}
       <HomeStories
         kind="events"
         items={top}

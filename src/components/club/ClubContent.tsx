@@ -15,7 +15,6 @@ import { Reveal } from "./Reveal";
 export const linkClass =
   "club-action inline-flex items-center justify-center gap-2 rounded-full border-2 border-primary/30 bg-card px-6 py-3 text-base font-bold text-primary transition-colors hover:bg-primary/5";
 
-/** A link to a page path ("", "about", "news/<slug>") in the current language. */
 export function ClubLink({
   path = "",
   children,

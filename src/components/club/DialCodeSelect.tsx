@@ -14,11 +14,6 @@ import { cn } from "@/lib/utils";
 
 type Row = readonly [code: string, ar: string, en: string];
 
-/**
- * Country-code picker: Palestine, Israel, Egypt on top, then A-Z. Typing a letter on the closed
- * button opens the list already filtered ("p" shows Pakistan, Palestine, Peru…). Matches the start
- * of any word in the name, or the code.
- */
 export function DialCodeSelect({
   value,
   onChange,

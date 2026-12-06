@@ -5,26 +5,12 @@ import { hrefOf } from "@/lib/club/paths";
 
 const KEY = "ucas-privacy-seen";
 
-/**
- * A notice, not a consent gate.
- *
- * The site stores two preference cookies and one random visit id, and runs no
- * analytics or third-party tracking. Nothing here needs consent under GDPR or
- * ePrivacy, so blocking the page behind an accept button would cost every
- * visitor a tap and buy nothing. This states what is stored, links to the full
- * notice, and goes away for good.
- *
- * It mounts after hydration so the document never ships a banner the visitor
- * already dismissed, and it is fixed-position so it shifts no layout.
- */
 export function PrivacyNotice({ ar }: { ar: boolean }) {
   const [show, setShow] = useState(false);
   useEffect(() => {
     try {
       if (!localStorage.getItem(KEY)) setShow(true);
-    } catch {
-      /* Storage is optional; a visitor who blocks it simply never sees this. */
-    }
+    } catch {}
   }, []);
 
   if (!show) return null;
@@ -34,9 +20,7 @@ export function PrivacyNotice({ ar }: { ar: boolean }) {
 
     try {
       localStorage.setItem(KEY, "1");
-    } catch {
-      /* Dismissal lasts for the session instead. */
-    }
+    } catch {}
   };
 
   return (

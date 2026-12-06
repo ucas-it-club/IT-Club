@@ -15,7 +15,6 @@ async function errorMessage(response: Response) {
   return typeof body?.message === "string" ? body.message : "The image could not be deleted.";
 }
 
-/** Run Storage's DELETE server-side so browser preflight failures cannot interrupt it. */
 export async function handleDeleteMedia(
   req: Request,
   config: Config,
@@ -42,7 +41,6 @@ export async function handleDeleteMedia(
   };
 
   try {
-    // The RPC checks editor access and whether published content uses the file.
     const prepared = await http(`${config.url}/rest/v1/rpc/club_prepare_media_delete`, {
       method: "POST",
       headers,
@@ -59,7 +57,6 @@ export async function handleDeleteMedia(
     });
     if (!removed.ok) return reply(502, { error: "Storage deletion failed. Please retry." });
 
-    // The database policy permits this only after the Storage object is absent.
     const record = await http(`${config.url}/rest/v1/club_media?id=eq.${id}&select=id`, {
       method: "DELETE",
       headers: { ...headers, prefer: "return=representation" },

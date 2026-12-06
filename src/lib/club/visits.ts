@@ -10,19 +10,14 @@ export function recordVisit(): Promise<number> {
 
   try {
     sessionId = sessionStorage.getItem("club-visit-session") || undefined;
-  } catch {
-    /* Session storage is optional. */
-  }
+  } catch {}
 
   if (!sessionId || !/^[0-9a-f-]{36}$/i.test(sessionId)) sessionId = crypto.randomUUID();
 
   try {
     sessionStorage.setItem("club-visit-session", sessionId);
-  } catch {
-    /* Use in-memory ID. */
-  }
+  } catch {}
 
-  // Editors, automated browsers and dev/preview hosts read the count without adding to it.
   const counts =
     !["admin", "ask"].includes(pageOf(location.pathname).split("/")[0] ?? "") &&
     !navigator.webdriver &&

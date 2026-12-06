@@ -154,7 +154,6 @@ function downloadWord(items: Achievement[], ar: boolean) {
 
 export function AchievementWorkspace({ role, ar }: { role: string; ar: boolean }) {
   const [items, setItems] = useState<Achievement[]>([]);
-  // `undefined` means the editor is closed; `null` means the add form is open.
   const [editing, setEditing] = useState<Achievement | null | undefined>(undefined);
   const [form, setForm] = useState<Achievement>(() => emptyAchievement(role));
   const [search, setSearch] = useState("");
