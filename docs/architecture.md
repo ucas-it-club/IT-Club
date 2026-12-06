@@ -23,12 +23,31 @@ The admin route loads the administration UI and Supabase SDK only when needed.
 The browser UI is not the authorization boundary: PostgreSQL grants, RLS
 policies, constraints, and security-definer functions enforce permissions.
 
+### Forms
+
+Forms built in the database (#57) live in `club_forms`, `club_form_questions`
+and `club_form_responses`. Visitors have no table rights:
+
+1. `/f/<slug>` renders `FormPage`, which reads the form with `loadForm`
+   (`public-api.ts`, RPC `club_form`). Questions are returned only while the
+   form is open.
+2. `submitForm` posts the answers to the `submit-form` Edge Function, which adds
+   the visitor's IP and calls two service-role RPCs: `club_form_attempt` counts
+   every attempt against the per-form, per-IP rate limit (before any check, in
+   its own transaction so refused attempts still count), then
+   `club_submit_form` checks the honeypot, open/full state, answers and
+   one-response-per-answer rules, and stores the response.
+3. Admins read forms and responses by role through RLS
+   (`club_private.can_read_form`).
+
 ### Registration
 
-Membership and event registrations go to the join Google Apps Script
-deployment. Administrative configuration requests include the current
-Supabase access token, which the script verifies. The legacy contact deployment
-is kept separate and must not gain registration or configuration actions.
+Committee applications and event registrations still go to the join Google
+Apps Script deployment; database forms are the path meant to replace them
+(event signup moves in #60). Administrative configuration requests include the
+current Supabase access token, which the script verifies. The legacy contact
+deployment is kept separate and must not gain registration or configuration
+actions.
 
 ## Module boundaries
 
@@ -36,7 +55,7 @@ is kept separate and must not gain registration or configuration actions.
 | --- | --- | --- |
 | `src/routes` | URL parsing, loaders, page metadata | Business forms or database mutations |
 | `src/lib/club/model.ts` | Shared domain types, schemas, pure rules | Network calls or React state |
-| `src/lib/club/public-api.ts` | Anonymous public reads and the Site Feedback RPC | Authenticated administration |
+| `src/lib/club/public-api.ts` | Anonymous public reads, the Site Feedback RPC, `loadForm` and `submitForm` | Authenticated administration |
 | `src/lib/club/supabase.ts` | Authenticated CRUD, auth, and storage | Page rendering |
 | `src/lib/club/sheets.ts` | Apps Script transport and response validation | UI messages beyond error mapping |
 | `src/components/club` | Rendering and interaction orchestration | Authorization guarantees |

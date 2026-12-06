@@ -2,24 +2,33 @@ import { useState } from "react";
 import { ArrowDown, ArrowUp, Plus, Search, UserPlus, X } from "lucide-react";
 import { BrandButton } from "@/components/club/BrandButton";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { normalizeAdminSearch } from "@/lib/club/admin-search";
 import {
   committees,
+  contributionRoles,
   maxEventPeople,
   safeUrl,
   type Content,
+  type ContributionRole,
   type EventPerson,
 } from "@/lib/club/model";
 
-/** A row in the editor. `searching` rows are still a search field, not a person. */
+const listedRoles: EventPerson["role"][] = ["presenter", "organizer"];
+
 export type PersonRow = EventPerson & { key: number; searching?: boolean };
 
 let nextKey = 0;
 export const personRow = (person: EventPerson): PersonRow => ({ ...person, key: nextKey++ });
 const searchRow = (role: EventPerson["role"]) => ({ ...personRow({ role }), searching: true });
 
-/** The editor's rows for an event: its people, or one empty presenter search. */
 export function initialPeopleRows(people: EventPerson[]): PersonRow[] {
   const rows = people.map(personRow);
   return rows.some((row) => row.role === "presenter") ? rows : [searchRow("presenter"), ...rows];
@@ -32,7 +41,6 @@ const committeeName = (key: string | undefined, en: boolean) =>
       : "الهيئة الإدارية"
     : committees.find(([value]) => value === key)?.[en ? 2 : 1];
 
-/** A member's details, copied into the event so later profile edits do not change it. */
 function fromMember(member: Content, role: EventPerson["role"]): EventPerson {
   const bio = (en: boolean) =>
     [en ? member.role_en : member.role, committeeName(member.committee, en)]
@@ -55,7 +63,6 @@ function fromMember(member: Content, role: EventPerson["role"]): EventPerson {
   };
 }
 
-/** The people to save, or the first problem with them. */
 export function checkPeople(rows: PersonRow[], ar: boolean): EventPerson[] | string {
   const people = rows.filter((row) => !row.searching);
   const length = (value: string | undefined, min: number, max: number) => {
@@ -83,12 +90,27 @@ export function checkPeople(rows: PersonRow[], ar: boolean): EventPerson[] | str
       return ar
         ? `اكتب نبذة عن ${label} بلغة واحدة على الأقل (2 إلى 500 حرف).`
         : `Enter a bio for ${label} in at least one language (2 to 500 characters).`;
-    for (const url of [person.linkedinUrl, person.githubUrl])
+    for (const url of [person.linkedinUrl, person.githubUrl, person.proofUrl])
       if (url?.trim() && !safeUrl(url.trim()))
         return ar ? "استخدم روابط HTTPS صحيحة." : "Use valid HTTPS links.";
+    if (person.role !== "presenter" && !person.memberId)
+      return ar
+        ? "المنظمون وبقية المساهمين يجب أن يكونوا أعضاء في النادي."
+        : "Organizers and other contributors must be club members.";
+    if (person.hours !== undefined && !(person.hours > 0 && person.hours <= 1000))
+      return ar
+        ? "عدد الساعات أكبر من 0 وحتى 1000."
+        : "Hours must be more than 0 and at most 1000.";
+    if (!length(person.details, 2, 2000))
+      return ar
+        ? `وصف ما قام به ${label} من 2 إلى 2000 حرف.`
+        : `What ${label} did: 2 to 2000 characters.`;
   }
 
-  return people.map(({ key: _key, searching: _searching, ...person }) => person);
+  return people.map(({ key: _key, searching: _searching, ...person }) => ({
+    ...person,
+    showOnEventPage: listedRoles.includes(person.role) && person.showOnEventPage !== false,
+  }));
 }
 
 function PersonSearch({
@@ -135,9 +157,13 @@ function PersonSearch({
               ? ar
                 ? "ابحث عن مقدم بالاسم"
                 : "Search presenters by name"
-              : ar
-                ? "ابحث عن منظم بالاسم"
-                : "Search organizers by name"
+              : role === "organizer"
+                ? ar
+                  ? "ابحث عن منظم بالاسم"
+                  : "Search organizers by name"
+                : ar
+                  ? "ابحث عن عضو بالاسم"
+                  : "Search members by name"
           }
           placeholder={ar ? "اكتب جزءًا من الاسم" : "Type part of a name"}
         />
@@ -172,7 +198,7 @@ function PersonSearch({
               </button>
             </li>
           )}
-          {role === "organizer" && matches.length === 0 && (
+          {role !== "presenter" && matches.length === 0 && (
             <li className="px-3 py-2 text-sm text-muted-foreground">
               {ar ? "لا يوجد عضو بهذا الاسم." : "No member matches."}
             </li>
@@ -233,7 +259,6 @@ function RowTools({
   );
 }
 
-/** Ordered presenters and organizers of one event. */
 export function EventPeopleEditor({
   rows,
   onChange,
@@ -247,13 +272,67 @@ export function EventPeopleEditor({
 }) {
   const presenters = rows.filter((row) => row.role === "presenter");
   const organizers = rows.filter((row) => row.role === "organizer");
-  // There is always at least one presenter row, so the search field never disappears.
+  const others = rows.filter((row) => !listedRoles.includes(row.role));
   const set = (role: EventPerson["role"], list: PersonRow[]) =>
     onChange(
       role === "presenter"
-        ? [...(list.length ? list : [searchRow("presenter")]), ...organizers]
-        : [...presenters, ...list],
+        ? [...(list.length ? list : [searchRow("presenter")]), ...organizers, ...others]
+        : role === "organizer"
+          ? [...presenters, ...list, ...others]
+          : [...presenters, ...organizers, ...list],
     );
+  const patch = (key: number, change: Partial<EventPerson>) =>
+    onChange(rows.map((row) => (row.key === key ? { ...row, ...change } : row)));
+
+  const contributionFields = (row: PersonRow) => (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <label className="block text-sm font-bold sm:col-span-2">
+        <span className="mb-2 block">
+          {ar ? "ما الذي قام به (خاص)" : "What they did (private)"}
+        </span>
+        <Textarea
+          rows={2}
+          maxLength={2000}
+          value={row.details ?? ""}
+          onChange={(e) => patch(row.key, { details: e.target.value || undefined })}
+        />
+      </label>
+      <label className="block text-sm font-bold">
+        <span className="mb-2 block">{ar ? "الساعات (خاص)" : "Hours (private)"}</span>
+        <Input
+          type="number"
+          min={0.25}
+          max={1000}
+          step={0.25}
+          value={row.hours ?? ""}
+          onChange={(e) =>
+            patch(row.key, { hours: e.target.value === "" ? undefined : Number(e.target.value) })
+          }
+        />
+      </label>
+      <label className="block text-sm font-bold">
+        <span className="mb-2 block">{ar ? "رابط الإثبات (خاص)" : "Proof link (private)"}</span>
+        <Input
+          type="url"
+          dir="ltr"
+          maxLength={500}
+          value={row.proofUrl ?? ""}
+          onChange={(e) => patch(row.key, { proofUrl: e.target.value || undefined })}
+        />
+      </label>
+      {listedRoles.includes(row.role) && (
+        <label className="flex items-center gap-2 text-sm font-bold sm:col-span-2">
+          <input
+            type="checkbox"
+            className="size-4 accent-primary"
+            checked={row.showOnEventPage !== false}
+            onChange={(e) => patch(row.key, { showOnEventPage: e.target.checked })}
+          />
+          {ar ? "يظهر في صفحة الفعالية" : "Show on Event page"}
+        </label>
+      )}
+    </div>
+  );
   const update = (role: EventPerson["role"], list: PersonRow[], key: number, patch: object) =>
     set(
       role,
@@ -401,6 +480,7 @@ export function EventPeopleEditor({
                     )}
                     {field(row, "githubUrl", ar ? "رابط GitHub (اختياري)" : "GitHub (optional)")}
                   </div>
+                  {contributionFields(row)}
                 </>
               )}
             </div>
@@ -420,24 +500,24 @@ export function EventPeopleEditor({
             {organizers.map((row, index) => {
               const name = (ar ? row.name || row.name_en : row.name_en || row.name) || "";
               return (
-                <li
-                  key={row.key}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-border px-3 py-1"
-                >
-                  <span className="min-w-0 truncate font-bold">{name}</span>
-                  <RowTools
-                    index={index}
-                    count={organizers.length}
-                    ar={ar}
-                    name={name}
-                    move={(by) => move("organizer", organizers, index, by)}
-                    remove={() =>
-                      set(
-                        "organizer",
-                        organizers.filter((other) => other.key !== row.key),
-                      )
-                    }
-                  />
+                <li key={row.key} className="space-y-3 rounded-xl border border-border px-3 py-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 truncate font-bold">{name}</span>
+                    <RowTools
+                      index={index}
+                      count={organizers.length}
+                      ar={ar}
+                      name={name}
+                      move={(by) => move("organizer", organizers, index, by)}
+                      remove={() =>
+                        set(
+                          "organizer",
+                          organizers.filter((other) => other.key !== row.key),
+                        )
+                      }
+                    />
+                  </div>
+                  {contributionFields(row)}
                 </li>
               );
             })}
@@ -453,6 +533,69 @@ export function EventPeopleEditor({
             onPick={(person) => set("organizer", [...organizers, personRow(person)])}
           />
         )}
+      </div>
+
+      <div className="space-y-3">
+        <h3 className="font-bold">
+          {ar ? "مساهمات أخرى (لا تظهر للزوار)" : "Other contributions (not shown to visitors)"}
+        </h3>
+        {others.length > 0 && (
+          <ul className="space-y-2">
+            {others.map((row, index) => {
+              const name = (ar ? row.name || row.name_en : row.name_en || row.name) || "";
+              return (
+                <li key={row.key} className="space-y-3 rounded-xl border border-border px-3 py-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="min-w-0 truncate font-bold">{name}</span>
+                    <span className="flex items-center gap-2">
+                      <Select
+                        dir={ar ? "rtl" : "ltr"}
+                        value={row.role}
+                        onValueChange={(role) => patch(row.key, { role: role as ContributionRole })}
+                      >
+                        <SelectTrigger
+                          className="h-9 w-40"
+                          aria-label={ar ? `دور ${name}` : `${name}'s role`}
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {contributionRoles.map(([value, a, en]) => (
+                            <SelectItem key={value} value={value}>
+                              {ar ? a : en}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <RowTools
+                        index={index}
+                        count={others.length}
+                        ar={ar}
+                        name={name}
+                        move={(by) => move(row.role, others, index, by)}
+                        remove={() =>
+                          set(
+                            row.role,
+                            others.filter((other) => other.key !== row.key),
+                          )
+                        }
+                      />
+                    </span>
+                  </div>
+                  {contributionFields(row)}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <PersonSearch
+          key={others.length}
+          role="design"
+          members={members}
+          taken={[]}
+          ar={ar}
+          onPick={(person) => set("design", [...others, personRow(person)])}
+        />
       </div>
     </div>
   );

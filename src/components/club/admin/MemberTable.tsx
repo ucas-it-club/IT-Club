@@ -14,11 +14,13 @@ import { Pencil } from "lucide-react";
 export function MemberTable({
   ar,
   members,
+  canDelete,
   onEdit,
   onDelete,
 }: {
   ar: boolean;
   members: Content[];
+  canDelete: boolean;
   onEdit: (member: Content) => void;
   onDelete: (id: string) => Promise<void>;
 }) {
@@ -70,10 +72,12 @@ export function MemberTable({
                   <Pencil size={16} />
                   {ar ? "تعديل" : "Edit"}
                 </BrandButton>
-                <DeleteButton
-                  label={ar ? member.title : member.title_en || member.title}
-                  onDelete={() => onDelete(member.id)}
-                />
+                {canDelete && (
+                  <DeleteButton
+                    label={ar ? member.title : member.title_en || member.title}
+                    onDelete={() => onDelete(member.id)}
+                  />
+                )}
               </div>
             </TableCell>
           </TableRow>

@@ -1,5 +1,7 @@
 import { ensureEventSheet } from "@/lib/club/sheets";
 import {
+  campusBranches,
+  memberStatuses,
   eventDetailsSchema,
   type Content,
   type ContentCollection,
@@ -43,6 +45,14 @@ const fields: {
   members: (ar: boolean) => [
     { key: "githubUrl", ar: "رابط GitHub", en: "GitHub URL", type: "url" },
     { key: "linkedinUrl", ar: "رابط LinkedIn", en: "LinkedIn URL", type: "url" },
+    { key: "behanceUrl", ar: "رابط Behance", en: "Behance URL", type: "url" },
+    {
+      key: "certificateName_en",
+      ar: "الاسم الكامل بالإنجليزية (للشهادات)",
+      en: "Full English name (for certificates)",
+      type: "text",
+    },
+    { key: "major", ar: "التخصص", en: "Major", type: "text" },
   ],
   partners: () => [
     {
@@ -87,10 +97,29 @@ const strategies: Record<ContentCollection, ContentEditorStrategy> = {
         role: values["role"] || "",
         role_en: values["role_en"] || "",
         profileEnabled: values["profileEnabled"] === "on",
+        showOnTeam: values["showOnTeam"] === "on",
         committee,
         gender,
         isFounder: committee === "administrative",
+        memberStatus: memberStatuses.find((s) => s === values["memberStatus"]) ?? "active",
       };
+      const branch = values["campusBranch"];
+      if (branch === "male" || branch === "female") data.campusBranch = branch;
+      for (const key of ["certificateName_en", "major", "joinedOn"] as const) {
+        const text = values[key]?.trim();
+        if (text) data[key] = text;
+      }
+      if (values["graduationYear"]?.trim()) {
+        const year = Number(values["graduationYear"]);
+        if (!Number.isInteger(year) || year < 2000 || year > 2100) {
+          return {
+            error: ar
+              ? "سنة التخرج المتوقعة يجب أن تكون بين 2000 و2100."
+              : "Expected graduation year must be from 2000 to 2100.",
+          };
+        }
+        data.graduationYear = year;
+      }
       if (data.isFounder && values["boardOrder"]?.trim()) {
         const order = Number(values["boardOrder"]);
         if (!Number.isInteger(order) || order < 1 || order > 9999) {
@@ -130,10 +159,21 @@ const strategies: Record<ContentCollection, ContentEditorStrategy> = {
             : "Complete the event details. Duration must be between 0.25 and 24 hours.",
         };
       }
+      const attendees = context.values["attendeeCount"]?.trim();
+      const branch = campusBranches.find((b) => b === context.values["campusBranch"]);
+      if (attendees && !/^\d{1,7}$/.test(attendees)) {
+        return {
+          error: context.ar
+            ? "عدد الحضور يجب أن يكون رقمًا صحيحًا من 0 فأكثر."
+            : "Attendee count must be a whole number, 0 or more.",
+        };
+      }
       return {
         data: {
           ...articleData(context),
           ...eventDetails.data,
+          ...(attendees ? { attendeeCount: Number(attendees) } : {}),
+          ...(branch ? { campusBranch: branch } : {}),
           status: context.status,
           eventRegistration: context.eventRegistration,
         },

@@ -14,34 +14,9 @@
       "count": 11
     }
   },
-  "src/components/club/admin/EventPeopleEditor.tsx": {
-    "local/no-comments": {
-      "count": 6
-    }
-  },
-  "src/lib/club/model.ts": {
-    "local/no-comments": {
-      "count": 23
-    }
-  },
-  "src/lib/club/page-route.ts": {
-    "local/no-comments": {
-      "count": 24
-    }
-  },
-  "src/lib/club/public-api.ts": {
-    "local/no-comments": {
-      "count": 24
-    }
-  },
   "src/lib/club/seo.ts": {
     "local/no-comments": {
       "count": 18
-    }
-  },
-  "src/lib/club/supabase.ts": {
-    "local/no-comments": {
-      "count": 14
     }
   },
   "supabase/functions/sitemap/index.ts": {
@@ -79,11 +54,6 @@
       "count": 1
     }
   },
-  "tests/event-people.test.mjs": {
-    "local/no-comments": {
-      "count": 3
-    }
-  },
   "tests/google-sheets.test.mjs": {
     "local/no-comments": {
       "count": 3
@@ -100,16 +70,6 @@
     }
   },
   "tests/ice-questions.test.mjs": {
-    "local/no-comments": {
-      "count": 1
-    }
-  },
-  "tests/media-news-access.test.mjs": {
-    "local/no-comments": {
-      "count": 1
-    }
-  },
-  "tests/member-access.test.mjs": {
     "local/no-comments": {
       "count": 1
     }

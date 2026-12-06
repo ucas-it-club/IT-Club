@@ -9,3 +9,4 @@ Join applications and the open/closed flag live in a Google Sheet behind an Apps
 - Each submission keeps one request id across retries, so a flaky connection cannot write two rows.
 - Each wizard step is validated with the same schema `submitApplication` parses. Role names are sent in Arabic, because reviewers read the sheet in Arabic. Hints are Arabic only.
 - Every applicant answers the same core questions, so reviewers compare people equally.
+- When the admin saves the Apps Script settings, `registrationOpen` is copied into the club settings. Public pages show or hide the join prompt from the payload they already load. Apps Script stays authoritative: the join page still asks it.

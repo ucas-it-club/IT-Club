@@ -7,6 +7,9 @@ import {
   articleFields,
   articleFromRow,
   articleToRow,
+  columnList,
+  fromColumns,
+  toColumns,
 } from "./public-api";
 import { prepareImage } from "./images";
 import {
@@ -18,6 +21,8 @@ import {
 } from "./model";
 import { loginEmail } from "./admin-access";
 import type { Feedback, FeedbackStatus } from "./feedback";
+import type { MemberSkill, MemberSkillsSave, Skill } from "./skills";
+import type { ImportMember } from "./member-import";
 
 export { url, key, configured, SetupRequiredError } from "./public-api";
 
@@ -76,7 +81,6 @@ async function rows(table: string, order = "id", tie = "id", fields = "*") {
   return result;
 }
 
-/** Poll only visible tabs; mutations refresh immediately without Realtime setup. */
 export function watchQuery<T>(
   load: () => Promise<T>,
   next: (value: T) => void,
@@ -132,10 +136,6 @@ export function watchQuery<T>(
   };
 }
 
-/**
- * `slug` is the item's URL name: a string sets it, null asks the database to
- * generate one from title_en, and undefined leaves the column alone.
- */
 export async function saveContent(
   kind: ContentCollection,
   value: Omit<Content, "id">,
@@ -149,14 +149,21 @@ export async function saveContent(
   const { publicationStatus, ...content } = value;
   contentSchema.parse(content);
 
+  const values: Record<string, unknown> = {
+    ...(kind === "events" || kind === "news"
+      ? articleToRow(kind, content)
+      : toColumns(kind, content)),
+    ...(kind === "members" ? toColumns("memberRecord", content) : {}),
+    ...(kind === "news" ? { publication_status: publicationStatus ?? "draft" } : {}),
+    ...(slug === undefined ? {} : { slug }),
+  };
+
   if (id && kind !== originalKind) {
-    // The RPC inserts `data`; the column trigger fills the columns from it.
-    // shortcut: still the app shape, rewrite the RPC to columns in the drop-`data` PR (#50).
     const moved = await supabase().rpc("club_move_article", {
       source_kind: originalKind,
       target_kind: kind,
       article_id: id,
-      new_data: value,
+      new_data: values,
       new_slug: slug ?? null,
     });
     check(moved.error);
@@ -166,11 +173,6 @@ export async function saveContent(
   }
 
   const table = contentTables[kind];
-  const values: Record<string, unknown> = {
-    ...(kind === "events" || kind === "news" ? articleToRow(kind, content) : { data: content }),
-    ...(kind === "news" ? { publication_status: publicationStatus ?? "draft" } : {}),
-    ...(slug === undefined ? {} : { slug }),
-  };
   const query = id
     ? supabase().from(table).update(values).eq("id", id)
     : supabase().from(table).insert(values);
@@ -182,11 +184,115 @@ export async function saveContent(
   return String(result.data.id);
 }
 
-/** Replaces an event's presenters and organizers; list order is display order. */
+export type MemberPrivate = {
+  whatsapp: string | null;
+  shirt_size: string | null;
+  equipment: string | null;
+  notes: string | null;
+};
+
+export const memberPrivateKey = (id: string) => ["member-private", id] as const;
+
+export function memberPrivateFromForm(values: Record<string, string>): MemberPrivate | null {
+  if (!("whatsapp" in values)) return null;
+  const text = (key: string) => values[key]?.trim() || null;
+  const size = values["shirt_size"];
+  return {
+    whatsapp: text("whatsapp"),
+    shirt_size: size && size !== "none" ? size : null,
+    equipment: text("equipment"),
+    notes: text("notes"),
+  };
+}
+
+export async function loadMemberPrivate(memberId: string): Promise<MemberPrivate> {
+  const { data, error } = await supabase()
+    .from("club_member_private")
+    .select("whatsapp,shirt_size,equipment,notes")
+    .eq("member_id", memberId)
+    .maybeSingle();
+  check(error);
+  return data ?? { whatsapp: null, shirt_size: null, equipment: null, notes: null };
+}
+
+export async function saveMemberPrivate(memberId: string, details: MemberPrivate) {
+  const { error } = await supabase()
+    .from("club_member_private")
+    .upsert({ member_id: memberId, ...details, updated_at: new Date().toISOString() });
+  check(error);
+}
+
+export async function loadMemberIdentities() {
+  return (await rows("club_members", "id", "id", "student_id,email")) as {
+    student_id: string | null;
+    email: string | null;
+  }[];
+}
+
+export async function importMembers(members: ImportMember[]) {
+  const { error } = await supabase().rpc("club_import_members", { members });
+  check(error);
+  changed();
+}
+
+export const memberRecordsKey = ["member-records"] as const;
+
+export async function loadMemberRecords(): Promise<Record<string, Partial<Content>>> {
+  const fields = `id,${columnList("memberRecord")}`;
+  return Object.fromEntries(
+    (await rows("club_members", "id", "id", fields)).map((row) => [
+      String(row["id"]),
+      fromColumns("memberRecord", row) as Partial<Content>,
+    ]),
+  );
+}
+
+export const memberSkillsKey = ["member-skills"] as const;
+
+export async function loadMemberSkills() {
+  const [skills, levels, software] = await Promise.all([
+    rows("club_skills", "created_at", "id", "id,name,name_en"),
+    rows("club_member_skills", "member_id", "skill_id", "member_id,skill_id,level"),
+    rows("club_members", "id", "id", "id,software"),
+  ]);
+  return {
+    skills: skills as unknown as Skill[],
+    levels: levels as unknown as MemberSkill[],
+    software: Object.fromEntries(
+      software.map((row) => [String(row["id"]), String(row["software"] ?? "")]),
+    ) as Record<string, string>,
+  };
+}
+
+export async function saveMemberSkills(memberId: string, value: MemberSkillsSave) {
+  const { error } = await supabase().rpc("club_save_member_skills", {
+    target_member: memberId,
+    member_software: value.software,
+    member_skills: value.skills,
+  });
+  check(error);
+}
+
+export async function saveSkill(skill: Omit<Skill, "id"> & { id?: string | undefined }) {
+  const { error } = skill.id
+    ? await supabase()
+        .from("club_skills")
+        .update({ name: skill.name, name_en: skill.name_en })
+        .eq("id", skill.id)
+    : await supabase().from("club_skills").insert({ name: skill.name, name_en: skill.name_en });
+  check(error);
+}
+
+export async function deleteSkill(id: string) {
+  const { error } = await supabase().from("club_skills").delete().eq("id", id);
+  check(error);
+}
+
 export async function saveEventPeople(eventId: string, people: EventPerson[]) {
   const { error } = await supabase().rpc("club_save_event_people", {
     target_event: eventId,
     people: people.map((person) => ({
+      id: person.id ?? null,
       role: person.role,
       member_id: person.memberId ?? null,
       name: person.name ?? null,
@@ -195,7 +301,62 @@ export async function saveEventPeople(eventId: string, people: EventPerson[]) {
       bio_en: person.bio_en ?? null,
       linkedin_url: person.linkedinUrl ?? null,
       github_url: person.githubUrl ?? null,
+      details: person.details ?? null,
+      hours: person.hours ?? null,
+      proof_url: person.proofUrl ?? null,
+      show_on_event_page: person.showOnEventPage ?? null,
     })),
+  });
+
+  check(error);
+  changed();
+}
+
+const contributionFields =
+  "id,event_id,member_id,role,name,name_en,bio,bio_en,linkedin_url,github_url,details,hours,proof_url,approved_by,show_on_event_page,display_order";
+
+function contribution(row: Row): EventPerson & { eventId: string } {
+  const text = (key: string) => (typeof row[key] === "string" ? String(row[key]) : undefined);
+  return {
+    id: text("id"),
+    eventId: String(row["event_id"]),
+    role: row["role"] as EventPerson["role"],
+    memberId: text("member_id"),
+    name: text("name"),
+    name_en: text("name_en"),
+    bio: text("bio"),
+    bio_en: text("bio_en"),
+    linkedinUrl: text("linkedin_url"),
+    githubUrl: text("github_url"),
+    details: text("details"),
+    hours: row["hours"] == null ? undefined : Number(row["hours"]),
+    proofUrl: text("proof_url"),
+    approvedBy: text("approved_by"),
+    showOnEventPage: row["show_on_event_page"] === true,
+  };
+}
+
+export async function loadEventContributions(eventId: string): Promise<EventPerson[]> {
+  const { data, error } = await supabase()
+    .from("club_event_people")
+    .select<string, Row>(contributionFields)
+    .eq("event_id", eventId)
+    .order("display_order");
+  check(error);
+  return (data || []).map((row) => {
+    const { eventId: _eventId, ...person } = contribution(row);
+    return person;
+  });
+}
+
+export async function loadContributions() {
+  return (await rows("club_event_people", "event_id", "id", contributionFields)).map(contribution);
+}
+
+export async function saveEventPartners(eventId: string, partnerIds: string[]) {
+  const { error } = await supabase().rpc("club_save_event_partners", {
+    target_event: eventId,
+    partner_ids: partnerIds,
   });
 
   check(error);
@@ -215,7 +376,9 @@ export async function removeContent(kind: ContentCollection, id: string) {
 }
 
 export async function saveSettings(data: Settings) {
-  const { error } = await supabase().from("club_settings").upsert({ id: "public", data });
+  const { error } = await supabase()
+    .from("club_settings")
+    .upsert({ id: "public", ...toColumns("settings", data) });
   check(error);
   changed();
 }
@@ -287,9 +450,6 @@ export type InboxRow = {
 export type AdminRow = { id: string; name: string; email: string; role: string };
 
 export async function loadInbox() {
-  // SAFETY: club_submissions.data is written by the join/contact intake pipeline, whose
-  // fields (name, email, message, ...) are all plain strings; the mapped object below
-  // fills every other InboxRow field explicitly, so the result matches InboxRow & { kind: string }.
   return (await rows("club_submissions", "submitted_at")).map((row) => ({
     ...(row["data"] as Record<string, string>),
     id: String(row["id"]),
@@ -313,8 +473,6 @@ export async function updateSubmission(id: string, patch: { status?: string; isR
 }
 
 export async function loadAdmins() {
-  // SAFETY: club_admins rows are only ever written by saveAdmin, which always sets
-  // id, name, email, and role as strings.
   return (await rows("club_admins")) as AdminRow[];
 }
 
@@ -499,18 +657,15 @@ export async function deleteMedia(id: string) {
   }
 }
 
-/** Site Feedback, newest first; RLS returns rows only to super admins and editors. */
 export async function loadFeedback() {
   const { data, error } = await supabase()
     .from("club_feedback")
     .select("id,kind,message,name,contact,page,lang,theme,device,status,issue_url,created_at")
     .order("created_at", { ascending: false });
   check(error);
-  // SAFETY: the select above names exactly the Feedback columns.
   return (data || []) as Feedback[];
 }
 
-/** RLS lets only super admins and editors change status and issue_url. */
 export async function updateFeedback(
   id: string,
   change: { status: FeedbackStatus; issue_url?: string | null },
@@ -530,7 +685,6 @@ export async function deleteFeedback(id: string) {
   if (!data?.length) throw new Error("Feedback was not deleted. Check access and retry.");
 }
 
-/** Copied New items become Seen; Seen and Done keep their status. */
 export async function markFeedbackSeen(ids: string[]) {
   if (!ids.length) return;
   const { error } = await supabase()
