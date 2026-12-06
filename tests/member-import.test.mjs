@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkImport, parseMemberCsv } from "../src/lib/club/member-import.ts";
 
-// Issue #55: bulk member import. Parsing and the preview checks run before anything is saved.
 const header = "name_ar,name_en,committee,role_ar,role_en,email,whatsapp,student_id";
 const anyCommittee = { existing: [], canManage: () => true, whatsapp: true };
 

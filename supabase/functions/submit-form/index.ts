@@ -17,11 +17,6 @@ const statusOf: Record<string, number> = {
   form_rate_limited: 429,
 };
 
-/**
- * A visitor's form submission. club_form_attempt counts every attempt against the rate limit;
- * club_submit_form checks the honeypot and the answers. This only adds the visitor's IP, which a
- * browser must not be trusted to send.
- */
 export async function handleSubmitForm(req: Request, config: Config, http: typeof fetch = fetch) {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
   if (req.method !== "POST") return reply(405, { error: "method_not_allowed" });
@@ -46,7 +41,6 @@ export async function handleSubmitForm(req: Request, config: Config, http: typeo
     )
       return reply(400, { error: "bad_request" });
     if (!config.secret) return reply(503, { error: "not_configured" });
-    // Cloudflare sits in front of Supabase and sets this; same source as the feedback RPC.
     const ip =
       req.headers.get("cf-connecting-ip") ||
       (req.headers.get("x-forwarded-for") || "").split(",")[0]!.trim();
@@ -60,7 +54,6 @@ export async function handleSubmitForm(req: Request, config: Config, http: typeo
         },
         body: JSON.stringify(args),
       });
-    // Its own call, so the attempt stays counted when the submission below is refused.
     let response = await rpc("club_form_attempt", { form_slug: slug, ip });
     if (response.ok)
       response = await rpc("club_submit_form", {

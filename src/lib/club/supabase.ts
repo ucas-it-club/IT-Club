@@ -81,7 +81,6 @@ async function rows(table: string, order = "id", tie = "id", fields = "*") {
   return result;
 }
 
-/** Poll only visible tabs; mutations refresh immediately without Realtime setup. */
 export function watchQuery<T>(
   load: () => Promise<T>,
   next: (value: T) => void,
@@ -137,10 +136,6 @@ export function watchQuery<T>(
   };
 }
 
-/**
- * `slug` is the item's URL name: a string sets it, null asks the database to
- * generate one from title_en, and undefined leaves the column alone.
- */
 export async function saveContent(
   kind: ContentCollection,
   value: Omit<Content, "id">,
@@ -158,7 +153,6 @@ export async function saveContent(
     ...(kind === "events" || kind === "news"
       ? articleToRow(kind, content)
       : toColumns(kind, content)),
-    // The editor shows the member record only once loadMemberRecords has filled it in.
     ...(kind === "members" ? toColumns("memberRecord", content) : {}),
     ...(kind === "news" ? { publication_status: publicationStatus ?? "draft" } : {}),
     ...(slug === undefined ? {} : { slug }),
@@ -190,7 +184,6 @@ export async function saveContent(
   return String(result.data.id);
 }
 
-/** A member's private details (issue #96). The database lets only super admins read or write them. */
 export type MemberPrivate = {
   whatsapp: string | null;
   shirt_size: string | null;
@@ -200,7 +193,6 @@ export type MemberPrivate = {
 
 export const memberPrivateKey = (id: string) => ["member-private", id] as const;
 
-/** The private details as the form sent them, or null when the fields were not shown. */
 export function memberPrivateFromForm(values: Record<string, string>): MemberPrivate | null {
   if (!("whatsapp" in values)) return null;
   const text = (key: string) => values[key]?.trim() || null;
@@ -230,7 +222,6 @@ export async function saveMemberPrivate(memberId: string, details: MemberPrivate
   check(error);
 }
 
-/** Every member's student ID and email, read with the admin session, for import duplicate checks (issue #55). */
 export async function loadMemberIdentities() {
   return (await rows("club_members", "id", "id", "student_id,email")) as {
     student_id: string | null;
@@ -238,7 +229,6 @@ export async function loadMemberIdentities() {
   }[];
 }
 
-/** Saves imported members in one transaction: all or none (issue #55). */
 export async function importMembers(members: ImportMember[]) {
   const { error } = await supabase().rpc("club_import_members", { members });
   check(error);
@@ -247,7 +237,6 @@ export async function importMembers(members: ImportMember[]) {
 
 export const memberRecordsKey = ["member-records"] as const;
 
-/** Every member's record (issue #96) by id, read with the admin session; visitors cannot read it. */
 export async function loadMemberRecords(): Promise<Record<string, Partial<Content>>> {
   const fields = `id,${columnList("memberRecord")}`;
   return Object.fromEntries(
@@ -260,7 +249,6 @@ export async function loadMemberRecords(): Promise<Record<string, Partial<Conten
 
 export const memberSkillsKey = ["member-skills"] as const;
 
-/** The skill list, every level and every member's software, read with the admin session (issue #98). */
 export async function loadMemberSkills() {
   const [skills, levels, software] = await Promise.all([
     rows("club_skills", "created_at", "id", "id,name,name_en"),
@@ -276,7 +264,6 @@ export async function loadMemberSkills() {
   };
 }
 
-/** Replaces a member's software and skill levels in one transaction. */
 export async function saveMemberSkills(memberId: string, value: MemberSkillsSave) {
   const { error } = await supabase().rpc("club_save_member_skills", {
     target_member: memberId,
@@ -301,10 +288,6 @@ export async function deleteSkill(id: string) {
   check(error);
 }
 
-/**
- * Replaces an event's Contributions; list order is display order. Send the full list
- * from loadEventContributions: rows left out are deleted.
- */
 export async function saveEventPeople(eventId: string, people: EventPerson[]) {
   const { error } = await supabase().rpc("club_save_event_people", {
     target_event: eventId,
@@ -337,7 +320,6 @@ function contribution(row: Row): EventPerson & { eventId: string } {
   return {
     id: text("id"),
     eventId: String(row["event_id"]),
-    // SAFETY: the table's role check allows only EventPerson roles.
     role: row["role"] as EventPerson["role"],
     memberId: text("member_id"),
     name: text("name"),
@@ -354,7 +336,6 @@ function contribution(row: Row): EventPerson & { eventId: string } {
   };
 }
 
-/** One event's Contributions, hidden ones included, in display order. Event managers only. */
 export async function loadEventContributions(eventId: string): Promise<EventPerson[]> {
   const { data, error } = await supabase()
     .from("club_event_people")
@@ -368,12 +349,10 @@ export async function loadEventContributions(eventId: string): Promise<EventPers
   });
 }
 
-/** Every event's Contributions, for the per-Member view. Event managers only. */
 export async function loadContributions() {
   return (await rows("club_event_people", "event_id", "id", contributionFields)).map(contribution);
 }
 
-/** Replaces an event's partners with these club_partners ids. */
 export async function saveEventPartners(eventId: string, partnerIds: string[]) {
   const { error } = await supabase().rpc("club_save_event_partners", {
     target_event: eventId,
@@ -397,7 +376,6 @@ export async function removeContent(kind: ContentCollection, id: string) {
 }
 
 export async function saveSettings(data: Settings) {
-  // Upsert: the row only exists once settings or team visibility were first saved.
   const { error } = await supabase()
     .from("club_settings")
     .upsert({ id: "public", ...toColumns("settings", data) });
@@ -472,9 +450,6 @@ export type InboxRow = {
 export type AdminRow = { id: string; name: string; email: string; role: string };
 
 export async function loadInbox() {
-  // SAFETY: club_submissions.data is written by the join/contact intake pipeline, whose
-  // fields (name, email, message, ...) are all plain strings; the mapped object below
-  // fills every other InboxRow field explicitly, so the result matches InboxRow & { kind: string }.
   return (await rows("club_submissions", "submitted_at")).map((row) => ({
     ...(row["data"] as Record<string, string>),
     id: String(row["id"]),
@@ -498,8 +473,6 @@ export async function updateSubmission(id: string, patch: { status?: string; isR
 }
 
 export async function loadAdmins() {
-  // SAFETY: club_admins rows are only ever written by saveAdmin, which always sets
-  // id, name, email, and role as strings.
   return (await rows("club_admins")) as AdminRow[];
 }
 
@@ -684,18 +657,15 @@ export async function deleteMedia(id: string) {
   }
 }
 
-/** Site Feedback, newest first; RLS returns rows only to super admins and editors. */
 export async function loadFeedback() {
   const { data, error } = await supabase()
     .from("club_feedback")
     .select("id,kind,message,name,contact,page,lang,theme,device,status,issue_url,created_at")
     .order("created_at", { ascending: false });
   check(error);
-  // SAFETY: the select above names exactly the Feedback columns.
   return (data || []) as Feedback[];
 }
 
-/** RLS lets only super admins and editors change status and issue_url. */
 export async function updateFeedback(
   id: string,
   change: { status: FeedbackStatus; issue_url?: string | null },
@@ -715,7 +685,6 @@ export async function deleteFeedback(id: string) {
   if (!data?.length) throw new Error("Feedback was not deleted. Check access and retry.");
 }
 
-/** Copied New items become Seen; Seen and Done keep their status. */
 export async function markFeedbackSeen(ids: string[]) {
   if (!ids.length) return;
   const { error } = await supabase()

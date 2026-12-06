@@ -16,3 +16,6 @@ Without server data, the first HTML was a spinner. The visitor waited for the bu
 - The root loader returns only the few contact facts `head` needs. The payload already ships once, in the query cache.
 - The sitemap comes from the `sitemap` Edge Function. `server.ts` forwards it with the site URL and restores the XML content type, because Supabase's gateway serves function responses as `text/plain`. `server.ts` reads the body before caching a 200, inside the deadline and error boundary.
 - `server.ts` exports its pure cache guards, so the Node tests cover them without a Cloudflare runtime.
+- The public read path uses plain `fetch` to PostgREST, not the Supabase SDK. The SDK added 58 KB gzipped to every page; it is still used, code-split, behind `/admin`.
+- A path that names nothing answers 404, not a 200 "not found" page that search engines would index. An empty collection also answers 404 and stays out of navigation.
+- Individual member pages are `noindex`, because they carry students' names and photos. A member whose profile is switched off answers 404 at every address.

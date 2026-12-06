@@ -6,8 +6,6 @@ import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { migrate } from "./helpers/migrations.mjs";
 
-// Issue #96: the member record gains status, public profile details and
-// private details only super admins can read.
 const source = readFileSync("src/lib/club/public-api.ts", "utf8").replaceAll(
   "import.meta.env",
   "({ SSR: true })",
@@ -102,7 +100,6 @@ test("visitors read the public columns but not student ID, email or private deta
     memberId,
   ]);
   assert.equal(row.member_status, "active");
-  // The member record is admin-only (20261203160000_review_fixes).
   await denied(db.query("select certificate_name_en from club_members"));
   await denied(db.query("select student_id from club_members"));
   await denied(db.query("select email from club_members"));
@@ -172,7 +169,6 @@ test("member saves carry the record and status, never student ID or email", () =
   assert.deepEqual(JSON.parse(JSON.stringify(api.fromColumns("memberRecord", row))), record);
   const member = api.toColumns("members", { ...record, memberStatus: "alumni" });
   assert.equal(member.member_status, "alumni");
-  // The public select and the record never overlap, so visitors' reads stay inside their grant.
   assert.doesNotMatch(
     api.columnList("members"),
     /student_id|email|whatsapp|notes|certificate|major|graduation|joined|behance|campus/,

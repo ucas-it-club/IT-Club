@@ -1,4 +1,3 @@
-/** Forms (#57): what the public page reads from club_form and sends to submit-form. */
 export type QuestionKind =
   | "short_text"
   | "long_text"
@@ -39,7 +38,6 @@ export type PublicForm = {
 
 export type FormAnswers = Record<string, string | number | string[]>;
 
-/** The question a refused submission names, when the server pointed at one. */
 export const badQuestionOf = (error: unknown) =>
   error instanceof Error && "question" in error && typeof error.question === "string"
     ? error.question
@@ -61,7 +59,6 @@ const formErrors: Record<string, [string, string]> = {
   form_rejected: ["تعذر قبول الرد.", "The response could not be accepted."],
 };
 
-/** Bilingual message for a refused submission. */
 export function formError(error: unknown, ar: boolean) {
   const code = error instanceof Error ? error.message : "";
   const [a, e] = formErrors[code] ?? [

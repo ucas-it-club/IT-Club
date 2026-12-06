@@ -103,7 +103,6 @@ const strategies: Record<ContentCollection, ContentEditorStrategy> = {
         isFounder: committee === "administrative",
         memberStatus: memberStatuses.find((s) => s === values["memberStatus"]) ?? "active",
       };
-      // Blank optional fields stay absent, which a save writes as null.
       const branch = values["campusBranch"];
       if (branch === "male" || branch === "female") data.campusBranch = branch;
       for (const key of ["certificateName_en", "major", "joinedOn"] as const) {

@@ -23,14 +23,12 @@ import {
 
 const listedRoles: EventPerson["role"][] = ["presenter", "organizer"];
 
-/** A row in the editor. `searching` rows are still a search field, not a person. */
 export type PersonRow = EventPerson & { key: number; searching?: boolean };
 
 let nextKey = 0;
 export const personRow = (person: EventPerson): PersonRow => ({ ...person, key: nextKey++ });
 const searchRow = (role: EventPerson["role"]) => ({ ...personRow({ role }), searching: true });
 
-/** The editor's rows for an event: its people, or one empty presenter search. */
 export function initialPeopleRows(people: EventPerson[]): PersonRow[] {
   const rows = people.map(personRow);
   return rows.some((row) => row.role === "presenter") ? rows : [searchRow("presenter"), ...rows];
@@ -43,7 +41,6 @@ const committeeName = (key: string | undefined, en: boolean) =>
       : "الهيئة الإدارية"
     : committees.find(([value]) => value === key)?.[en ? 2 : 1];
 
-/** A member's details, copied into the event so later profile edits do not change it. */
 function fromMember(member: Content, role: EventPerson["role"]): EventPerson {
   const bio = (en: boolean) =>
     [en ? member.role_en : member.role, committeeName(member.committee, en)]
@@ -66,7 +63,6 @@ function fromMember(member: Content, role: EventPerson["role"]): EventPerson {
   };
 }
 
-/** The people to save, or the first problem with them. */
 export function checkPeople(rows: PersonRow[], ar: boolean): EventPerson[] | string {
   const people = rows.filter((row) => !row.searching);
   const length = (value: string | undefined, min: number, max: number) => {
@@ -113,7 +109,6 @@ export function checkPeople(rows: PersonRow[], ar: boolean): EventPerson[] | str
 
   return people.map(({ key: _key, searching: _searching, ...person }) => ({
     ...person,
-    // Only presenters and organizers can be listed on the Event page.
     showOnEventPage: listedRoles.includes(person.role) && person.showOnEventPage !== false,
   }));
 }
@@ -264,7 +259,6 @@ function RowTools({
   );
 }
 
-/** Ordered presenters and organizers of one event. */
 export function EventPeopleEditor({
   rows,
   onChange,
@@ -279,7 +273,6 @@ export function EventPeopleEditor({
   const presenters = rows.filter((row) => row.role === "presenter");
   const organizers = rows.filter((row) => row.role === "organizer");
   const others = rows.filter((row) => !listedRoles.includes(row.role));
-  // There is always at least one presenter row, so the search field never disappears.
   const set = (role: EventPerson["role"], list: PersonRow[]) =>
     onChange(
       role === "presenter"
@@ -291,7 +284,6 @@ export function EventPeopleEditor({
   const patch = (key: number, change: Partial<EventPerson>) =>
     onChange(rows.map((row) => (row.key === key ? { ...row, ...change } : row)));
 
-  // Admin-only record of what the person did; visitors never see these fields.
   const contributionFields = (row: PersonRow) => (
     <div className="grid gap-3 sm:grid-cols-2">
       <label className="block text-sm font-bold sm:col-span-2">

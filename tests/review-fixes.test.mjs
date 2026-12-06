@@ -6,7 +6,6 @@ import assert from "node:assert/strict";
 import { migrate } from "./helpers/migrations.mjs";
 import { before, after, beforeEach, test } from "node:test";
 
-// Review fixes for #96, #57 and #100 (20261203160000_review_fixes.sql), on the full schema.
 const source = readFileSync("src/lib/club/public-api.ts", "utf8").replaceAll(
   "import.meta.env",
   "({ SSR: true })",
@@ -32,7 +31,6 @@ async function asService() {
   await db.query("select set_config('request.jwt.claim.sub','',false)");
   await db.exec("set role service_role");
 }
-/** What the submit-form Edge Function does: count the attempt, then submit. */
 async function submit(answers, { ip = "203.0.113.7", website = "" } = {}) {
   await db.query("select public.club_form_attempt($1,$2)", ["join", ip]);
   return (
@@ -186,7 +184,6 @@ test("#57: a unique answer may be optional; blanks are never duplicates", async 
 });
 
 test("#100: visitors see Event people only for events they can see", async () => {
-  // Events have no published flag yet; hide one the way a future flag would, through RLS.
   await db.exec(`reset role; drop policy club_events_read on public.club_events;
     create policy club_events_read on public.club_events for select to anon, authenticated
       using (title <> 'Hidden')`);

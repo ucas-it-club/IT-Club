@@ -32,7 +32,6 @@ test("a submission reaches the RPC with the service key and the visitor's IP", a
   assert.equal(result.status, 200);
   assert.deepEqual(await result.json(), { message: "شكرًا لك" });
   assert.equal(mock.calls.length, 2);
-  // The attempt is counted first, in its own transaction, so refused submissions count too.
   assert.equal(mock.calls[0].url, "https://test.invalid/rest/v1/rpc/club_form_attempt");
   assert.deepEqual(JSON.parse(mock.calls[0].init.body), { form_slug: "join", ip: "203.0.113.7" });
   assert.equal(mock.calls[1].url, "https://test.invalid/rest/v1/rpc/club_submit_form");

@@ -13,7 +13,6 @@ export type ContentCollection = (typeof collections)[number];
 
 export type Lang = "ar" | "en";
 
-/** The parent college's site, in each language. */
 export const collegeUrl: Record<Lang, string> = {
   ar: "https://www.ucas.edu.ps/",
   en: "https://en.ucas.edu.ps/",
@@ -22,7 +21,6 @@ export const collegeUrl: Record<Lang, string> = {
 export type Content = {
   id: string;
   publicationStatus?: "draft" | "published";
-  /** Readable URL name for news, events, partners, and member profiles. */
   slug?: string;
   title: string;
   title_en: string;
@@ -31,33 +29,25 @@ export type Content = {
   category?: string;
   year?: number;
   date?: string;
-  /** News and events: optional meta description; the body's opening is used otherwise. */
   summary?: string;
   summary_en?: string;
   images?: string[];
-  /** News: leads the home page. Loaded only; the admin toggle is issue #29. */
   featured?: boolean;
-  /** Public Google Drive image URLs used by news and events. */
   driveImageUrls?: string[];
   technologies?: string[];
   memberIds?: string[];
   role?: string;
   role_en?: string;
-  /** Whether visitors can open this member's individual profile page. */
   profileEnabled?: boolean;
-  /** Members: listed on the public team page; imported members start hidden (issue #55). */
   showOnTeam?: boolean;
   committee?: string;
   gender?: "male" | "female";
   isFounder?: boolean;
   displayOrder?: number;
-  /** Members: active, inactive, alumni or withdrawn (issue #96). */
   memberStatus?: MemberStatus;
-  /** Members: full English name printed on certificates. */
   certificateName_en?: string;
   major?: string;
   graduationYear?: number;
-  /** Members: YYYY-MM-DD; membership length is counted from it. */
   joinedOn?: string;
   behanceUrl?: string;
   websiteUrl?: string;
@@ -68,9 +58,7 @@ export type Content = {
   partnershipType?: string;
   partnershipType_en?: string;
   status?: string;
-  /** Event-only local time, stored as 24-hour HH:MM. */
   eventTime?: string;
-  /** Event-only duration in whole minutes. */
   durationMinutes?: number;
   eventType?: string;
   eventType_en?: string;
@@ -78,25 +66,17 @@ export type Content = {
   presenterName_en?: string;
   presenterBio?: string;
   presenterBio_en?: string;
-  /** Events: presenters and organizers in display order, from club_event_people. */
   people?: EventPerson[];
   eventRegistration?: EventRegistration;
-  /** Events: how many attended, entered by admins. */
   attendeeCount?: number;
   campusBranch?: CampusBranch;
-  /** Events: linked club_partners ids, from club_event_partners. */
   partnerIds?: string[];
   createdAt?: string;
   updatedAt?: string;
   updatedBy?: string;
 };
 
-/**
- * One presenter or organizer. Name, bio and links are copied from the member when
- * one is picked, so later profile edits do not change past events.
- */
 export type EventPerson = {
-  /** club_event_people id; sent back on save so the row keeps its approver. */
   id?: string | undefined;
   memberId?: string | undefined;
   role: "presenter" | "organizer" | ContributionRole;
@@ -106,16 +86,13 @@ export type EventPerson = {
   bio_en?: string | undefined;
   linkedinUrl?: string | undefined;
   githubUrl?: string | undefined;
-  /** Admin-only Contribution fields; visitors cannot read them. */
   details?: string | undefined;
   hours?: number | undefined;
   proofUrl?: string | undefined;
   approvedBy?: string | undefined;
-  /** Presenters and organizers only; other roles never show on the Event page. */
   showOnEventPage?: boolean | undefined;
 };
 
-/** Contributions that are never listed on the Event page. */
 export const contributionRoles = [
   ["media_coverage", "تغطية إعلامية", "Media coverage"],
   ["design", "تصميم", "Design"],
@@ -123,7 +100,6 @@ export const contributionRoles = [
 ] as const;
 export type ContributionRole = (typeof contributionRoles)[number][0];
 
-/** An event's people in one role. Before club_event_people loads, the old single presenter. */
 export function eventPeople(event: Content, role: EventPerson["role"]): EventPerson[] {
   const legacy: EventPerson[] =
     event.presenterName || event.presenterName_en
@@ -141,7 +117,6 @@ export function eventPeople(event: Content, role: EventPerson["role"]): EventPer
   return (event.people ?? legacy).filter((person) => person.role === role);
 }
 
-/** What visitors may see of an event's Contributions: shown presenters and organizers. */
 export function publicPeople(people: EventPerson[]): EventPerson[] {
   return people
     .filter(
@@ -152,7 +127,6 @@ export function publicPeople(people: EventPerson[]): EventPerson[] {
     .map(({ details: _d, hours: _h, proofUrl: _p, approvedBy: _a, ...person }) => person);
 }
 
-/** The visitor's language, else the other one. */
 export function personField(person: EventPerson, key: "name" | "bio", lang: Lang) {
   const arabic = person[key]?.trim() || "";
   const english = person[`${key}_en`]?.trim() || "";
@@ -168,11 +142,6 @@ export type CampusBranch = (typeof campusBranches)[number];
 export const memberStatuses = ["active", "inactive", "alumni", "withdrawn"] as const;
 export type MemberStatus = (typeof memberStatuses)[number];
 
-/**
- * Whole years and months a member has been in the club, from YYYY-MM-DD `joinedOn` to
- * YYYY-MM-DD `today`; null when blank, malformed or in the future. Parsed as text, so time
- * zones cannot shift a day.
- */
 export function membershipLength(joinedOn: string | undefined, today: string) {
   const parts = (date: string | undefined) => /^(\d{4})-(\d{2})-(\d{2})$/.exec(date ?? "");
   const from = parts(joinedOn),
@@ -205,7 +174,6 @@ export const eventRegistrationSchema = z.object({
   attendanceEnabled: z.boolean(),
 });
 
-/** Details shown in the event information section. */
 export const eventDetailsSchema = z
   .object({
     eventTime: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
@@ -229,17 +197,7 @@ export const eventSignupSchema = z
   .strict();
 
 export type Settings = {
-  /**
-   * Whether the club is advertising membership right now.
-   *
-   * Mirrored here by the admin screen when it saves the Apps Script settings,
-   * so public pages can show or hide the join prompt from the club payload
-   * they already fetch. Apps Script stays authoritative — the join page asks
-   * it directly — but nobody pays a ~3s third-party request to find out
-   * whether to render a button.
-   */
   registrationOpen?: boolean;
-  /** Whether visitors can see or open the team section. Defaults to visible. */
   teamVisible?: boolean;
   vision: string;
   vision_en: string;
@@ -351,7 +309,6 @@ export const joinSchema = z.object({
 
 const longText = z.string().trim().min(10).max(1000);
 
-/** Committee application. The sheet stores a missing portfolio or leadership answer as an empty cell. */
 export const applicationSchema = z
   .object({
     committee: z.enum(["media", "relations", "activities"]),
@@ -408,7 +365,6 @@ export const applicationSchema = z
         : ["why", "skills", "experience"];
     for (const key of required) {
       const answer = value[key as keyof typeof value];
-      // commitment and hours are enum answers ("full", "2to4"): the enum already validated them.
       const minLength = key === "experience" || key === "commitment" || key === "hours" ? 1 : 10;
       if (typeof answer !== "string" || answer.trim().length < minLength) {
         ctx.addIssue({ code: "custom", path: [key], message: "Required answer" });
@@ -426,29 +382,20 @@ export const applicationSchema = z
     }
   });
 
-/**
- * A collection with nothing in it stays out of navigation and answers 404,
- * rather than being indexed as an empty page. Callers pass only loaded data;
- * an unloaded site has every list empty.
- */
 export function isUnavailableSection(
   path: string,
   data: Record<ContentCollection, Content[]>,
   settings?: Pick<Settings, "teamVisible">,
 ) {
-  // SAFETY: includes only needs the wider string type; the index below runs
-  // only once includes has confirmed path is a collection.
   return (
     (path === "members" && settings?.teamVisible === false) ||
     ((collections as readonly string[]).includes(path) && !data[path as ContentCollection].length)
   );
 }
 
-/** Detail pages still open news and events links across the two kinds. */
 export const kindsFor = (kind: ContentCollection): ContentCollection[] =>
   kind === "news" ? ["news", "events"] : kind === "events" ? ["events", "news"] : [kind];
 
-/** Stable public numbering: articles oldest-first, then partners, with the board first on team. */
 export function publicIndexOrder(items: Content[], kind: ContentCollection) {
   const created = (item: Content) => item.createdAt || item.date || item.id;
 
@@ -490,7 +437,6 @@ export function publicItemIndex(
   return publicIndexOrder(data[kind], kind).findIndex((candidate) => candidate.id === item.id) + 1;
 }
 
-/** The item a URL names, by readable slug or by id, and the list it lives in. */
 export function findItem(
   data: Record<ContentCollection, Content[]>,
   kind: ContentCollection,

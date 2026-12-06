@@ -13,7 +13,6 @@ import {
 import { importMembers, loadMemberIdentities, memberRecordsKey } from "@/lib/club/supabase";
 import { clubPublicKey } from "@/lib/club/query-keys";
 
-/** Issue #55: upload a CSV, preview problems, then save the valid rows in one transaction. */
 export function MemberImport({ ar, role }: { ar: boolean; role: string }) {
   const queryClient = useQueryClient();
   const [rows, setRows] = useState<ImportRow[]>([]);

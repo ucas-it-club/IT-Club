@@ -3,9 +3,6 @@ import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { applyMigration, migrate } from "./helpers/migrations.mjs";
 
-// Issue #50, contract step: content tables keep only typed columns. `data` goes
-// (except on form submissions), the legacy `club_content` view goes, and the
-// triggers and RPCs that read `data` work from the columns instead.
 const migration = "drop_content_data";
 const owner = "00000000-0000-4000-8000-000000000001";
 const bootstrap = `create role anon;create role authenticated;create schema auth;create schema storage;create table auth.users(id uuid primary key,email text);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth,storage to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);alter table storage.objects enable row level security;grant select,insert,delete on storage.objects to authenticated;create function storage.foldername(text) returns text[] language sql as $$select string_to_array($1,'/')$$;`;
@@ -38,7 +35,6 @@ const as = async (user) => {
   await db.exec(user ? "set role authenticated" : "set role anon");
 };
 
-/** A fresh database migrated up to, not including, the contract migration. */
 async function beforeContract() {
   const fresh = new PGlite();
   await fresh.exec(bootstrap);
@@ -54,7 +50,6 @@ async function beforeContract() {
 
 before(async () => {
   db = await beforeContract();
-  // Rows written the old way, through `data`, before the contract runs.
   eventId = (
     await one("insert into club_events(data) values($1) returning id", [
       JSON.stringify({
@@ -141,7 +136,6 @@ test("a column insert still gets a slug and its media links", async () => {
   assert.equal(row.slug, "fresh-news");
   const linked = await db.query("select media_id from club_news_media where news_id=$1", [row.id]);
   assert.equal(linked.rows.length, 1);
-  // An event presenter is saved through its RPC; nothing rebuilds a data copy.
   await db.query("select club_save_event_people($1,$2)", [
     eventId,
     JSON.stringify([{ role: "presenter", name_en: "New Guest", bio_en: "New bio" }]),
@@ -152,8 +146,6 @@ test("a column insert still gets a slug and its media links", async () => {
   );
 });
 
-// The move RPC is closed to the app since 20261102191622_media_news_access; it
-// still must not read data, so it is exercised here as the database owner.
 test("moving an article between news and events keeps id, slug and created_at", async () => {
   const news = await one(
     `insert into club_news(title,title_en,description,description_en,date,publication_status,featured)
@@ -214,7 +206,6 @@ test("the contract refuses to run when data and the columns disagree", async () 
   const fresh = await beforeContract();
   try {
     await fresh.query("insert into club_members(data) values($1)", [JSON.stringify(member)]);
-    // A drifted copy: the column changed without the trigger rebuilding data.
     await fresh.exec("set session_replication_role = replica");
     await fresh.query("update club_members set committee='activities'");
     await fresh.exec("set session_replication_role = origin");

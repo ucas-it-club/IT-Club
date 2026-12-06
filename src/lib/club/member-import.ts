@@ -1,7 +1,6 @@
 import Papa from "papaparse";
 import { committees } from "./model.ts";
 
-/** Issue #55: bulk member import from a CSV. The preview checks mirror the database rules. */
 export const importColumns = [
   "name_ar",
   "name_en",
@@ -61,7 +60,6 @@ export type ImportMember = {
 
 export type ImportRow = { line: number; errors: ImportError[]; member: ImportMember };
 
-/** Rows keyed by header. Headers are trimmed and lowercased; Papa strips Excel's BOM. */
 export function parseMemberCsv(text: string) {
   const parsed = Papa.parse<ImportRecord>(text, {
     header: true,
@@ -80,15 +78,10 @@ const committeeKey = (value: string) => {
   return committees.find((names) => names.some((name) => name.toLowerCase() === wanted))?.[0];
 };
 const nameOk = (name: string) => name.length >= 2 && name.length <= 200;
-// The same rules as the club_members and club_member_private checks.
 const emailOk = (email: string) => email.length <= 254 && /^[^@ ]+@[^@ ]+[.][^@ ]+$/.test(email);
 const whatsappOk = (phone: string) => /^[+]?[0-9 ]{7,20}$/.test(phone);
 const studentIdOk = (id: string) => /^[12]\d{8}$/.test(id);
 
-/**
- * Each record as a member with its problems. `canManage` is the admin's committee access;
- * without `whatsapp` (only super admins write it) that column is dropped.
- */
 export function checkImport(
   records: ImportRecord[],
   options: {
@@ -111,7 +104,6 @@ export function checkImport(
       title: value("name_ar"),
       title_en: value("name_en"),
       committee: committee ?? value("committee"),
-      // "role" alone, as the issue names it, is the Arabic role.
       role: value("role_ar") || value("role"),
       role_en: value("role_en"),
       email: value("email"),
@@ -133,13 +125,11 @@ export function checkImport(
       errors.push("duplicate_existing");
     else if ((id && fileIds.has(id)) || (email && fileEmails.has(email)))
       errors.push("duplicate_file");
-    // Only a row that will be saved can make a later row a duplicate.
     if (errors.length === 0) {
       if (id) fileIds.add(id);
       if (email) fileEmails.add(email);
     }
 
-    // Line 1 is the header.
     return { line: index + 2, errors, member };
   });
 }

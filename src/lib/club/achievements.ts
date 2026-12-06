@@ -49,8 +49,6 @@ export async function loadAchievements() {
     .order("created_at", { ascending: false });
   check(result.error);
 
-  // SAFETY: achievement columns are only written by saveAchievement with an
-  // AchievementInput, and the column checks hold the same rules.
   return (result.data || []).map((row) => ({
     ...(fromColumns("achievements", row) as Omit<Achievement, "id">),
     id: String(row["id"]),

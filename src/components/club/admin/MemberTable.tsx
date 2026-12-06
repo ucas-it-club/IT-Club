@@ -20,7 +20,6 @@ export function MemberTable({
 }: {
   ar: boolean;
   members: Content[];
-  /** Only super admins delete members; others switch the status (issue #55). */
   canDelete: boolean;
   onEdit: (member: Content) => void;
   onDelete: (id: string) => Promise<void>;

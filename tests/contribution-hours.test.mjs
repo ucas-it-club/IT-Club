@@ -3,7 +3,6 @@ import { test } from "node:test";
 import { hoursByCommittee } from "../src/lib/club/contribution-hours.ts";
 import { publicPeople } from "../src/lib/club/model.ts";
 
-// Issue #100: Contribution hours per Committee, and what visitors may see.
 test("sums hours by each member's committee and skips rows without hours or member", () => {
   const members = [
     { id: "a", committee: "media" },

@@ -14,13 +14,7 @@ import { loadMemberPrivate, memberPrivateKey, type MemberPrivate } from "@/lib/c
 const shirtSizes = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"];
 const empty: MemberPrivate = { whatsapp: null, shirt_size: null, equipment: null, notes: null };
 
-/**
- * WhatsApp, shirt size, equipment and internal notes, for super admins only.
- * The inputs appear only once the saved details have loaded, so a save can
- * never overwrite them with blanks.
- */
 export function MemberPrivateFields({ ar, memberId }: { ar: boolean; memberId: string }) {
-  // memberId is "" for a new member, who has no saved details to load.
   const query = useQuery({
     queryKey: memberPrivateKey(memberId),
     queryFn: () => loadMemberPrivate(memberId),

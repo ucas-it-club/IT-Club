@@ -292,7 +292,6 @@ function AdminWorkspace({ role, user }: { role: string; user: User }) {
     enabled: tab === "members",
   });
   const [articleSearch, setArticleSearch] = useState({ events: "", news: "" });
-  // Visitors cannot read the member record, so the public data lacks it; merge the admin read.
   const memberRecords = useQuery({
     queryKey: memberRecordsKey,
     queryFn: loadMemberRecords,
@@ -397,7 +396,6 @@ function AdminWorkspace({ role, user }: { role: string; user: User }) {
             ...collections
               .filter((x) => x !== "news" || canManageNews(role))
               .map((x) => [x, labels[x][ar ? 0 : 1]]),
-            // Same roles as club_private.can_manage_events(); events_editor has its own list.
             ...(role === "editor" || role === "super_admin"
               ? [["contributions", ar ? "المساهمات" : "Contributions"]]
               : []),
@@ -645,8 +643,6 @@ function AdminWorkspace({ role, user }: { role: string; user: User }) {
         {activeCollection &&
           activeCollection !== "news" &&
           (editing !== undefined ? (
-            // A save writes the whole member record, so an existing member opens only once
-            // it has loaded; otherwise the blanks would clear it.
             activeCollection === "members" && editing && !memberRecords.data ? (
               <p role={memberRecords.error ? "alert" : "status"}>
                 {memberRecords.error
@@ -962,8 +958,6 @@ export function ContentEditor({
       item ? [...eventPeople(item, "presenter"), ...eventPeople(item, "organizer")] : [],
     ),
   );
-  // The public cache has only the shown rows without hours or proof, and a save replaces
-  // the whole list, so an event's people are editable only after the admin load.
   const peopleEventId = kind === "events" ? item?.id : undefined;
   const [peopleState, setPeopleState] = useState<"loading" | "ready" | "failed">(
     peopleEventId ? "loading" : "ready",
@@ -1140,8 +1134,6 @@ export function ContentEditor({
         await saveEventPartners(savedId, partnerIds);
       }
       if (editorStrategy.member) {
-        // Set before the refetch, so reopening this member cannot show (and resave) the old record.
-        // SAFETY: toColumns copies the form's plain values, so the row is JSON.
         const row = toColumns("memberRecord", value) as Parameters<typeof fromColumns>[1];
         const record = fromColumns("memberRecord", row);
         queryClient.setQueryData<Record<string, Partial<Content>>>(memberRecordsKey, (old) => ({
@@ -1150,7 +1142,6 @@ export function ContentEditor({
         }));
         void queryClient.invalidateQueries({ queryKey: memberRecordsKey });
       }
-      // Private details save after the member row; the fields exist only for super admins.
       const privateDetails = editorStrategy.member ? memberPrivateFromForm(values) : null;
       if (privateDetails) {
         await saveMemberPrivate(savedId, privateDetails);
@@ -2026,7 +2017,6 @@ export function ContentEditor({
   );
 }
 
-/** Membership length from the saved join date (issue #96). */
 function MembershipLength({
   ar,
   length,

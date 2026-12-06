@@ -1,4 +1,3 @@
-/** Skills and levels (issue #98). Admin-only: the database hides them from visitors. */
 export const skillLevels = ["basic", "good", "expert"] as const;
 export type SkillLevel = (typeof skillLevels)[number];
 export const levelLabels: Record<SkillLevel, [string, string]> = {
@@ -14,7 +13,6 @@ export type MemberSkillsSave = {
   skills: { skill_id: string; level: SkillLevel }[];
 };
 
-/** True when the member has the skill at `level` or higher; an empty skill matches everyone. */
 export function hasSkill(
   rows: MemberSkill[],
   memberId: string,
@@ -31,7 +29,6 @@ export function hasSkill(
   );
 }
 
-/** The skill fields as the form sent them, or null when they were not shown. */
 export function memberSkillsFromForm(values: Record<string, string>): MemberSkillsSave | null {
   if (!("software" in values)) return null;
   const skills = Object.entries(values).flatMap(([key, level]) =>

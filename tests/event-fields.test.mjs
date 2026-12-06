@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { migrate } from "./helpers/migrations.mjs";
 import { before, after, test } from "node:test";
 
-// Issue #101: attendee count, campus branch and partners on an event.
 let db, eventId, partnerA, partnerB;
 const owner = "00000000-0000-4000-8000-000000000001",
   events = "00000000-0000-4000-8000-000000000002",

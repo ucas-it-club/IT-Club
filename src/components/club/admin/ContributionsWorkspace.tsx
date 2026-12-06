@@ -30,7 +30,6 @@ const committeeNames: Record<string, [string, string]> = {
   ...Object.fromEntries(committees.map(([key, a, en]) => [key, [a, en]])),
 };
 
-/** Event managers: every Contribution of one Member, and total hours per Committee. */
 export function ContributionsWorkspace({ ar }: { ar: boolean }) {
   const { data } = useClub();
   const t = ([a, e]: readonly [string, string]) => (ar ? a : e);

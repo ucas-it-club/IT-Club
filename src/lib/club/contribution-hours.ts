@@ -1,9 +1,3 @@
-/**
- * Total Contribution hours per Committee, keyed by committee. Rows without hours, or
- * whose member was deleted, count nowhere.
- * shortcut: uses each member's current committee, not the one at the event's time;
- * store the committee on the Contribution if the yearly report needs history.
- */
 export function hoursByCommittee(
   contributions: { memberId?: string | undefined; hours?: number | undefined }[],
   members: { id: string; committee?: string | undefined }[],

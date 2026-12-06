@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { applyMigration, migrate } from "./helpers/migrations.mjs";
 import { before, after, test } from "node:test";
 
-// Issue #100: club_event_people becomes the private Contribution log.
 let db, eventId, memberId, legacyId;
 const owner = "00000000-0000-4000-8000-000000000001",
   events = "00000000-0000-4000-8000-000000000002",
@@ -69,7 +68,6 @@ before(async () => {
        values('عضو النادي','Club Member','وصف العضو','Member description','{}','media',false) returning id`,
     )
   ).rows[0].id;
-  // A presenter saved before the Contribution log existed.
   legacyId = (
     await db.query(
       "insert into club_event_people(event_id,role,name,bio) values($1,'presenter','ضيف قديم','نبذة') returning id",
@@ -101,7 +99,6 @@ test("visitors read only shown rows and never the private columns", async () => 
     [eventId],
   );
   assert.deepEqual(seen, [{ role: "presenter", name: "ضيف قديم" }]);
-  // The public site's select list (public-api.ts) must stay inside the anon grant.
   await db.query(
     "select id,event_id,member_id,role,name,name_en,bio,bio_en,linkedin_url,github_url,display_order from club_event_people order by display_order desc, id",
   );

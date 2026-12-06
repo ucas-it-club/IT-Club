@@ -17,7 +17,6 @@ import {
 const control =
   "w-full rounded-md border border-input bg-background px-3 py-2 text-base font-normal";
 
-/** One form at its public link, /f/<slug>. The server checks every answer; the browser only hints. */
 export function FormPage({ slug }: { slug: string }) {
   const { lang } = useClub();
   const ar = lang === "ar";
@@ -212,7 +211,6 @@ export function FormPage({ slug }: { slug: string }) {
             );
           })}
 
-          {/* Honeypot: hidden from people and assistive tech; bots fill it in. */}
           <div aria-hidden="true" className="absolute -start-[9999px] h-px w-px overflow-hidden">
             <label>
               Website

@@ -18,11 +18,6 @@ import { levelLabels, skillLevels } from "@/lib/club/skills";
 const useMemberSkills = (enabled = true) =>
   useQuery({ queryKey: memberSkillsKey, queryFn: loadMemberSkills, enabled });
 
-/**
- * A member's skill levels and software, for admins who can manage the member.
- * The inputs appear only once the saved values have loaded, so a save can
- * never overwrite them with blanks.
- */
 export function MemberSkillsFields({ ar, memberId }: { ar: boolean; memberId: string }) {
   const query = useMemberSkills();
   const data = query.data;
@@ -84,7 +79,6 @@ export function MemberSkillsFields({ ar, memberId }: { ar: boolean; memberId: st
   );
 }
 
-/** Add, rename and delete skills. The database lets editors and super admins only. */
 export function SkillListEditor({ ar }: { ar: boolean }) {
   const queryClient = useQueryClient();
   const { data } = useMemberSkills();
