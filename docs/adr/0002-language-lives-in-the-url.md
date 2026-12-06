@@ -6,6 +6,7 @@ Arabic is served at the root and English under `/en`. The address alone decides 
 
 - `ClubProvider`, `__root.tsx` (`lang`/`dir` on `<html>`) and the server all read the language from the address.
 - Paths are case-sensitive: `/About` is a 404, not `/about`. Each page has one address.
+- Scroll restoration is instant. The site's CSS smooth scrolling would otherwise animate every jump back to the top on navigation.
 - Old addresses move permanently (301), in one hop:
   - `/club/...` goes to the new Arabic path. Old links carried no language, and Arabic is the default.
   - `/about/` goes to `/about`. `server.ts` does this, because the router only issues a temporary 307, which tells search engines to keep the slashed URL.
