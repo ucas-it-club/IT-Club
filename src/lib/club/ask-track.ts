@@ -1,9 +1,3 @@
-/**
- * Anonymous counts for the unlisted /ask page on the club's GoatCounter account
- * (same one as the quote-card page). No cookies, no script tag: the same beacon count.js sends.
- * A name with a leading "/" is a page visit; any other name is an event.
- * Open the page once with ?test and this browser stops counting; ?test=off counts it again.
- */
 const GOATCOUNTER = "https://abdalrahmanpy.goatcounter.com/count";
 const TEST_KEY = "gcTest";
 
@@ -16,7 +10,7 @@ export function isTestMode(): boolean {
 
     return localStorage.getItem(TEST_KEY) === "1";
   } catch {
-    return false; // storage blocked: counts as usual
+    return false;
   }
 }
 
@@ -36,8 +30,6 @@ export function track(name: string, skip = false): void {
 
   try {
     if (navigator.sendBeacon?.(url)) return;
-  } catch {
-    /* fall through to the image request */
-  }
+  } catch {}
   new Image().src = url;
 }

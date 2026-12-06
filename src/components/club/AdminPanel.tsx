@@ -316,8 +316,6 @@ function AdminWorkspace({ role, user }: { role: string; user: User }) {
       if (aBoard !== bBoard) return aBoard ? -1 : 1;
       return aBoard ? (a.displayOrder ?? 10000) - (b.displayOrder ?? 10000) : 0;
     });
-  // Admin-list ordering only: remembered in this browser, never sent to the
-  // database, so it cannot change what the public site shows.
   const [dateOrder, setDateOrder] = useState({ events: false, news: false });
   useEffect(() => {
     setDateOrder(loadAdminDateOrder());
@@ -329,8 +327,6 @@ function AdminWorkspace({ role, user }: { role: string; user: User }) {
     matchesArticleSearch(item, articleSearch.news),
   );
 
-  // SAFETY: the ternary itself performs the ContentCollection membership check;
-  // the cast only satisfies Array<ContentCollection>.includes's parameter type.
   const activeCollection = collections.includes(tab as ContentCollection)
     ? (tab as ContentCollection)
     : null;
@@ -1051,7 +1047,6 @@ export function ContentEditor({
 
     if (busy || imagePending) return;
     const checkedPeople = checkPeople(peopleRows, ar);
-    // SAFETY: this form has no file inputs, so every FormData entry value is a string.
     const values = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
     const parsed = contentSchema.safeParse(values);
 
@@ -1140,7 +1135,6 @@ export function ContentEditor({
     try {
       const savedId = await saveContent(targetKind, value, savedItemId, kind, typedSlug || null);
       setSavedItemId(savedId);
-      // Presenters and organizers save after the event row, which must exist first.
       if (targetKind === "events" && typeof checkedPeople !== "string") {
         await saveEventPeople(savedId, checkedPeople);
         await saveEventPartners(savedId, partnerIds);

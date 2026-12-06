@@ -10,21 +10,6 @@ import { useClub } from "./club-context";
 import { ClubLink } from "./ClubContent";
 import { ContentImage } from "./ContentImage";
 
-/**
- * Home: past events or news, one photo each.
- *
- * From 1024px, a tall track holds a sticky stage and scrolling down slides the
- * strip to the left past it — in both languages, so the strip moves the way the
- * page scrolls. Below that, or with reduced motion, a weak device or GSAP
- * failing to load, the same list is a strip you swipe.
- *
- * Four designs, picked with ?reel=cards | window | rail (the default is full):
- *   full   one photograph at a time across nearly the whole screen, each held
- *          still while you read it, then slid on; caption bar under it.
- *   cards  photographs as cards, a few in view, caption under each.
- *   window one larger photograph at a time.
- *   rail   a larger photograph above a rail of month thumbnails.
- */
 export function ContentReel({
   kind,
   items,
@@ -45,7 +30,6 @@ export function ContentReel({
   const { reel } = useSearch({ strict: false }) as { reel?: unknown };
   const design =
     reel === "cards" || reel === "window" || reel === "rail" ? reel : ("full" as const);
-  // In `full` the stage runs left to right in both languages, so the arrow points right.
   const Arrow = ar && !(design === "full" && live) ? ArrowLeft : ArrowRight;
 
   useEffect(() => {
@@ -66,7 +50,6 @@ export function ContentReel({
     const strip = node.querySelector<HTMLElement>(".er-strip")!;
     const track = node.querySelector<HTMLElement>(".er-track")!;
     const last = () => node.querySelectorAll(".er-event").length - 1;
-    // Looked up each time: the items are drawn again when fresh data arrives.
     const mark = (on: number) => {
       node.querySelectorAll<HTMLElement>(".er-nav button").forEach((el) => {
         const [from, to] = [Number(el.dataset["from"]), Number(el.dataset["to"])];
@@ -76,8 +59,6 @@ export function ContentReel({
       caps.forEach((el, i) => el.toggleAttribute("data-on", i === on));
     };
 
-    // The stretch of page the strip travels over: from the moment the stage sticks
-    // (its top reaching the viewport) to the moment the track's end reaches the bottom.
     const measure = () => {
       const top = track.getBoundingClientRect().top + window.scrollY;
       const sticky = parseFloat(getComputedStyle(stage).top) || 0;
@@ -86,19 +67,12 @@ export function ContentReel({
     let box = measure();
     let frame = 0;
 
-    // The first item sits at the left edge; scrolling carries the strip to the right,
-    // so the sequence advances the way the page reads. Distance is measured every
-    // frame, so a wider window or a different design can never overshoot its content.
-    // In `full`, each photo holds still for the middle of its stretch and slides on
-    // only in the short gap between two: [0.3, 0.7] of the way from one to the next.
     const settle = (f: number) => {
       const g = Math.min(1, Math.max(0, (f - 0.3) / 0.4));
       return g * g * (3 - 2 * g);
     };
     const apply = () => {
       frame = 0;
-      // Measured every frame: content above or inside the reel changes height as images
-      // and fresh data load, and a measure taken once would start the strip too early.
       box = measure();
       let p = Math.min(1, Math.max(0, (window.scrollY - box.start) / box.span));
       const last_ = last();
@@ -138,9 +112,6 @@ export function ContentReel({
     };
   }, [live, ar, design]);
 
-  // One tab per month of the year (Jan to Dec), lit while its month's items pass; a
-  // month with nothing in it stays on the row, dimmed. Items run oldest first. More than
-  // one year runs from the first month to the last instead.
   const stamp = items.map((item) =>
     /^\d{4}-\d{2}/.test(item.date ?? "") ? item.date!.slice(0, 7) : "",
   );
@@ -192,7 +163,6 @@ export function ContentReel({
             <h2 id={`er-${kind}`}>{title}</h2>
             <ClubLink path={kind} className="er-all">
               {allLabel}
-              {/* Always points away from the words: left in Arabic, right in English. */}
               {ar ? (
                 <ArrowLeft size={18} aria-hidden="true" />
               ) : (
@@ -227,7 +197,6 @@ export function ContentReel({
               const date = dateParts(item.date, lang);
 
               return (
-                // Tabbing to an item off to the side brings it onto the stage.
                 <li
                   key={item.id}
                   className="er-event"
@@ -259,9 +228,6 @@ export function ContentReel({
             })}
           </ol>
 
-          {/* In `full` the details stay put and change as the photographs pass, so no title
-              ever slides off the edge. The list above is the real, readable one; this copy is
-              for the eye only. */}
           <div className="er-caps" aria-hidden="true">
             {items.map((item, index) => {
               const name = local(item, "title", lang);

@@ -1,4 +1,3 @@
-/** Compress uploaded content images while preserving their aspect ratio. */
 export async function prepareImage(file: File): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
 

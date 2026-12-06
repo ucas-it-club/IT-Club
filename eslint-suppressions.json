@@ -1,0 +1,142 @@
+{
+  "build-news-sheet.mjs": {
+    "local/no-comments": {
+      "count": 1
+    }
+  },
+  "scripts/add-wrangler-previews.mjs": {
+    "local/no-comments": {
+      "count": 1
+    }
+  },
+  "src/components/club/ClubSite.tsx": {
+    "local/no-comments": {
+      "count": 11
+    }
+  },
+  "src/components/club/admin/EventPeopleEditor.tsx": {
+    "local/no-comments": {
+      "count": 6
+    }
+  },
+  "src/lib/club/model.ts": {
+    "local/no-comments": {
+      "count": 23
+    }
+  },
+  "src/lib/club/page-route.ts": {
+    "local/no-comments": {
+      "count": 24
+    }
+  },
+  "src/lib/club/public-api.ts": {
+    "local/no-comments": {
+      "count": 24
+    }
+  },
+  "src/lib/club/seo.ts": {
+    "local/no-comments": {
+      "count": 18
+    }
+  },
+  "src/lib/club/supabase.ts": {
+    "local/no-comments": {
+      "count": 14
+    }
+  },
+  "supabase/functions/sitemap/index.ts": {
+    "local/no-comments": {
+      "count": 21
+    }
+  },
+  "tests/achievement-columns.test.mjs": {
+    "local/no-comments": {
+      "count": 5
+    }
+  },
+  "tests/article-columns.test.mjs": {
+    "local/no-comments": {
+      "count": 1
+    }
+  },
+  "tests/ask-page.test.mjs": {
+    "local/no-comments": {
+      "count": 1
+    }
+  },
+  "tests/card-slide.test.mjs": {
+    "local/no-comments": {
+      "count": 4
+    }
+  },
+  "tests/committee-applications.test.mjs": {
+    "local/no-comments": {
+      "count": 4
+    }
+  },
+  "tests/event-columns.test.mjs": {
+    "local/no-comments": {
+      "count": 1
+    }
+  },
+  "tests/event-people.test.mjs": {
+    "local/no-comments": {
+      "count": 3
+    }
+  },
+  "tests/google-sheets.test.mjs": {
+    "local/no-comments": {
+      "count": 3
+    }
+  },
+  "tests/helpers/migrations.mjs": {
+    "local/no-comments": {
+      "count": 6
+    }
+  },
+  "tests/hero-hug.test.mjs": {
+    "local/no-comments": {
+      "count": 1
+    }
+  },
+  "tests/ice-questions.test.mjs": {
+    "local/no-comments": {
+      "count": 1
+    }
+  },
+  "tests/media-news-access.test.mjs": {
+    "local/no-comments": {
+      "count": 1
+    }
+  },
+  "tests/member-access.test.mjs": {
+    "local/no-comments": {
+      "count": 1
+    }
+  },
+  "tests/member-columns.test.mjs": {
+    "local/no-comments": {
+      "count": 3
+    }
+  },
+  "tests/news-columns.test.mjs": {
+    "local/no-comments": {
+      "count": 1
+    }
+  },
+  "tests/partner-columns.test.mjs": {
+    "local/no-comments": {
+      "count": 2
+    }
+  },
+  "tests/settings-columns.test.mjs": {
+    "local/no-comments": {
+      "count": 3
+    }
+  },
+  "tests/supabase.test.mjs": {
+    "local/no-comments": {
+      "count": 1
+    }
+  }
+}

@@ -4,13 +4,6 @@ import { hrefOf } from "@/lib/club/paths";
 import { useRegistration } from "@/lib/club/registration";
 import mascot from "@/assets/club-mascot.webp";
 
-/**
- * Shown only while the club is advertising membership.
- *
- * The cheap settings flag prevents unnecessary checks while registration is
- * advertised as closed. When it is open, the shared registration query checks
- * the real sheet-backed count so the whole control disappears at the limit.
- */
 export function FloatingJoin({ ar }: { ar: boolean }) {
   const { settings } = useClub();
   const registration = useRegistration(settings.registrationOpen === true);

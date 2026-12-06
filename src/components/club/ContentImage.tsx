@@ -2,7 +2,6 @@ import { useState } from "react";
 import { siteName } from "@/lib/club/seo";
 import type { Lang } from "@/lib/club/model";
 
-/** Real content photography, with the existing localized club artwork as fallback. */
 export function ContentImage({
   src,
   alt,
@@ -43,8 +42,6 @@ export function ContentImage({
       loading={loading}
       decoding="async"
       onError={() => setFailed((urls) => [...urls, source])}
-      // For the ?motion=1 prototype: photos settle in from a blur once they have loaded.
-      // A photo cached before hydration never fires load, so the ref marks it too.
       ref={(img) => {
         if (img?.complete) img.dataset["loaded"] = "";
       }}

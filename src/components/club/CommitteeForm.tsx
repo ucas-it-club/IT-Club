@@ -53,9 +53,7 @@ const fieldLabels: Record<string, Pair> = {
   eventChange: ["التغيير المفاجئ", "Unexpected change"],
 };
 
-/** Which payload fields a question feeds: the study picker sets two. */
 const fieldsOf = (q: Question) => (q.kind === "study" ? ["major", "studyYear"] : [q.name]);
-/** What to tell the applicant when a field fails the same rules the sheet enforces. */
 const hints: Record<string, Pair> = {
   fullName: ["اكتب الاسم من حرفين إلى 200 حرف.", "Enter your name (2 to 200 characters)."],
   studentId: ["الرقم الجامعي 9 أرقام بالضبط.", "The student ID is exactly 9 digits."],
@@ -75,11 +73,6 @@ const icons: Record<string, LucideIcon> = {
 };
 const chooseTitle: Pair = ["أي لجنة تريد الانضمام إليها؟", "Which committee do you want to join?"];
 
-/**
- * Join wizard: pick a committee first, then the same core questions for everyone, then that
- * committee's own questions. Flip between committees any time; each keeps its answers.
- * Saves to the Google Sheet through the Apps Script `apply` action.
- */
 export function CommitteeForm() {
   const { lang } = useClub();
   const ar = lang === "ar";
@@ -96,14 +89,12 @@ export function CommitteeForm() {
   const [done, setDone] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  // Same request id on every retry, so a flaky connection cannot create two rows.
   const requestId = useRef<string | undefined>(undefined);
   const registration = useRegistration();
 
   const committee = committees.find((c) => c.id === cid);
   const panelsOf = (c: (typeof committees)[number]): Panel[] =>
     c.steps.map((s, i) => ({ id: `${c.id}:${i}`, scope: c.id, ...s }));
-  // Flow for the current choice; before a choice the length is only used to size the progress bar.
   const flow: Panel[] = [
     { id: "choose", title: chooseTitle, questions: [], scope: "" },
     { id: "about", scope: "", ...aboutStep },
@@ -128,7 +119,6 @@ export function CommitteeForm() {
     });
   }
 
-  /** The payload exactly as the sheet receives it, from whatever has been answered so far. */
   function collect(el: HTMLFormElement): Values {
     const values: Values = {
       committee: committee!.id,
@@ -138,7 +128,6 @@ export function CommitteeForm() {
       major: study.major,
       studyYear: study.year,
     };
-    // SAFETY: no file inputs, so every entry is a string.
     for (const [k, v] of new FormData(el) as unknown as Iterable<[string, string]>) {
       const [scope, name] = k.includes("__") ? k.split("__") : ["", k];
       if (!scope || scope === cid) values[name!] = v;
@@ -146,7 +135,6 @@ export function CommitteeForm() {
     values["whatsapp"] = dial + String(values["whatsapp"] ?? "").replace(/^0+/, "");
     for (const [k, v] of Object.entries(picked))
       if (k.startsWith(`${cid}:`)) values[k.slice(cid!.length + 1)] = v;
-    // The sheet is read in Arabic, so send the Arabic role names.
     const labels = new Map(
       committee!.steps.flatMap((x) =>
         x.questions.flatMap((q) =>
@@ -160,7 +148,6 @@ export function CommitteeForm() {
     return values;
   }
 
-  /** Native validation for this step's fields only; every panel stays mounted so Back keeps answers. */
   function stepValid() {
     setError("");
     if (!committee) {
@@ -199,13 +186,8 @@ export function CommitteeForm() {
     return schemaValid();
   }
 
-  /**
-   * Hold the applicant on this step until its answers pass the sheet's own rules (the same
-   * schema `submitApplication` parses), so a wrong answer is caught where it is typed.
-   */
   function schemaValid() {
     const values = collect(form.current!);
-    // Later steps are still empty; a missing required field would stop the schema before it checks answers.
     const roles = values["roles"] as string[];
     const result = applicationSchema.safeParse({ ...values, roles: roles.length ? roles : ["-"] });
     if (result.success) return true;
@@ -226,7 +208,6 @@ export function CommitteeForm() {
       );
     const input = bad.map(field).find(Boolean);
     if (input) {
-      // The browser's own bubble points at the field and names the rule.
       input.setCustomValidity(t(hints[bad[0]!] ?? answerHint));
       input.reportValidity();
       input.addEventListener("input", () => input.setCustomValidity(""), { once: true });
@@ -446,7 +427,6 @@ export function CommitteeForm() {
             required={!q.optional}
             placeholder={q.hint}
             {...q.props}
-            // People paste "github.com/name"; add the scheme so the link is accepted.
             onBlur={
               q.props?.["type"] === "url"
                 ? (e) => {

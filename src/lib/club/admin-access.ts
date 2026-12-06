@@ -1,4 +1,3 @@
-/** Explicit administrative assignments; a public team committee is never authority. */
 export const canManageNews = (role: string) =>
   role === "media_editor" || role === "communications_editor" || role === "super_admin";
 

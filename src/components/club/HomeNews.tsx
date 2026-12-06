@@ -11,7 +11,6 @@ import { ContentImage } from "./ContentImage";
 import { Reveal } from "./Reveal";
 import { slideCards } from "@/lib/club/card-slide";
 
-/** The news worth leading with: featured first, then newest. */
 export function topNews(news: Content[]) {
   return [...news]
     .sort(
@@ -22,7 +21,6 @@ export function topNews(news: Content[]) {
     .slice(0, 5);
 }
 
-/** The events worth leading with: every upcoming one soonest first, then the latest run. */
 export function topEvents(events: Content[]) {
   const now = new Date();
   const byDate = (a: Content, b: Content) => (a.date || "").localeCompare(b.date || "");
@@ -49,17 +47,6 @@ export function HomeNews() {
   );
 }
 
-/**
- * A few stories that take turns. Each is a 16:9 photograph (club posts are 16:9; any other
- * ratio is trimmed to fit, so the two columns always line up) with
- * the title over a dark fade at the foot. Below 1024px one card shows at a time; from
- * 1024px a large card sits beside two small ones (`single` keeps one large card at every
- * width, for the top of the news and events pages; `flip` puts the large card on the
- * other side). The cards run as a strip: on a timer the next story slides in from off
- * screen into the large place, the large card moves down to the first small place, and
- * the last small card slides off the far side (see card-slide.ts). The timer is the fill in the current dot: it pauses on hover, on
- * focus and off screen, and never runs with reduced motion.
- */
 export function HomeStories({
   kind,
   items,
@@ -72,9 +59,7 @@ export function HomeStories({
   kind: "news" | "events";
   items: Content[];
   title: string;
-  /** Without it there is no heading row: the page heading already names the list. */
   allLabel?: string;
-  /** Seconds each story leads. */
   period?: number;
   single?: boolean;
   flip?: boolean;
@@ -105,7 +90,6 @@ export function HomeStories({
 
   if (!n) return null;
 
-  // Stories arrive from the large card's side: the left in Arabic unless flipped.
   const bigOnLeft = ar ? flip : !flip;
   const [next, prev] = ar ? ["التالي", "السابق"] : ["Next", "Previous"];
   const go = (to: number, back = false) => {
@@ -114,10 +98,8 @@ export function HomeStories({
 
     if (!stage || document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches)
       return update();
-    // Forward, the new story comes from the large card's side; back, from the other.
     slideCards(stage, update, bigOnLeft !== back ? "left" : "right");
   };
-  // The large card leads; the small ones trail behind it with the stories shown before.
   const order = items.map((_, i) => items[(start - i + n) % n]!);
 
   return (
@@ -153,7 +135,6 @@ export function HomeStories({
         <div
           className={`hs-stage relative grid items-start gap-4 ${n > 1 && !single ? `lg:grid-rows-[auto_1fr] ${flip ? "lg:grid-cols-[calc((100%_-_2.78rem)/3)_1fr]" : "lg:grid-cols-[1fr_calc((100%_-_2.78rem)/3)]"}` : ""}`}
         >
-          {/* Keyed by story, so React moves a card instead of rebuilding it. */}
           {order.map((item, i) => (
             <div
               key={item.id}
@@ -171,10 +152,7 @@ export function HomeStories({
           ))}
         </div>
         {n > 1 && (
-          // Over the card's edges, or outside them where the page leaves room.
           <>
-            {/* Each arrow brings the next card in from its own side: the one on the large
-                card's side moves forward, the other goes back. */}
             <button
               type="button"
               className={`hs-btn hs-side left-3 ${single ? "md:-left-20" : "min-[85rem]:-left-20"}`}
@@ -208,7 +186,6 @@ export function HomeStories({
             >
               <span>
                 {k === start && (
-                  // Re-keyed per story so the fill starts over; its end moves the cards on.
                   <span key={start} className="hs-fill" onAnimationEnd={() => go(start + 1)} />
                 )}
               </span>
@@ -229,10 +206,8 @@ export function Story({
 }: {
   item: Content;
   lead?: boolean;
-  /** The one large card atop a list page: bigger, easier-to-read type. */
   hero?: boolean;
   kind?: "news" | "events";
-  /** Load now even while hidden, so a card is ready before it moves into view. */
   eager?: boolean;
 }) {
   const { lang, data } = useClub();

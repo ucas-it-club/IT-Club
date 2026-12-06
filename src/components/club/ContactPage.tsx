@@ -41,7 +41,6 @@ const channels: Channel[] = [
   },
 ];
 
-/** Each channel is a full-width band of flat brand colour; the whole band is the link. */
 export function ContactPage() {
   const { lang, settings } = useClub();
   const ar = lang === "ar";
