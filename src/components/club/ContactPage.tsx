@@ -7,7 +7,7 @@ import { rememberFeedbackSource } from "@/lib/club/feedback";
 
 type Channel = {
   key: string;
-  name: string;
+  name: [string, string];
   Icon: ComponentType<{ size?: number; "aria-hidden"?: boolean }>;
   href: string;
   action: [string, string];
@@ -17,7 +17,7 @@ type Channel = {
 const channels: Channel[] = [
   {
     key: "instagram",
-    name: "Instagram",
+    name: ["إنستغرام", "Instagram"],
     Icon: Instagram,
     href: "https://ig.me/m/ucas.it.club",
     action: ["راسلنا", "Message us"],
@@ -25,7 +25,7 @@ const channels: Channel[] = [
   },
   {
     key: "facebook",
-    name: "Facebook",
+    name: ["فيسبوك", "Facebook"],
     Icon: Facebook,
     href: "https://m.me/61586651370844",
     action: ["راسلنا", "Message us"],
@@ -33,7 +33,7 @@ const channels: Channel[] = [
   },
   {
     key: "linkedin",
-    name: "LinkedIn",
+    name: ["لينكدإن", "LinkedIn"],
     Icon: Linkedin,
     href: "https://www.linkedin.com/company/ucas-it-club/",
     action: ["افتح الصفحة", "Open our page"],
@@ -46,12 +46,12 @@ export function ContactPage() {
   const ar = lang === "ar";
   const email = settings.email?.trim();
   const Arrow = ar ? ArrowUpLeft : ArrowUpRight;
-  const bands: Channel[] = email
+  const rows: Channel[] = email
     ? [
         ...channels,
         {
           key: "email",
-          name: email,
+          name: [email, email],
           Icon: Mail,
           href: `mailto:${email}`,
           action: ["اكتب لنا", "Write to us"],
@@ -65,26 +65,24 @@ export function ContactPage() {
       <header className="contact-head">
         <h1 id="contact-heading">{ar ? "خلّينا على تواصل" : "Let’s stay in touch"}</h1>
       </header>
-      <ul className="contact-bands">
-        {bands.map(({ key, name, Icon, href, action, note }) => (
-          <li key={key} className={`contact-band contact-band-${key}`}>
+      <ul className="contact-rows">
+        {rows.map(({ key, name, Icon, href, action, note }) => (
+          <li key={key} className={`contact-row contact-row-${key}`}>
             <a
               href={href}
               {...(key === "email" ? {} : { target: "_blank", rel: "noopener noreferrer" })}
-              className="contact-band-link"
+              className="contact-row-link"
             >
-              <span className="contact-band-inner">
-                <Icon size={32} aria-hidden />
-                <span className="contact-band-text">
-                  <span className="contact-band-name" dir="ltr">
-                    {name}
-                  </span>
-                  <span className="contact-band-note">{ar ? note[0] : note[1]}</span>
+              <Icon size={28} aria-hidden />
+              <span className="contact-row-text">
+                <span className="contact-row-name" {...(key === "email" ? { dir: "ltr" } : {})}>
+                  {ar ? name[0] : name[1]}
                 </span>
-                <span className="contact-band-action">
-                  {ar ? action[0] : action[1]}
-                  <Arrow size={18} aria-hidden />
-                </span>
+                <span className="contact-row-note">{ar ? note[0] : note[1]}</span>
+              </span>
+              <span className="contact-row-action">
+                {ar ? action[0] : action[1]}
+                <Arrow size={18} aria-hidden />
               </span>
             </a>
           </li>

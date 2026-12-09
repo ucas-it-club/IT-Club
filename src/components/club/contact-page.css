@@ -1,5 +1,5 @@
-/* Contact page: one full-width band of flat brand colour per channel.
-   Motion is limited to colour and a small arrow nudge on hover. */
+/* Contact page: heading like Events and News, then one plain row per channel split by
+   thin dividers. On hover the platform's solid colour grows out of the icon. */
 
 .contact a {
   text-decoration: none;
@@ -9,200 +9,171 @@
   outline-offset: 4px;
 }
 
+/* Fill the screen under the header so the footer starts below the fold. */
+.contact {
+  min-height: calc(100svh - 15rem);
+  padding-bottom: clamp(3rem, 8vh, 5rem);
+}
+
+/* Same heading as Events and News (.ev-head h1). */
 .contact-head h1 {
-  font-size: clamp(1.625rem, 5vw, 3.75rem);
+  font-size: clamp(1.625rem, 4.5vw, 3.5rem);
   font-weight: 900;
   line-height: 1.15;
   letter-spacing: -0.02em;
 }
-.contact-head p {
-  margin-top: 1rem;
-  font-size: 1.125rem;
-  line-height: 2;
-  color: var(--muted-foreground);
-}
 
-/* Break out of the 6xl column to the screen edges; clip the scrollbar's width
-   that 100vw counts so the page never scrolls sideways. */
-.club-site:has(.contact-bands) {
-  overflow-x: clip;
+.contact-rows {
+  margin-top: clamp(1.75rem, 4vw, 2.5rem);
+  border-block: 1px solid var(--border);
 }
-.contact-bands {
-  width: calc(100vw - var(--sbw, 0px));
-  margin-inline: calc(50% - 50vw + var(--sbw, 0px) / 2);
-  margin-top: clamp(2.5rem, 6vw, 4rem);
+.contact-row + .contact-row {
+  border-top: 1px solid var(--border);
 }
-.contact-band {
-  /* Rest: one calm navy family, a hair lighter per band. Hover: the platform's own colour. */
-  --band-bg: var(--navy);
-  --band-ink: white;
-  --band-soft: color-mix(in oklab, white 78%, var(--band-bg));
-  --fill: var(--navy);
+.contact-row {
+  --brand: var(--primary);
+  --fill: var(--brand-blue);
   --fill-ink: white;
-  /* On a platform colour the note uses the full ink: every fill keeps 4.5:1 or more. */
-  --fill-soft: var(--fill-ink);
 }
-.contact-band-instagram {
+/* Icon colours keep at least 3:1 against the page in each theme. */
+.contact-row-instagram {
+  --brand: #c13584;
   --fill: linear-gradient(45deg, #dc2743, #bc1888 55%, #8a3ab9);
 }
-.contact-band-facebook {
-  --band-bg: color-mix(in oklab, var(--navy) 94%, white);
-  /* Facebook's own pressed blue; #1877f2 gives white text only 4.2:1. */
+.contact-row-facebook {
+  --brand: #166fe5;
+  /* Facebook's pressed blue; #1877f2 gives white text only 4.2:1. */
   --fill: #166fe5;
 }
-.contact-band-linkedin {
-  --band-bg: color-mix(in oklab, var(--navy) 88%, white);
+.contact-row-linkedin {
+  --brand: #0a66c2;
   --fill: #0a66c2;
 }
-.contact-band-email {
-  --band-bg: color-mix(in oklab, var(--navy) 82%, white);
-  /* No brand colour of its own: brand green, with navy ink because white on it is 2.3:1. */
+.contact-row-email {
+  /* White on brand green is 2.3:1, so the ink is navy. */
   --fill: var(--brand-green);
   --fill-ink: var(--navy);
 }
-.dark .contact-band {
-  --band-bg: var(--navy-band);
+.dark .contact-row-instagram {
+  --brand: #e25aa6;
 }
-.dark .contact-band-facebook {
-  --band-bg: color-mix(in oklab, var(--navy-band) 94%, white);
+.dark .contact-row-facebook {
+  --brand: #5b9cf0;
 }
-.dark .contact-band-linkedin {
-  --band-bg: color-mix(in oklab, var(--navy-band) 88%, white);
+.dark .contact-row-linkedin {
+  --brand: #5a9ee0;
 }
-.dark .contact-band-email {
-  --band-bg: color-mix(in oklab, var(--navy-band) 82%, white);
+.dark .contact-row-email {
+  --brand: var(--brand-green);
 }
 
-.contact-band-link {
+.contact-row-link {
+  /* Centre of the 28px icon, measured from the row's start edge. */
+  --ix: calc(1rem + 14px);
   position: relative;
-  display: block;
+  isolation: isolate;
   overflow: hidden;
-  background: var(--band-bg);
-  color: var(--band-ink);
-  text-decoration: none;
-  transition: color 250ms var(--ease-out);
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 3vw, 1.5rem);
+  padding: clamp(1.25rem, 3vw, 1.75rem) 1rem;
+  color: var(--foreground);
+  transition: color 300ms var(--ease-out);
 }
-/* The platform colour grows from the icon's centre (the inner row is 72rem max, 1rem padding,
-   icon 40px wide) until it covers the band. */
-.contact-band-link::before {
+.contact-row-link::before {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: -1;
   background: var(--fill);
-  --ix: calc((100% - min(100%, 72rem)) / 2 + 1rem + 16px);
   clip-path: circle(0 at var(--ix) 50%);
-  transition: clip-path 500ms var(--ease-out);
+  /* Even pace so the fill reads as a sweep; --ease-out finishes 90% in 100ms. */
+  transition: clip-path 600ms var(--ease-in-out);
 }
-[dir="rtl"] .contact-band-link::before {
+[dir="rtl"] .contact-row-link::before {
   clip-path: circle(0 at calc(100% - var(--ix)) 50%);
 }
-.contact-band-link:focus-visible {
-  outline-offset: -6px;
-  outline-color: currentColor;
-}
-@media (hover: hover) {
-  .contact-band-link:hover,
-  .contact-band-link:focus-visible {
-    color: var(--fill-ink);
-    --band-soft: var(--fill-soft);
-  }
-  .contact-band-link:hover::before,
-  .contact-band-link:focus-visible::before {
-    clip-path: circle(100vw at var(--ix) 50%);
-  }
-  [dir="rtl"] .contact-band-link:hover::before,
-  [dir="rtl"] .contact-band-link:focus-visible::before {
-    clip-path: circle(100vw at calc(100% - var(--ix)) 50%);
-  }
-}
-/* Touch has no hover: show the platform colour all the time, no animation. */
-@media (hover: none) {
-  .contact-band-link {
-    color: var(--fill-ink);
-    --band-soft: var(--fill-soft);
-  }
-  .contact-band-link::before,
-  [dir="rtl"] .contact-band-link::before {
-    clip-path: none;
-    transition: none;
-  }
-}
-.contact-band-inner {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: clamp(1rem, 3vw, 2rem);
-  max-width: 72rem;
-  margin-inline: auto;
-  padding: clamp(1.25rem, 3vw, 2rem) 1rem;
-}
-.contact-band-inner > svg {
+.contact-row-link > svg {
   flex: none;
+  color: var(--brand);
+  transition: color 300ms var(--ease-out);
 }
-.contact-band-text {
+.contact-row-text {
   display: grid;
-  gap: 0.25rem;
+  gap: 0.125rem;
   min-width: 0;
   flex: 1;
 }
-.contact-band-name {
-  font-size: clamp(1.375rem, 4vw, 2.5rem);
-  font-weight: 900;
-  line-height: 1.1;
-  letter-spacing: -0.025em;
+.contact-row-name {
+  font-size: clamp(1.25rem, 2.5vw, 1.625rem);
+  font-weight: 800;
+  line-height: 1.3;
   justify-self: start;
-}
-.contact-band-email .contact-band-name {
-  font-size: clamp(1rem, 2.8vw, 1.75rem);
   overflow-wrap: anywhere;
 }
-.contact-band-note {
+.contact-row-note {
   font-size: 0.9375rem;
-  line-height: 1.8;
-  color: var(--band-soft);
+  line-height: 1.7;
+  color: var(--muted-foreground);
+  transition: color 300ms var(--ease-out);
 }
-.contact-band-action {
+.contact-row-action {
   flex: none;
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  font-weight: 800;
-  font-size: 1rem;
+  font-weight: 700;
+  font-size: 0.9375rem;
+  color: var(--muted-foreground);
+  transition: color 300ms var(--ease-out);
 }
-.contact-band-action svg {
+.contact-row-action svg {
   transition: transform 300ms var(--ease-out);
 }
-.contact-band-link:hover .contact-band-action svg {
-  transform: translate(3px, -3px);
+@media (hover: hover) {
+  .contact-row-link:hover::before,
+  .contact-row-link:focus-visible::before {
+    clip-path: circle(150% at var(--ix) 50%);
+  }
+  [dir="rtl"] .contact-row-link:hover::before,
+  [dir="rtl"] .contact-row-link:focus-visible::before {
+    clip-path: circle(150% at calc(100% - var(--ix)) 50%);
+  }
+  .contact-row-link:hover,
+  .contact-row-link:hover > svg,
+  .contact-row-link:hover .contact-row-note,
+  .contact-row-link:hover .contact-row-action,
+  .contact-row-link:focus-visible,
+  .contact-row-link:focus-visible > svg,
+  .contact-row-link:focus-visible .contact-row-note,
+  .contact-row-link:focus-visible .contact-row-action {
+    color: var(--fill-ink);
+  }
+  .contact-row-link:hover .contact-row-action svg {
+    transform: translate(3px, -3px);
+  }
+  [dir="rtl"] .contact-row-link:hover .contact-row-action svg {
+    transform: translate(-3px, -3px);
+  }
 }
-[dir="rtl"] .contact-band-link:hover .contact-band-action svg {
-  transform: translate(-3px, -3px);
-}
-
-@media (max-width: 40rem) {
-  .contact-band-inner {
-    flex-wrap: wrap;
-  }
-  .contact-band-inner > svg {
-    width: 2rem;
-    height: 2rem;
-  }
-  .contact-band-action {
-    flex-basis: 100%;
-  }
+.contact-row-link:focus-visible {
+  outline-offset: -4px;
+  outline-color: currentColor;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .contact-band-link,
-  .contact-band-link::before,
-  .contact-band-action svg {
+  .contact-row-link,
+  .contact-row-link::before,
+  .contact-row-link > svg,
+  .contact-row-note,
+  .contact-row-action,
+  .contact-row-action svg {
     transition: none;
   }
 }
 
 .contact-feedback {
-  margin-top: 2rem;
-  text-align: center;
+  margin-top: 1.5rem;
   color: var(--muted-foreground);
   line-height: 2;
 }
