@@ -52,6 +52,7 @@ import {
 import { fromColumns, loadPublic, toColumns } from "@/lib/club/public-api";
 import { matchesArticleSearch, normalizeAdminSearch } from "@/lib/club/admin-search";
 import { googleDriveImageUrl } from "@/lib/club/google-drive";
+import { isCollection } from "@/lib/club/page-route";
 import {
   collections,
   labels,
@@ -326,9 +327,7 @@ function AdminWorkspace({ role, user }: { role: string; user: User }) {
     matchesArticleSearch(item, articleSearch.news),
   );
 
-  const activeCollection = collections.includes(tab as ContentCollection)
-    ? (tab as ContentCollection)
-    : null;
+  const activeCollection = isCollection(tab) ? tab : null;
 
   const [editing, setEditing] = useState<Content | null | undefined>(undefined);
   const [dirty, setDirty] = useState(false);
@@ -1041,7 +1040,11 @@ export function ContentEditor({
 
     if (busy || imagePending) return;
     const checkedPeople = checkPeople(peopleRows, ar);
-    const values = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    const values = Object.fromEntries(
+      [...new FormData(e.currentTarget)].filter(
+        (entry): entry is [string, string] => typeof entry[1] === "string",
+      ),
+    );
     const parsed = contentSchema.safeParse(values);
 
     if (!parsed.success) {
