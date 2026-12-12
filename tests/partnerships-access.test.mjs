@@ -1,5 +1,6 @@
 import { PGlite } from "@electric-sql/pglite";
 import { migrate } from "./helpers/migrations.mjs";
+import { actAs, fakeSupabase } from "./helpers/supabase-fake.mjs";
 import { before, after, test } from "node:test";
 import assert from "node:assert/strict";
 
@@ -18,16 +19,9 @@ const payload = {
   partnershipType: "تدريب",
   partnershipType_en: "Training",
 };
-async function as(id) {
-  await db.exec("reset role");
-  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [id || ""]);
-  await db.exec("set role " + (id ? "authenticated" : "anon"));
-}
 before(async () => {
   db = new PGlite();
-  await db.exec(
-    `create role anon;create role authenticated;create schema auth;create schema storage;create table auth.users(id uuid primary key,email text);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth,storage to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);alter table storage.objects enable row level security;grant select,insert,delete on storage.objects to authenticated;create function storage.foldername(text) returns text[] language sql as $$select string_to_array($1,'/')$$;`,
-  );
+  await fakeSupabase(db);
   await migrate(db, { before: "drop_content_data" });
   for (const [id, role] of [
     [owner, "super_admin"],
@@ -49,12 +43,12 @@ before(async () => {
 after(async () => db?.close());
 
 test("events committee manages event content and registration settings without unrelated access", async () => {
-  await as(owner);
+  await actAs(db, owner);
   await db.query("insert into club_admins values($1,'Events',$2,'events_editor')", [
     outsider,
     "events@example.com",
   ]);
-  await as(outsider);
+  await actAs(db, outsider);
   const eventData = {
     ...payload,
     date: "2026-11-03",
@@ -110,24 +104,24 @@ test("events committee manages event content and registration settings without u
     (await db.query("delete from club_events where id=$1 returning id", [saved.id])).rows.length,
     1,
   );
-  await as(owner);
+  await actAs(db, owner);
   await db.query("update club_admins set role='media_editor' where id=$1", [outsider]);
-  await as(outsider);
+  await actAs(db, outsider);
   assert.equal(
     (await db.query("select club_private.can_manage_events() as allowed")).rows[0].allowed,
     false,
   );
-  await as(owner);
+  await actAs(db, owner);
   await db.query("delete from club_admins where id=$1", [outsider]);
 });
 
 test("communications accounts manage news and partners but cannot access unrelated administration", async () => {
-  await as(owner);
+  await actAs(db, owner);
   await db.query("insert into club_admins values($1,'Communications',$2,'communications_editor')", [
     outsider,
     "communications@example.com",
   ]);
-  await as(outsider);
+  await actAs(db, outsider);
   const partnerRow = (
     await db.query("insert into club_partners(data) values($1) returning id", [
       JSON.stringify(payload),
@@ -194,9 +188,9 @@ test("communications accounts manage news and partners but cannot access unrelat
     ).rows.length,
     0,
   );
-  await as(owner);
+  await actAs(db, owner);
   await db.query("update club_admins set role='partnerships_editor' where id=$1", [outsider]);
-  await as(outsider);
+  await actAs(db, outsider);
   assert.equal(
     (await db.query("select club_private.can_manage_news() as allowed")).rows[0].allowed,
     false,
@@ -205,12 +199,12 @@ test("communications accounts manage news and partners but cannot access unrelat
     (await db.query("select id from club_news where id=$1", [newsRow.id])).rows.length,
     0,
   );
-  await as(owner);
+  await actAs(db, owner);
   await db.query("delete from club_admins where id=$1", [outsider]);
 });
 
 test("partnership members can create, edit, publish through the current public collection and delete partnerships", async () => {
-  await as(partner);
+  await actAs(db, partner);
   const saved = (
     await db.query("insert into club_partners(data) values($1) returning id,slug,updated_by", [
       JSON.stringify(payload),
@@ -222,12 +216,12 @@ test("partnership members can create, edit, publish through the current public c
     JSON.stringify({ ...payload, title: "شراكة معدلة" }),
     saved.id,
   ]);
-  await as(null);
+  await actAs(db, null);
   assert.equal(
     (await db.query("select data from club_partners where id=$1", [saved.id])).rows[0].data.title,
     "شراكة معدلة",
   );
-  await as(partner);
+  await actAs(db, partner);
   assert.equal(
     (await db.query("delete from club_partners where id=$1 returning id", [saved.id])).rows.length,
     1,
@@ -235,7 +229,7 @@ test("partnership members can create, edit, publish through the current public c
 });
 
 test("partnership access cannot manage news, events, members, settings, registrations or accounts", async () => {
-  await as(partner);
+  await actAs(db, partner);
   await assert.rejects(() =>
     db.query("insert into club_news(data) values($1)", [
       JSON.stringify({ ...payload, date: "2026-11-03" }),
@@ -271,7 +265,7 @@ test("partnership access cannot manage news, events, members, settings, registra
 
 test("the media committee and outsiders cannot write partnerships, including through the compatibility view", async () => {
   for (const id of [media, outsider, null]) {
-    await as(id);
+    await actAs(db, id);
     await assert.rejects(() =>
       db.query("insert into club_partners(data) values($1)", [JSON.stringify(payload)]),
     );
@@ -298,7 +292,7 @@ test("partnership uploads can be linked, renamed and deleted after unlinking, wh
       [otherPath, media],
     )
   ).rows[0].id;
-  await as(partner);
+  await actAs(db, partner);
   await assert.rejects(() =>
     db.query("insert into storage.objects(bucket_id,name) values('club-media',$1)", [otherPath]),
   );
@@ -340,7 +334,7 @@ test("partnership uploads can be linked, renamed and deleted after unlinking, wh
 });
 
 test("general editor permissions and media news permissions are preserved", async () => {
-  await as(editor);
+  await actAs(db, editor);
   assert.ok(
     (
       await db.query("insert into club_partners(data) values($1) returning id", [
@@ -348,7 +342,7 @@ test("general editor permissions and media news permissions are preserved", asyn
       ])
     ).rows[0].id,
   );
-  await as(media);
+  await actAs(db, media);
   assert.equal(
     (await db.query("select club_private.can_manage_news() as allowed")).rows[0].allowed,
     true,
@@ -356,7 +350,7 @@ test("general editor permissions and media news permissions are preserved", asyn
 });
 
 test("only the general administrator can assign the partnerships role and revocation is immediate", async () => {
-  await as(owner);
+  await actAs(db, owner);
   assert.equal(
     (
       await db.query("update club_admins set role='partnerships_editor' where id=$1 returning id", [
@@ -365,27 +359,27 @@ test("only the general administrator can assign the partnerships role and revoca
     ).rows.length,
     1,
   );
-  await as(editor);
+  await actAs(db, editor);
   assert.equal(
     (await db.query("select club_private.can_manage_partners() as allowed")).rows[0].allowed,
     true,
   );
-  await as(owner);
+  await actAs(db, owner);
   await db.query("update club_admins set role='media_editor' where id=$1", [editor]);
-  await as(editor);
+  await actAs(db, editor);
   await assert.rejects(() =>
     db.query("insert into club_partners(data) values($1)", [JSON.stringify(payload)]),
   );
-  await as(owner);
+  await actAs(db, owner);
   await db.query("delete from club_admins where id=$1", [partner]);
-  await as(partner);
+  await actAs(db, partner);
   await assert.rejects(() =>
     db.query("insert into club_partners(data) values($1)", [JSON.stringify(payload)]),
   );
 });
 
 test("event uploads can be linked, renamed and deleted after unlinking, while other committee assets stay protected", async () => {
-  await as(owner);
+  await actAs(db, owner);
   await db.query("insert into club_admins values($1,'Events',$2,'events_editor')", [
     outsider,
     "events@example.com",
@@ -404,7 +398,7 @@ test("event uploads can be linked, renamed and deleted after unlinking, while ot
       [otherPath, media],
     )
   ).rows[0].id;
-  await as(outsider);
+  await actAs(db, outsider);
   await assert.rejects(() =>
     db.query("insert into storage.objects(bucket_id,name) values('club-media',$1)", [otherPath]),
   );
@@ -446,12 +440,12 @@ test("event uploads can be linked, renamed and deleted after unlinking, while ot
     (await db.query("delete from club_media where id=$1 returning id", [asset])).rows.length,
     1,
   );
-  await as(owner);
+  await actAs(db, owner);
   await db.query("delete from club_admins where id=$1", [outsider]);
 });
 
 test("legacy Google event reads resolve current events and cannot write them", async () => {
-  await as(owner);
+  await actAs(db, owner);
   const data = {
     title: "Legacy read event",
     title_en: "Legacy read event",
@@ -464,7 +458,7 @@ test("legacy Google event reads resolve current events and cannot write them", a
   const row = (
     await db.query("insert into club_events(data) values($1) returning id", [JSON.stringify(data)])
   ).rows[0];
-  await as(null);
+  await actAs(db, null);
   const found = await db.query(
     "select id,data from club_content where id=$1 and kind='events' limit 1",
     [row.id],
@@ -473,17 +467,17 @@ test("legacy Google event reads resolve current events and cannot write them", a
   await assert.rejects(() =>
     db.query("update club_content set data=$1 where id=$2", [JSON.stringify(data), row.id]),
   );
-  await as(owner);
+  await actAs(db, owner);
   await assert.rejects(() => db.query("delete from club_content where id=$1", [row.id]));
   await db.query("update club_events set data=$1 where id=$2", [
     JSON.stringify({ ...data, title: "Updated live" }),
     row.id,
   ]);
-  await as(null);
+  await actAs(db, null);
   assert.equal(
     (await db.query("select data from club_content where id=$1", [row.id])).rows[0].data.title,
     "Updated live",
   );
-  await as(owner);
+  await actAs(db, owner);
   await db.query("delete from club_events where id=$1", [row.id]);
 });

@@ -5,6 +5,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { migrate } from "./helpers/migrations.mjs";
+import { actAs, fakeSupabase, one } from "./helpers/supabase-fake.mjs";
 
 const source = readFileSync("src/lib/club/public-api.ts", "utf8").replaceAll(
   "import.meta.env",
@@ -18,7 +19,6 @@ vm.runInNewContext(
   { exports: api, URL, URLSearchParams, AbortSignal, Response },
 );
 
-const bootstrap = `create role anon;create role authenticated;create schema auth;create schema storage;create table auth.users(id uuid primary key,email text);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth,storage to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);alter table storage.objects enable row level security;grant select,insert,delete on storage.objects to authenticated;create function storage.foldername(text) returns text[] language sql as $$select string_to_array($1,'/')$$;`;
 const users = {
   super_admin: "00000000-0000-4000-8000-000000000001",
   editor: "00000000-0000-4000-8000-000000000002",
@@ -30,17 +30,11 @@ const others = Object.keys(users).filter((role) => role !== "super_admin");
 
 let db;
 let memberId;
-const one = async (sql, params = []) => (await db.query(sql, params)).rows[0];
-const as = async (user) => {
-  await db.exec("reset role");
-  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [user ?? ""]);
-  await db.exec(user ? "set role authenticated" : "set role anon");
-};
 const denied = (promise) => assert.rejects(promise, /permission denied|row-level security/);
 
 before(async () => {
   db = new PGlite();
-  await db.exec(bootstrap);
+  await fakeSupabase(db);
   await migrate(db);
   for (const [role, id] of Object.entries(users)) {
     await db.query("insert into auth.users values($1,$2)", [id, `${id}@example.invalid`]);
@@ -51,9 +45,10 @@ before(async () => {
       role,
     ]);
   }
-  await as(users.super_admin);
+  await actAs(db, users.super_admin);
   memberId = (
     await one(
+      db,
       `insert into club_members(title,title_en,description,description_en,committee,is_founder,
         student_id,email,certificate_name_en,campus_branch,major,graduation_year,joined_on,behance_url)
        values('عضو','Member','وصف','About','media',false,'120230001','m@example.org',
@@ -70,7 +65,7 @@ before(async () => {
 after(async () => db?.close());
 
 test("status accepts active, inactive, alumni and withdrawn only", async () => {
-  await as(users.super_admin);
+  await actAs(db, users.super_admin);
   for (const status of ["active", "inactive", "alumni", "withdrawn"])
     await db.query("update club_members set member_status=$1 where id=$2", [status, memberId]);
   await assert.rejects(
@@ -81,7 +76,7 @@ test("status accepts active, inactive, alumni and withdrawn only", async () => {
 });
 
 test("new public fields are checked", async () => {
-  await as(users.super_admin);
+  await actAs(db, users.super_admin);
   for (const [column, value] of [
     ["behance_url", "http://www.behance.net/x"],
     ["graduation_year", 1990],
@@ -95,8 +90,8 @@ test("new public fields are checked", async () => {
 });
 
 test("visitors read the public columns but not student ID, email or private details", async () => {
-  await as();
-  const row = await one(`select ${api.columnList("members")} from club_members where id=$1`, [
+  await actAs(db);
+  const row = await one(db, `select ${api.columnList("members")} from club_members where id=$1`, [
     memberId,
   ]);
   assert.equal(row.member_status, "active");
@@ -109,7 +104,7 @@ test("visitors read the public columns but not student ID, email or private deta
 
 test("admins other than super admins cannot read or write private details", async () => {
   for (const role of others) {
-    await as(users[role]);
+    await actAs(db, users[role]);
     assert.equal((await db.query("select * from club_member_private")).rows.length, 0, role);
     assert.equal(
       (await db.query("update club_member_private set notes='x' returning member_id")).rows.length,
@@ -125,13 +120,13 @@ test("admins other than super admins cannot read or write private details", asyn
       db.query("insert into club_member_private(member_id,notes) values($1,'x')", [memberId]),
     );
   }
-  await as(users.super_admin);
-  assert.equal((await one("select notes from club_member_private")).notes, "Reliable");
+  await actAs(db, users.super_admin);
+  assert.equal((await one(db, "select notes from club_member_private")).notes, "Reliable");
 });
 
 test("super admins read, change and remove private details", async () => {
-  await as(users.super_admin);
-  const row = await one("select * from club_member_private where member_id=$1", [memberId]);
+  await actAs(db, users.super_admin);
+  const row = await one(db, "select * from club_member_private where member_id=$1", [memberId]);
   assert.equal(row.whatsapp, "+970599000000");
   assert.equal(row.shirt_size, "L");
   await db.query(
@@ -139,7 +134,7 @@ test("super admins read, change and remove private details", async () => {
      on conflict(member_id) do update set shirt_size=excluded.shirt_size`,
     [memberId],
   );
-  assert.equal((await one("select shirt_size from club_member_private")).shirt_size, "XL");
+  assert.equal((await one(db, "select shirt_size from club_member_private")).shirt_size, "XL");
   await assert.rejects(
     db.query("update club_member_private set shirt_size='huge'"),
     /check constraint/,

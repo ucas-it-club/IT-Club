@@ -2,6 +2,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { readFileSync, readdirSync } from "node:fs";
 import assert from "node:assert/strict";
 import { before, after, beforeEach, test } from "node:test";
+import { actAs, fakeSupabase } from "./helpers/supabase-fake.mjs";
 
 let db;
 const owner = "00000000-0000-4000-8000-000000000001",
@@ -10,12 +11,10 @@ const owner = "00000000-0000-4000-8000-000000000001",
   outsider = "00000000-0000-4000-8000-000000000004";
 
 async function as(id, ip = "203.0.113.7") {
-  await db.exec("reset role");
-  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [id || ""]);
+  await actAs(db, id);
   await db.query("select set_config('request.headers',$1,false)", [
     JSON.stringify({ "cf-connecting-ip": ip }),
   ]);
-  await db.exec("set role " + (id ? "authenticated" : "anon"));
 }
 
 const send = (over = {}) =>
@@ -37,9 +36,7 @@ const send = (over = {}) =>
 
 before(async () => {
   db = new PGlite();
-  await db.exec(
-    `create role anon;create role authenticated;create schema auth;create schema storage;create table auth.users(id uuid primary key,email text);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth,storage to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);alter table storage.objects enable row level security;grant select,insert,delete on storage.objects to authenticated;create function storage.foldername(text) returns text[] language sql as $$select string_to_array($1,'/')$$;`,
-  );
+  await fakeSupabase(db);
   await db.exec(readFileSync("supabase/migrations/202609090001_club.sql", "utf8"));
   await db.exec(
     "alter table public.club_admins drop constraint club_admins_role_check; alter table public.club_admins add constraint club_admins_role_check check(role in ('editor','super_admin','media_editor'))",

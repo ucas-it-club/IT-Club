@@ -1,6 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import assert from "node:assert/strict";
 import { migrate } from "./helpers/migrations.mjs";
+import { actAs, fakeSupabase } from "./helpers/supabase-fake.mjs";
 import { before, after, test } from "node:test";
 
 let db, newsId;
@@ -16,16 +17,9 @@ const payload = {
   images: [],
   date: "2026-11-02",
 };
-async function as(id) {
-  await db.exec("reset role");
-  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [id || ""]);
-  await db.exec("set role " + (id ? "authenticated" : "anon"));
-}
 before(async () => {
   db = new PGlite();
-  await db.exec(
-    `create role anon;create role authenticated;create schema auth;create schema storage;create table auth.users(id uuid primary key,email text);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth,storage to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);alter table storage.objects enable row level security;grant select,insert,delete on storage.objects to authenticated;create function storage.foldername(text) returns text[] language sql as $$select string_to_array($1,'/')$$;`,
-  );
+  await fakeSupabase(db);
   await migrate(db, { before: "media_news_access" });
   newsId = (
     await db.query("insert into club_news(data) values($1) returning id", [JSON.stringify(payload)])
@@ -50,13 +44,13 @@ before(async () => {
 after(async () => db?.close());
 
 test("legacy news remains public; new news defaults to private until the media committee publishes", async () => {
-  await as(null);
+  await actAs(db, null);
   assert.equal(
     (await db.query("select publication_status from club_news where id=$1", [newsId])).rows[0]
       .publication_status,
     "published",
   );
-  await as(media);
+  await actAs(db, media);
   const draft = (
     await db.query(
       "insert into club_news(data,publication_status) values($1,'draft') returning id,publication_status",
@@ -64,11 +58,11 @@ test("legacy news remains public; new news defaults to private until the media c
     )
   ).rows[0];
   assert.equal(draft.publication_status, "draft");
-  await as(null);
+  await actAs(db, null);
   assert.equal((await db.query("select id from club_news where id=$1", [draft.id])).rows.length, 0);
-  await as(editor);
+  await actAs(db, editor);
   assert.equal((await db.query("select id from club_news where id=$1", [draft.id])).rows.length, 0);
-  await as(media);
+  await actAs(db, media);
   assert.equal(
     (
       await db.query(
@@ -78,16 +72,16 @@ test("legacy news remains public; new news defaults to private until the media c
     ).rows.length,
     1,
   );
-  await as(null);
+  await actAs(db, null);
   assert.equal((await db.query("select id from club_news where id=$1", [draft.id])).rows.length, 1);
-  await as(media);
+  await actAs(db, media);
   await db.query("update club_news set publication_status='draft' where id=$1", [draft.id]);
-  await as(null);
+  await actAs(db, null);
   assert.equal((await db.query("select id from club_news where id=$1", [draft.id])).rows.length, 0);
 });
 test("general editors, outsiders and visitors cannot create or edit news or call the conversion RPC", async () => {
   for (const id of [editor, outsider, null]) {
-    await as(id);
+    await actAs(db, id);
     await assert.rejects(() =>
       db.query("insert into club_news(data) values($1)", [JSON.stringify(payload)]),
     );
@@ -110,7 +104,7 @@ test("general editors, outsiders and visitors cannot create or edit news or call
   }
 });
 test("media role cannot write events, read submissions, change settings or assign accounts", async () => {
-  await as(media);
+  await actAs(db, media);
   await assert.rejects(() =>
     db.query("insert into club_events(data) values($1)", [
       JSON.stringify({ ...payload, date: "2026-11-02", status: "past" }),
@@ -131,7 +125,7 @@ test("media role cannot write events, read submissions, change settings or assig
 test("media uploads are owner-scoped and cannot attach another committee private asset by URL", async () => {
   const ownAsset = "00000000-0000-4000-8000-000000000010",
     otherAsset = "00000000-0000-4000-8000-000000000011";
-  await as(owner);
+  await actAs(db, owner);
   const otherPath = editor + "/" + otherAsset + ".webp";
   await db.exec("reset role");
   await db.query("insert into storage.objects(bucket_id,name) values('club-media',$1)", [
@@ -141,7 +135,7 @@ test("media uploads are owner-scoped and cannot attach another committee private
     "insert into club_media(id,name,path,size,mime,created_by) values($1,'Other image',$2,100,'image/webp',$3)",
     [otherAsset, otherPath, editor],
   );
-  await as(media);
+  await actAs(db, media);
   const ownPath = media + "/" + ownAsset + ".webp";
   await db.query("insert into storage.objects(bucket_id,name) values('club-media',$1)", [ownPath]);
   const ownRecord = (
@@ -171,9 +165,9 @@ test("media uploads are owner-scoped and cannot attach another committee private
   await assert.rejects(() => db.query("select club_prepare_media_delete($1)", [otherAsset]));
 });
 test("revocation takes effect on the next request without waiting for a new JWT", async () => {
-  await as(owner);
+  await actAs(db, owner);
   await db.query("delete from club_admins where id=$1", [media]);
-  await as(media);
+  await actAs(db, media);
   await assert.rejects(() =>
     db.query("insert into club_news(data) values($1)", [JSON.stringify(payload)]),
   );
@@ -184,7 +178,7 @@ test("revocation takes effect on the next request without waiting for a new JWT"
 });
 
 test("a general administrator can change an existing account type and news access follows the assignment immediately", async () => {
-  await as(owner);
+  await actAs(db, owner);
   assert.equal(
     (
       await db.query("update club_admins set role='media_editor' where id=$1 returning id", [
@@ -193,14 +187,14 @@ test("a general administrator can change an existing account type and news acces
     ).rows.length,
     1,
   );
-  await as(editor);
+  await actAs(db, editor);
   assert.equal(
     (await db.query("select club_private.can_manage_news() as allowed")).rows[0].allowed,
     true,
   );
-  await as(owner);
+  await actAs(db, owner);
   await db.query("update club_admins set role='editor' where id=$1", [editor]);
-  await as(editor);
+  await actAs(db, editor);
   assert.equal(
     (await db.query("select club_private.can_manage_news() as allowed")).rows[0].allowed,
     false,

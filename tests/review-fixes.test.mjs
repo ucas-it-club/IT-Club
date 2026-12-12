@@ -4,6 +4,7 @@ import ts from "typescript";
 import { PGlite } from "@electric-sql/pglite";
 import assert from "node:assert/strict";
 import { migrate } from "./helpers/migrations.mjs";
+import { actAs, asService, fakeSupabase, one } from "./helpers/supabase-fake.mjs";
 import { before, after, beforeEach, test } from "node:test";
 
 const source = readFileSync("src/lib/club/public-api.ts", "utf8").replaceAll(
@@ -20,17 +21,6 @@ vm.runInNewContext(
 
 let db, memberId, shownEvent, hiddenEvent, formId, email, name;
 const owner = "00000000-0000-4000-8000-000000000001";
-const one = async (sql, params = []) => (await db.query(sql, params)).rows[0];
-async function as(id) {
-  await db.exec("reset role");
-  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [id || ""]);
-  await db.exec("set role " + (id ? "authenticated" : "anon"));
-}
-async function asService() {
-  await db.exec("reset role");
-  await db.query("select set_config('request.jwt.claim.sub','',false)");
-  await db.exec("set role service_role");
-}
 async function submit(answers, { ip = "203.0.113.7", website = "" } = {}) {
   await db.query("select public.club_form_attempt($1,$2)", ["join", ip]);
   return (
@@ -45,17 +35,17 @@ async function submit(answers, { ip = "203.0.113.7", website = "" } = {}) {
 
 before(async () => {
   db = new PGlite();
-  await db.exec(
-    `create role anon;create role authenticated;create role service_role;create schema auth;create schema storage;create table auth.users(id uuid primary key,email text);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth,storage to anon,authenticated,service_role;grant execute on function auth.uid() to anon,authenticated,service_role;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);alter table storage.objects enable row level security;grant select,insert,delete on storage.objects to authenticated;create function storage.foldername(text) returns text[] language sql as $$select string_to_array($1,'/')$$;grant usage on schema public to service_role;`,
-  );
+  await fakeSupabase(db, { serviceRole: true });
+  await db.exec("grant usage on schema public to service_role;");
   await migrate(db);
   await db.query("insert into auth.users values($1,'o@example.invalid')", [owner]);
   await db.query("insert into club_admins values($1,'Owner','o@example.invalid','super_admin')", [
     owner,
   ]);
-  await as(owner);
+  await actAs(db, owner);
   memberId = (
     await one(
+      db,
       `insert into club_members(title,title_en,description,description_en,committee,is_founder,
         certificate_name_en,campus_branch,major,graduation_year,joined_on,behance_url)
        values('عضو','Member','وصف','About','media',false,'Full English Name','female',
@@ -65,6 +55,7 @@ before(async () => {
   const event = async (title) =>
     (
       await one(
+        db,
         `insert into club_events(title,title_en,description,description_en,images,date,status)
          values($1,$1,'تفاصيل','Details','{}','2026-11-10','past') returning id`,
         [title],
@@ -80,16 +71,21 @@ before(async () => {
 
   await db.exec("reset role");
   formId = (
-    await one("insert into club_forms(slug,kind,title) values('join','join','نموذج') returning id")
+    await one(
+      db,
+      "insert into club_forms(slug,kind,title) values('join','join','نموذج') returning id",
+    )
   ).id;
   name = (
     await one(
+      db,
       "insert into club_form_questions(form_id,position,kind,label,required) values($1,0,'short_text','name',true) returning id",
       [formId],
     )
   ).id;
   email = (
     await one(
+      db,
       "insert into club_form_questions(form_id,position,kind,label,unique_answer) values($1,1,'email','email',true) returning id",
       [formId],
     )
@@ -110,7 +106,7 @@ const recordColumns = [
 ];
 
 test("#96: visitors cannot read the member record columns", async () => {
-  await as(null);
+  await actAs(db, null);
   for (const column of recordColumns)
     await assert.rejects(
       db.query(`select ${column} from club_members`),
@@ -120,8 +116,8 @@ test("#96: visitors cannot read the member record columns", async () => {
 });
 
 test("#96: the Team page's member select still works for visitors", async () => {
-  await as(null);
-  const row = await one(`select ${api.columnList("members")} from club_members where id=$1`, [
+  await actAs(db, null);
+  const row = await one(db, `select ${api.columnList("members")} from club_members where id=$1`, [
     memberId,
   ]);
   assert.equal(row.title_en, "Member");
@@ -130,16 +126,18 @@ test("#96: the Team page's member select still works for visitors", async () => 
 });
 
 test("#96: signed-in admins still read the member record columns", async () => {
-  await as(owner);
-  const row = await one(`select ${api.columnList("memberRecord")} from club_members where id=$1`, [
-    memberId,
-  ]);
+  await actAs(db, owner);
+  const row = await one(
+    db,
+    `select ${api.columnList("memberRecord")} from club_members where id=$1`,
+    [memberId],
+  );
   assert.equal(row.campus_branch, "female");
   assert.equal(row.major, "Software Engineering");
 });
 
 test("#57: invalid, duplicate and honeypot attempts count toward the rate limit", async () => {
-  await asService();
+  await asService(db);
   await submit({ [name]: "سارة", [email]: "s@example.com" });
   await assert.rejects(submit({ [name]: "سارة", [email]: "s@example.com" }), /form_duplicate/);
   await assert.rejects(submit({ [email]: "x@example.com" }), /form_invalid/);
@@ -153,14 +151,14 @@ test("#57: invalid, duplicate and honeypot attempts count toward the rate limit"
 });
 
 test("#57: the rate limit is checked before the answers", async () => {
-  await asService();
+  await asService(db);
   for (let i = 0; i < 5; i++) await assert.rejects(submit({ [email]: "bad" }), /form_invalid/);
   await assert.rejects(submit({ [email]: "bad" }), /form_rate_limited/);
 });
 
 test("#57: only the Edge Function may count attempts", async () => {
   for (const id of [null, owner]) {
-    await as(id);
+    await actAs(db, id);
     await assert.rejects(
       db.query("select public.club_form_attempt('join','1.2.3.4')"),
       /permission denied/,
@@ -169,10 +167,10 @@ test("#57: only the Edge Function may count attempts", async () => {
 });
 
 test("#57: a unique answer may be optional; blanks are never duplicates", async () => {
-  await as(null);
-  const form = (await one("select public.club_form('join') f")).f;
+  await actAs(db, null);
+  const form = (await one(db, "select public.club_form('join') f")).f;
   assert.equal(form.questions.find((q) => q.id === email).required, false);
-  await asService();
+  await asService(db);
   await submit({ [name]: "سارة" }, { ip: "198.51.100.1" });
   await submit({ [name]: "سارة", [email]: "" }, { ip: "198.51.100.2" });
   await submit({ [name]: "سارة", [email]: "   " }, { ip: "198.51.100.3" });
@@ -188,12 +186,12 @@ test("#100: visitors see Event people only for events they can see", async () =>
     create policy club_events_read on public.club_events for select to anon, authenticated
       using (title <> 'Hidden')`);
   try {
-    await as(null);
+    await actAs(db, null);
     const seen = (await db.query("select event_id from club_event_people")).rows.map(
       (r) => r.event_id,
     );
     assert.deepEqual(seen, [shownEvent]);
-    await as(owner);
+    await actAs(db, owner);
     assert.equal((await db.query("select * from club_event_people")).rows.length, 2);
   } finally {
     await db.exec(`reset role; drop policy club_events_read on public.club_events;

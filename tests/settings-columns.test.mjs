@@ -1,6 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import assert from "node:assert/strict";
 import { applyMigration, migrate } from "./helpers/migrations.mjs";
+import { actAs, fakeSupabase, one } from "./helpers/supabase-fake.mjs";
 import { before, after, test } from "node:test";
 
 let db;
@@ -27,19 +28,11 @@ const live = {
 };
 let legacy;
 
-async function as(id) {
-  await db.exec("reset role");
-  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [id || ""]);
-  await db.exec("set role " + (id ? "authenticated" : "anon"));
-}
-const one = async (sql, params = []) => (await db.query(sql, params)).rows[0];
-const row = () => one("select s.*, club_private.settings_data(s) rebuilt from club_settings s");
+const row = () => one(db, "select s.*, club_private.settings_data(s) rebuilt from club_settings s");
 
 before(async () => {
   db = new PGlite();
-  await db.exec(
-    `create role anon;create role authenticated;create schema auth;create schema storage;create table auth.users(id uuid primary key,email text);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth,storage to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);alter table storage.objects enable row level security;grant select,insert,delete on storage.objects to authenticated;create function storage.foldername(text) returns text[] language sql as $$select string_to_array($1,'/')$$;`,
-  );
+  await fakeSupabase(db);
   await migrate(db, { before: "settings_columns" });
   for (const [id, role] of [
     [owner, "super_admin"],
@@ -58,7 +51,7 @@ before(async () => {
   }
   // Written the way the live admin writes it today: data only.
   await db.query("insert into club_settings values('public',$1)", [JSON.stringify(live)]);
-  legacy = (await one("select data from club_settings")).data;
+  legacy = (await one(db, "select data from club_settings")).data;
   await applyMigration(db, "settings_columns");
 });
 after(async () => db?.close());
@@ -77,7 +70,7 @@ test("the existing row keeps identical data, now also in typed columns", async (
 });
 
 test("a save from the live admin (data only) fills the columns", async () => {
-  await as(owner);
+  await actAs(db, owner);
   const next = { ...live, vision: "رؤية جديدة", github: "https://github.com/example" };
   delete next.registrationOpen;
   // The same upsert saveSettings sends.
@@ -94,7 +87,7 @@ test("a save from the live admin (data only) fills the columns", async () => {
 });
 
 test("a save of columns only rebuilds data", async () => {
-  await as(owner);
+  await actAs(db, owner);
   await db.query("update club_settings set mission_en=$1, registration_open=false", [
     "New mission",
   ]);
@@ -109,7 +102,7 @@ test("a save of columns only rebuilds data", async () => {
 });
 
 test("checks reject bad values", async () => {
-  await as(owner);
+  await actAs(db, owner);
   for (const [column, value] of [
     ["email", "not-an-email"],
     ["facebook", "http://facebook.com/x"],
@@ -130,12 +123,12 @@ test("checks reject bad values", async () => {
     ]),
   );
   await assert.rejects(() => db.query("insert into club_settings(id,vision) values('other','x')"));
-  assert.equal((await one("select count(*)::int n from club_settings")).n, 1);
+  assert.equal((await one(db, "select count(*)::int n from club_settings")).n, 1);
 });
 
 test("only the super admin writes settings; editors only toggle the team", async () => {
   for (const id of [editor, media, outsider]) {
-    await as(id);
+    await actAs(db, id);
     assert.equal(
       (await db.query("update club_settings set vision='x' returning id")).rows.length,
       0,
@@ -147,29 +140,29 @@ test("only the super admin writes settings; editors only toggle the team", async
       id,
     );
   }
-  await as(null);
+  await actAs(db, null);
   await assert.rejects(() => db.query("update club_settings set vision='x'"));
 
-  await as(owner);
+  await actAs(db, owner);
   const before = (await row()).data;
-  await as(editor);
+  await actAs(db, editor);
   await db.query("select public.club_set_team_visibility(true)");
-  await as(owner);
+  await actAs(db, owner);
   const now = await row();
   assert.equal(now.team_visible, true);
   assert.deepEqual(now.data, { ...before, teamVisible: true }, "nothing else changes");
   assert.deepEqual(now.rebuilt, now.data);
   for (const id of [media, outsider]) {
-    await as(id);
+    await actAs(db, id);
     await assert.rejects(() => db.query("select public.club_set_team_visibility(false)"));
   }
 });
 
 test("anon still reads the same data", async () => {
-  await as(owner);
+  await actAs(db, owner);
   const expected = (await row()).data;
-  await as(null);
-  const read = await one("select data from club_settings where id='public'");
+  await actAs(db, null);
+  const read = await one(db, "select data from club_settings where id='public'");
   assert.deepEqual(read.data, expected);
-  assert.equal((await one("select team_visible from club_settings")).team_visible, true);
+  assert.equal((await one(db, "select team_visible from club_settings")).team_visible, true);
 });

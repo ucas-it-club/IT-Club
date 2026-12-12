@@ -2,6 +2,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { test, before, after } from "node:test";
+import { actAs, fakeSupabase } from "./helpers/supabase-fake.mjs";
 
 let db;
 let migratedRows;
@@ -19,9 +20,7 @@ const image =
 
 before(async () => {
   db = new PGlite();
-  await db.exec(
-    `create role anon;create role authenticated;create schema auth;create schema storage;create table auth.users(id uuid primary key,email text);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth,storage to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);alter table storage.objects enable row level security;grant select,insert,delete on storage.objects to authenticated;create function storage.foldername(text) returns text[] language sql as $$select string_to_array($1,'/')$$;`,
-  );
+  await fakeSupabase(db);
   await db.exec(readFileSync("supabase/migrations/202609090001_club.sql", "utf8"));
   await db.exec(readFileSync("supabase/migrations/202609150001_content_created_at.sql", "utf8"));
   await db.exec(
@@ -95,12 +94,6 @@ before(async () => {
 
 after(async () => db?.close());
 
-async function as(id) {
-  await db.exec("reset role");
-  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [id || ""]);
-  await db.exec("set role " + (id ? "authenticated" : "anon"));
-}
-
 const payload = {
   title: "شريك تجريبي",
   title_en: "Test partner",
@@ -115,7 +108,7 @@ const addContent = (value = payload) =>
   ]);
 
 test("legacy content copies to dedicated tables before the old tables are removed", async () => {
-  await as(null);
+  await actAs(db, null);
   const [member, event, news, partner] = migratedRows;
   const migratedMember = (
     await db.query("select id,created_at from club_members where id=$1", [member.id])
@@ -158,7 +151,7 @@ test("legacy content copies to dedicated tables before the old tables are remove
 });
 
 test("anonymous cannot write content, read applications or grant themselves admin", async () => {
-  await as(null);
+  await actAs(db, null);
   await assert.rejects(() => addContent());
   await assert.rejects(() => db.query("select * from public.club_submissions"));
   await assert.rejects(() =>
@@ -172,7 +165,7 @@ test("anonymous cannot write content, read applications or grant themselves admi
 });
 
 test("outsider has no content access to write and cannot escalate", async () => {
-  await as(outsider);
+  await actAs(db, outsider);
   await assert.rejects(() => addContent());
   await assert.rejects(() =>
     db.query("insert into public.club_admins values($1,$2,$3,$4)", [
@@ -185,17 +178,17 @@ test("outsider has no content access to write and cannot escalate", async () => 
 });
 
 test("editor writes valid content and server owns audit fields", async () => {
-  await as(editor);
+  await actAs(db, editor);
   const result = await addContent();
   assert.equal(result.rows[0].updated_by, editor);
   await assert.rejects(() => addContent({ ...payload, title: "x" }));
   await assert.rejects(() => addContent({ ...payload, unknown: true }));
-  await as(null);
+  await actAs(db, null);
   assert.ok((await db.query("select * from public.club_partners")).rows.length > 0);
 });
 
 test("the temporary legacy view routes partner writes to the dedicated table", async () => {
-  await as(editor);
+  await actAs(db, editor);
   const inserted = await db.query(
     "insert into public.club_content(kind,data) values('partners',$1) returning id",
     [JSON.stringify(payload)],
@@ -211,11 +204,11 @@ test("the temporary legacy view routes partner writes to the dedicated table", a
 });
 
 test("only editors can change team visibility without changing other settings", async () => {
-  await as(owner);
+  await actAs(db, owner);
   await db.query("insert into public.club_settings(id,data) values('public',$1)", [
     JSON.stringify({ email: "club@example.test" }),
   ]);
-  await as(editor);
+  await actAs(db, editor);
   assert.equal(
     (await db.query("select public.club_set_team_visibility(false) as visible")).rows[0].visible,
     false,
@@ -224,14 +217,14 @@ test("only editors can change team visibility without changing other settings", 
     .data;
   assert.equal(saved.teamVisible, false);
   assert.equal(saved.email, "club@example.test");
-  await as(outsider);
+  await actAs(db, outsider);
   await assert.rejects(() => db.query("select public.club_set_team_visibility(true)"));
-  await as(null);
+  await actAs(db, null);
   await assert.rejects(() => db.query("select public.club_set_team_visibility(true)"));
 });
 
 test("public submissions are valid only and cannot inject status", async () => {
-  await as(null);
+  await actAs(db, null);
 
   const data = {
     name: "Test Sender",
@@ -257,23 +250,23 @@ test("public submissions are valid only and cannot inject status", async () => {
 });
 
 test("editor changes flags but cannot alter submitted data or settings", async () => {
-  await as(editor);
+  await actAs(db, editor);
   await db.exec("update public.club_submissions set is_read=true");
   await assert.rejects(() => db.exec("update public.club_submissions set data='{}'"));
   await assert.rejects(() => db.exec("insert into public.club_settings values('public','{}')"));
 });
 
 test("super admin grants and revokes editors but cannot delete itself", async () => {
-  await as(owner);
+  await actAs(db, owner);
   await db.query("insert into public.club_admins values($1,$2,$3,$4)", [
     outsider,
     "New Editor",
     "out@test.invalid",
     "editor",
   ]);
-  await as(outsider);
+  await actAs(db, outsider);
   await addContent();
-  await as(owner);
+  await actAs(db, owner);
   await db.query("delete from public.club_admins where id=$1", [outsider]);
 
   const removed = await db.query("delete from public.club_admins where id=$1 returning id", [
@@ -281,12 +274,12 @@ test("super admin grants and revokes editors but cannot delete itself", async ()
   ]);
 
   assert.equal(removed.rows.length, 0);
-  await as(outsider);
+  await actAs(db, outsider);
   await assert.rejects(() => addContent());
 });
 
 test("media library guards in-use files and updates links transactionally", async () => {
-  await as(editor);
+  await actAs(db, editor);
   await db.query("insert into storage.objects(bucket_id,name) values($1,$2)", ["club-media", path]);
   await db.query(
     "insert into public.club_media(name,path,size,mime,created_by) values($1,$2,$3,$4,$5)",
@@ -329,7 +322,7 @@ test("media library guards in-use files and updates links transactionally", asyn
 });
 
 test("editor cannot write into another uploader folder", async () => {
-  await as(editor);
+  await actAs(db, editor);
   await assert.rejects(() =>
     db.query("insert into storage.objects(bucket_id,name) values($1,$2)", [
       "club-media",
@@ -339,7 +332,7 @@ test("editor cannot write into another uploader folder", async () => {
 });
 
 test("editor can move a member into and out of the administrative committee", async () => {
-  await as(editor);
+  await actAs(db, editor);
   const member = {
     title: "Test member",
     title_en: "Test member",
@@ -368,7 +361,7 @@ test("editor can move a member into and out of the administrative committee", as
       id,
     ]),
   );
-  await as(outsider);
+  await actAs(db, outsider);
   const denied = await db.query("update club_members set data=$1 where id=$2 returning id", [
     JSON.stringify(board),
     id,
@@ -377,7 +370,7 @@ test("editor can move a member into and out of the administrative committee", as
 });
 
 test("member gender accepts both groups and legacy members while rejecting invalid values", async () => {
-  await as(editor);
+  await actAs(db, editor);
   const member = {
     title: "Test member",
     title_en: "Test member",
@@ -413,7 +406,7 @@ test("member gender accepts both groups and legacy members while rejecting inval
 });
 
 test("board order accepts optional positive integers and rejects invalid values", async () => {
-  await as(editor);
+  await actAs(db, editor);
   const member = {
     title: "Board member",
     title_en: "Board member",
@@ -439,7 +432,7 @@ test("board order accepts optional positive integers and rejects invalid values"
 });
 
 test("news and events are separate and can be reclassified without changing identity", async () => {
-  await as(editor);
+  await actAs(db, editor);
   const data = {
     title: "Club update",
     title_en: "Club update",
@@ -477,7 +470,7 @@ test("news and events are separate and can be reclassified without changing iden
       JSON.stringify({ ...data, date: "invalid" }),
     ]),
   );
-  await as(null);
+  await actAs(db, null);
   assert.equal((await db.query("select id from club_news where id=$1", [id])).rows.length, 1);
   await assert.rejects(() =>
     db.query("insert into club_news(data) values($1)", [JSON.stringify(data)]),
@@ -485,7 +478,7 @@ test("news and events are separate and can be reclassified without changing iden
 });
 
 test("news and events accept an optional summary; other kinds and bad lengths are rejected", async () => {
-  await as(editor);
+  await actAs(db, editor);
   const data = {
     title: "Club update",
     title_en: "Club update",
@@ -509,7 +502,7 @@ test("news and events accept an optional summary; other kinds and bad lengths ar
 });
 
 test("news and events accept validated Google Drive image fields only", async () => {
-  await as(editor);
+  await actAs(db, editor);
   const data = {
     title: "Club update",
     title_en: "Club update",
@@ -541,7 +534,7 @@ test("news and events accept validated Google Drive image fields only", async ()
 });
 
 test("event details accept complete valid data and reject other kinds or malformed values", async () => {
-  await as(editor);
+  await actAs(db, editor);
   const event = {
     title: "ورشة تطوير الويب",
     title_en: "Web development workshop",
@@ -594,7 +587,7 @@ test("event details accept complete valid data and reject other kinds or malform
 });
 
 test("slugs are generated once, unique, editable and shared with member profiles", async () => {
-  await as(editor);
+  await actAs(db, editor);
   const data = (title_en) => ({
     title: "خبر",
     title_en,

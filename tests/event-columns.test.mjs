@@ -1,6 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import assert from "node:assert/strict";
 import { applyMigration, migrate } from "./helpers/migrations.mjs";
+import { actAs, fakeSupabase, one } from "./helpers/supabase-fake.mjs";
 import { before, after, test } from "node:test";
 
 let db, mediaUrl;
@@ -36,18 +37,9 @@ const event = (extra = {}) => ({
   ...extra,
 });
 
-async function as(id) {
-  await db.exec("reset role");
-  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [id || ""]);
-  await db.exec("set role " + (id ? "authenticated" : "anon"));
-}
-const one = async (sql, params = []) => (await db.query(sql, params)).rows[0];
-
 before(async () => {
   db = new PGlite();
-  await db.exec(
-    `create role anon;create role authenticated;create schema auth;create schema storage;create table auth.users(id uuid primary key,email text);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth,storage to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);alter table storage.objects enable row level security;grant select,insert,delete on storage.objects to authenticated;create function storage.foldername(text) returns text[] language sql as $$select string_to_array($1,'/')$$;`,
-  );
+  await fakeSupabase(db);
   await migrate(db, { before: "event_columns" });
   for (const [id, role] of [
     [owner, "super_admin"],
@@ -71,7 +63,7 @@ before(async () => {
     "insert into club_media(name,path,size,mime,created_by) values('poster',$1,10,'image/webp',$2)",
     [path, owner],
   );
-  mediaUrl = (await one("select club_private.media_url($1) url", [path])).url;
+  mediaUrl = (await one(db, "select club_private.media_url($1) url", [path])).url;
   for (const data of [
     event({
       images: [mediaUrl],
@@ -97,6 +89,7 @@ after(async () => db?.close());
 test("every legacy event keeps identical values, now in typed columns", async () => {
   for (const row of legacy) {
     const now = await one(
+      db,
       `select e.*, to_char(e.date,'YYYY-MM-DD') day_text, club_private.event_data(e) rebuilt
        from club_events e where id=$1`,
       [row.id],
@@ -133,7 +126,7 @@ test("every legacy event keeps identical values, now in typed columns", async ()
     assert.equal(people[0].bio_en, d.presenterBio_en, "bio is not trimmed");
   }
   assert.equal(
-    (await one("select count(*)::int n from club_event_media")).n,
+    (await one(db, "select count(*)::int n from club_event_media")).n,
     1,
     "image links survive",
   );
@@ -141,16 +134,19 @@ test("every legacy event keeps identical values, now in typed columns", async ()
 
 test("a save from the live admin (data only) fills the columns and the presenter", async () => {
   const id = legacy[1].id;
-  await as(events);
+  await actAs(db, events);
   await db.query("update club_events set data=$1 where id=$2", [
     JSON.stringify(event({ title_en: "Renamed by old admin", presenterName_en: "New presenter" })),
     id,
   ]);
-  await as(null);
-  const row = await one("select title_en,registration_enabled from club_events where id=$1", [id]);
+  await actAs(db, null);
+  const row = await one(db, "select title_en,registration_enabled from club_events where id=$1", [
+    id,
+  ]);
   assert.equal(row.title_en, "Renamed by old admin");
   assert.equal(row.registration_enabled, true);
   const presenter = await one(
+    db,
     "select name_en from club_event_people where event_id=$1 and role='presenter'",
     [id],
   );
@@ -158,8 +154,9 @@ test("a save from the live admin (data only) fills the columns and the presenter
 });
 
 test("a column save keeps data in step for readers that still use it", async () => {
-  await as(events);
+  await actAs(db, events);
   const created = await one(
+    db,
     `insert into club_events(title,title_en,description,description_en,date,status,event_time,
        duration_minutes,event_type,event_type_en,registration_enabled,registration_name_enabled,
        registration_phone_enabled,registration_attendance_enabled)
@@ -176,36 +173,36 @@ test("a column save keeps data in step for readers that still use it", async () 
      values($1,'presenter','اسم','Name','نبذة','Bio')`,
     [created.id],
   );
-  const refreshed = await one("select data from club_events where id=$1", [created.id]);
+  const refreshed = await one(db, "select data from club_events where id=$1", [created.id]);
   assert.equal(refreshed.data.presenterName_en, "Name");
   assert.equal(refreshed.data.presenterBio, "نبذة");
 
   await db.query("update club_events set title_en='Column rename' where id=$1", [created.id]);
-  const renamed = await one("select data from club_events where id=$1", [created.id]);
+  const renamed = await one(db, "select data from club_events where id=$1", [created.id]);
   assert.equal(renamed.data.title_en, "Column rename");
   assert.equal(renamed.data.presenterName_en, "Name", "presenter stays in data");
-  await as(null);
+  await actAs(db, null);
 });
 
 test("club_event_people follows the event access rules and limits", async () => {
   const id = legacy[0].id;
-  await as(null);
+  await actAs(db, null);
   assert.equal((await db.query("select * from club_event_people")).rows.length > 0, true);
   await assert.rejects(
     db.query("insert into club_event_people(event_id,role,name) values($1,'organizer','X Y')", [
       id,
     ]),
   );
-  await as(media);
+  await actAs(db, media);
   await assert.rejects(
     db.query("insert into club_event_people(event_id,role,name) values($1,'organizer','X Y')", [
       id,
     ]),
   );
-  await as(outsider);
+  await actAs(db, outsider);
   const hijack = await db.query("update club_events set title_en='Hijacked' where id=$1", [id]);
   assert.equal(hijack.affectedRows, 0);
-  await as(events);
+  await actAs(db, events);
   await db.query(
     "insert into club_event_people(event_id,role,name_en,display_order) values($1,'organizer','Organizer only',0)",
     [id],
@@ -235,13 +232,13 @@ test("club_event_people follows the event access rules and limits", async () => 
     ),
     "at most six organizers",
   );
-  await as(owner);
+  await actAs(db, owner);
   await db.query("delete from club_events where id=$1", [id]);
   assert.equal(
-    (await one("select count(*)::int n from club_event_people where event_id=$1", [id])).n,
+    (await one(db, "select count(*)::int n from club_event_people where event_id=$1", [id])).n,
     0,
   );
-  await as(null);
+  await actAs(db, null);
 });
 
 test("column saves keep image links, image rules and slugs working", async () => {
@@ -252,33 +249,35 @@ test("column saves keep image links, image rules and slugs working", async () =>
     "insert into club_media(name,path,size,mime,created_by) values('event photo',$1,10,'image/webp',$2)",
     [ownPath, events],
   );
-  const ownUrl = (await one("select club_private.media_url($1) url", [ownPath])).url;
-  await as(events);
+  const ownUrl = (await one(db, "select club_private.media_url($1) url", [ownPath])).url;
+  await actAs(db, events);
   await db.query("update club_events set images=array[$1] where id=$2", [ownUrl, id]);
-  const linked = await one("select count(*)::int n from club_event_media where event_id=$1", [id]);
+  const linked = await one(db, "select count(*)::int n from club_event_media where event_id=$1", [
+    id,
+  ]);
   assert.equal(linked.n, 1);
   await db.query("update club_events set images='{}' where id=$1", [id]);
-  const unlinked = await one("select count(*)::int n from club_event_media where event_id=$1", [
+  const unlinked = await one(db, "select count(*)::int n from club_event_media where event_id=$1", [
     id,
   ]);
   assert.equal(unlinked.n, 0);
 
-  await as(null);
+  await actAs(db, null);
   await db.exec("reset role");
   const path = `${media}/00000000-0000-4000-8000-0000000000bb.webp`;
   await db.query(
     "insert into club_media(name,path,size,mime,created_by) values('news photo',$1,10,'image/webp',$2)",
     [path, media],
   );
-  const otherUrl = (await one("select club_private.media_url($1) url", [path])).url;
-  await as(events);
+  const otherUrl = (await one(db, "select club_private.media_url($1) url", [path])).url;
+  await actAs(db, events);
   await assert.rejects(
     db.query("update club_events set images=array[$1] where id=$2", [otherUrl, id]),
     /not available to this committee/,
   );
 
-  await as(owner);
-  const news = await one("insert into club_news(data) values($1) returning id,slug", [
+  await actAs(db, owner);
+  const news = await one(db, "insert into club_news(data) values($1) returning id,slug", [
     JSON.stringify({
       title: "خبر",
       title_en: "Shared trigger news",
@@ -289,9 +288,9 @@ test("column saves keep image links, image rules and slugs working", async () =>
     }),
   ]);
   assert.equal(news.slug, "shared-trigger-news");
-  const newsLinks = await one("select count(*)::int n from club_news_media where news_id=$1", [
+  const newsLinks = await one(db, "select count(*)::int n from club_news_media where news_id=$1", [
     news.id,
   ]);
   assert.equal(newsLinks.n, 1);
-  await as(null);
+  await actAs(db, null);
 });

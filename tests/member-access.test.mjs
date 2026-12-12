@@ -1,5 +1,6 @@
 import { PGlite } from "@electric-sql/pglite";
 import { migrate } from "./helpers/migrations.mjs";
+import { actAs, fakeSupabase } from "./helpers/supabase-fake.mjs";
 import { before, after, test } from "node:test";
 import assert from "node:assert/strict";
 
@@ -19,16 +20,9 @@ const payload = {
   partnershipType_en: "Training",
 };
 const memberPayload = { ...payload, partnershipType: undefined, partnershipType_en: undefined };
-async function as(id) {
-  await db.exec("reset role");
-  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [id || ""]);
-  await db.exec("set role " + (id ? "authenticated" : "anon"));
-}
 before(async () => {
   db = new PGlite();
-  await db.exec(
-    `create role anon;create role authenticated;create schema auth;create schema storage;create table auth.users(id uuid primary key,email text);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth,storage to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);alter table storage.objects enable row level security;grant select,insert,delete on storage.objects to authenticated;create function storage.foldername(text) returns text[] language sql as $$select string_to_array($1,'/')$$;`,
-  );
+  await fakeSupabase(db);
   await migrate(db, { before: "drop_content_data" });
   for (const [id, role] of [
     [owner, "super_admin"],
@@ -50,7 +44,7 @@ before(async () => {
 after(async () => db?.close());
 
 test("member CRUD is scoped, titles are independent, and revocation is immediate", async () => {
-  await as(owner);
+  await actAs(db, owner);
   await db.query("insert into club_admins values($1,'Communications',$2,'communications_editor')", [
     outsider,
     "communications@example.com",
@@ -71,7 +65,7 @@ test("member CRUD is scoped, titles are independent, and revocation is immediate
   }
   const member = (committee, role) =>
     JSON.stringify({ ...memberPayload, committee, isFounder: false, role, role_en: role });
-  await as(outsider);
+  await actAs(db, outsider);
   for (const committee of ["media", "relations"]) {
     assert.equal(
       (
@@ -126,9 +120,9 @@ test("member CRUD is scoped, titles are independent, and revocation is immediate
       .role,
     "New relations",
   );
-  await as(owner);
+  await actAs(db, owner);
   await db.query("update club_admins set role='events_editor' where id=$1", [outsider]);
-  await as(outsider);
+  await actAs(db, outsider);
   assert.equal(
     (await db.query("update club_members set data=data where id=$1 returning id", [records.media]))
       .rows.length,
@@ -158,7 +152,7 @@ test("member CRUD is scoped, titles are independent, and revocation is immediate
     (await db.query("delete from club_members where id=$1 returning id", [added])).rows.length,
     1,
   );
-  await as(editor);
+  await actAs(db, editor);
   assert.equal(
     (
       await db.query("update club_members set data=$1 where id=$2 returning id", [
@@ -168,11 +162,11 @@ test("member CRUD is scoped, titles are independent, and revocation is immediate
     ).rows.length,
     1,
   );
-  await as(media);
+  await actAs(db, media);
   await assert.rejects(() =>
     db.query("insert into club_members(data) values($1)", [member("media", "Invalid")]),
   );
-  await as(null);
+  await actAs(db, null);
   assert.equal((await db.query("select id from club_members")).rows.length, 4);
   await assert.rejects(() =>
     db.query("insert into club_members(data) values($1)", [member("media", "Invalid")]),
@@ -180,7 +174,7 @@ test("member CRUD is scoped, titles are independent, and revocation is immediate
 });
 
 test("committee member photos permit owned and linked assets and reject other committee assets", async () => {
-  await as(editor);
+  await actAs(db, editor);
   const assetPath = `${editor}/00000000-0000-4000-8000-000000000099.webp`;
   const image = `https://jxweaxenswbjpxxjmihb.supabase.co/storage/v1/object/public/club-media/${assetPath}`;
   await db.query("insert into storage.objects(bucket_id,name) values('club-media',$1)", [
@@ -192,7 +186,7 @@ test("committee member photos permit owned and linked assets and reject other co
       [assetPath, editor],
     )
   ).rows[0].id;
-  await as(owner);
+  await actAs(db, owner);
   const data = {
     ...memberPayload,
     committee: "activities",
@@ -204,7 +198,7 @@ test("committee member photos permit owned and linked assets and reject other co
     await db.query("insert into club_members(data) values($1) returning id", [JSON.stringify(data)])
   ).rows[0].id;
   await db.query("update club_admins set role='communications_editor' where id=$1", [outsider]);
-  await as(outsider);
+  await actAs(db, outsider);
   await assert.rejects(() =>
     db.query("insert into club_members(data) values($1)", [
       JSON.stringify({ ...data, committee: "media" }),
@@ -214,9 +208,9 @@ test("committee member photos permit owned and linked assets and reject other co
     (await db.query("select * from club_member_media where media_id=$1", [asset])).rows.length,
     0,
   );
-  await as(owner);
+  await actAs(db, owner);
   await db.query("update club_admins set role='events_editor' where id=$1", [outsider]);
-  await as(outsider);
+  await actAs(db, outsider);
   assert.equal((await db.query("select id from club_media where id=$1", [asset])).rows.length, 1);
   assert.equal(
     (await db.query("select * from club_member_media where media_id=$1", [asset])).rows.length,
