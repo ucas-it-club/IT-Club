@@ -1,33 +1,30 @@
 import { contentImageUrls } from "@/lib/club/google-drive";
 import { eventPeople, local, personField } from "@/lib/club/model";
-import { dateParts, eventDisplayStatus } from "@/lib/club/event-timing";
+import { dateParts } from "@/lib/club/event-timing";
 import { itemPage } from "@/lib/club/paths";
+import { storyEvents } from "@/lib/club/story-slider";
 import { useClub } from "./club-context";
 import { ClubLink } from "./ClubContent";
 import { ContentImage } from "./ContentImage";
-import { HomeStories, topEvents } from "./HomeNews";
+import { HomeStories } from "./HomeNews";
 
 function useEvents() {
   const { lang, data } = useClub();
   const ar = lang === "ar";
   const both = (a?: string, e?: string) => (ar ? a : e) || a || "";
-  const now = new Date();
-  const events = [...data.events]
-    .sort((a, b) => (b.date || "").localeCompare(a.date || ""))
-    .map((item) => ({
-      item,
-      title: local(item, "title", lang),
-      type: both(item.eventType, item.eventType_en),
-      by: eventPeople(item, "presenter")
-        .map((person) => personField(person, "name", lang))
-        .join(ar ? "، " : ", "),
-      date: dateParts(item.date, lang),
-      src: contentImageUrls(item)[0],
-      past: eventDisplayStatus(item, now) === "past",
-      path: itemPage("events", item, data),
-    }));
-  const past = events.filter((e) => e.past);
-  return { ar, lang, past };
+  const { story, archive } = storyEvents(data.events);
+  const past = archive.map((item) => ({
+    item,
+    title: local(item, "title", lang),
+    type: both(item.eventType, item.eventType_en),
+    by: eventPeople(item, "presenter")
+      .map((person) => personField(person, "name", lang))
+      .join(ar ? "، " : ", "),
+    date: dateParts(item.date, lang),
+    src: contentImageUrls(item)[0],
+    path: itemPage("events", item, data),
+  }));
+  return { ar, lang, story, past };
 }
 
 function Head({ ar }: { ar: boolean }) {
@@ -39,8 +36,7 @@ function Head({ ar }: { ar: boolean }) {
 }
 
 export function EventsPage() {
-  const { ar, lang, past } = useEvents();
-  const top = topEvents(useClub().data.events);
+  const { ar, lang, story, past } = useEvents();
   const years: { year: string; months: { month: string; events: typeof past }[] }[] = [];
   for (const e of past) {
     const year = e.date?.year ?? "—";
@@ -59,7 +55,7 @@ export function EventsPage() {
       <Head ar={ar} />
       <HomeStories
         kind="events"
-        items={top}
+        items={story}
         title={ar ? "أبرز الفعاليات" : "Top events"}
         single
         flip

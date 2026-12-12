@@ -29,6 +29,7 @@ import {
 import { plainRichText, splitRichText } from "@/lib/club/rich-text";
 import { eventDisplayStatus } from "@/lib/club/event-timing";
 import { contentImageUrls } from "@/lib/club/google-drive";
+import { storyEvents } from "@/lib/club/story-slider";
 import { siteName } from "@/lib/club/seo";
 import { BracketHero } from "./BracketHero";
 import { ClubLink, ContentGrid, Empty, Heading, linkClass } from "./ClubContent";
@@ -38,7 +39,7 @@ import { ContentImage } from "./ContentImage";
 import { CountUp } from "./CountUp";
 import { EventDetail } from "./EventDetail";
 import { NewsDetail } from "./NewsDetail";
-import { HomeNews, HomeStories, topEvents } from "./HomeNews";
+import { HomeNews, HomeStories } from "./HomeNews";
 import { Reveal } from "./Reveal";
 import { RichText } from "./RichText";
 import { useClub } from "./club-context";
@@ -53,7 +54,7 @@ export function HomePage() {
 
       <HomeStories
         kind="events"
-        items={topEvents(data.events)}
+        items={storyEvents(data.events).story}
         title={ar ? "فعاليات النادي" : "Club events"}
         allLabel={ar ? "كل الفعاليات" : "All events"}
         flip
