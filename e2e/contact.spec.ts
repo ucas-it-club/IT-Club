@@ -16,13 +16,19 @@ async function headingOnTop(page: Page) {
 }
 
 const pages = [
-  { path: "/contact", lang: "ar", dir: "rtl", heading: "خلّينا على تواصل", action: "راسلنا" },
+  {
+    path: "/contact",
+    lang: "ar",
+    dir: "rtl",
+    heading: "خلّينا على تواصل",
+    names: ["إنستغرام", "فيسبوك", "لينكدإن"],
+  },
   {
     path: "/en/contact",
     lang: "en",
     dir: "ltr",
     heading: "Let’s stay in touch",
-    action: "Message us",
+    names: ["Instagram", "Facebook", "LinkedIn"],
   },
 ] as const;
 
@@ -34,16 +40,59 @@ for (const p of pages) {
     await expect(page.locator("html")).toHaveAttribute("dir", p.dir);
     await expect(page.getByRole("heading", { level: 1, name: p.heading })).toBeVisible();
     await headingOnTop(page);
+  });
 
-    const bands = page.locator(".contact-band-link");
-    expect(await bands.count()).toBeGreaterThanOrEqual(3);
+  test(`${p.path} lists each platform as a row named in ${p.lang}, flowing ${p.dir}`, async ({
+    page,
+  }) => {
+    await page.goto(p.path);
+    const rows = page.locator(".contact-rows > li");
+    for (const [i, name] of p.names.entries()) {
+      await expect(rows.nth(i).locator(".contact-row-name")).toHaveText(name);
+    }
 
-    const first = bands.first();
-    await expect(first.locator(".contact-band-action")).toContainText(p.action);
-    const name = await first.locator(".contact-band-name").boundingBox();
-    const action = await first.locator(".contact-band-action").boundingBox();
-    expect(name && action).toBeTruthy();
-    if (p.dir === "rtl") expect(action!.x + action!.width).toBeLessThanOrEqual(name!.x);
-    else expect(action!.x).toBeGreaterThanOrEqual(name!.x + name!.width);
+    const icon = await rows.first().locator("svg").first().boundingBox();
+    const name = await rows.first().locator(".contact-row-name").boundingBox();
+    expect(icon && name).toBeTruthy();
+    if (p.dir === "rtl") expect(icon!.x).toBeGreaterThanOrEqual(name!.x + name!.width);
+    else expect(icon!.x + icon!.width).toBeLessThanOrEqual(name!.x);
   });
 }
+
+test("rows are plain: no colour bands or boxes, a thin divider, brand colour on the icon only", async ({
+  page,
+}) => {
+  await page.goto("/en/contact");
+  const rows = page.locator(".contact-rows > li");
+  expect(await rows.count()).toBeGreaterThanOrEqual(3);
+
+  const section = await page.locator(".contact").boundingBox();
+  const look = await rows.evaluateAll((items) =>
+    items.map((li) => {
+      const link = li.querySelector("a")!;
+      const svg = li.querySelector("svg")!;
+      const ls = getComputedStyle(link);
+      return {
+        backgrounds: [getComputedStyle(li).backgroundColor, ls.backgroundColor],
+        images: [getComputedStyle(li).backgroundImage, ls.backgroundImage],
+        borderTop: parseFloat(getComputedStyle(li).borderTopWidth),
+        width: li.getBoundingClientRect().width,
+        text: ls.color,
+        icon: getComputedStyle(svg).color,
+      };
+    }),
+  );
+
+  for (const [i, row] of look.entries()) {
+    for (const bg of row.backgrounds) expect(bg).toBe("rgba(0, 0, 0, 0)");
+    for (const img of row.images) expect(img).toBe("none");
+    expect(row.width).toBeLessThanOrEqual(section!.width + 1);
+    if (i > 0) {
+      expect(row.borderTop).toBeGreaterThan(0);
+      expect(row.borderTop).toBeLessThanOrEqual(1);
+    }
+  }
+  const icons = new Set(look.map((row) => row.icon));
+  expect(icons.size).toBe(look.length);
+  for (const row of look) expect(row.icon).not.toBe(row.text);
+});
