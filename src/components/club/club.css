@@ -444,10 +444,12 @@ html.js .club-reveal.is-shown {
     visibility 300ms;
 }
 /* Scrolled down: the strip folds away and the space it held goes back to the page. */
-[data-status-away] .club-site:has(.club-status) {
+[data-status-away] .club-site:has(.club-status),
+.club-site:has(.club-status):has(.club-mobile-nav[data-state="open"]) {
   --status-h: 0px;
 }
-[data-status-away] .club-status {
+[data-status-away] .club-status,
+.club-site:has(.club-mobile-nav[data-state="open"]) .club-status {
   opacity: 0;
   visibility: hidden;
 }
