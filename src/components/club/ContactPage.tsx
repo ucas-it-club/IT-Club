@@ -26,7 +26,7 @@ const channels: Channel[] = [
   {
     key: "facebook",
     name: ["فيسبوك", "Facebook"],
-    handle: "UCAS IT Club",
+    handle: "Ucas IT Club | Gaza",
     Icon: Facebook,
     href: "https://m.me/61586651370844",
     action: ["راسلنا", "Message us"],

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
-import { dateParts, eventDisplayStatus } from "@/lib/club/event-timing";
+import { dateParts } from "@/lib/club/event-timing";
 import { contentImageUrls } from "@/lib/club/google-drive";
 import { local, type Content } from "@/lib/club/model";
 import { itemPage } from "@/lib/club/paths";
@@ -10,6 +10,7 @@ import { ClubLink } from "./ClubContent";
 import { ContentImage } from "./ContentImage";
 import { Reveal } from "./Reveal";
 import { slideCards } from "@/lib/club/card-slide";
+import { storyMark } from "@/lib/club/story-slider";
 
 export function topNews(news: Content[]) {
   return [...news]
@@ -19,17 +20,6 @@ export function topNews(news: Content[]) {
         (b.date || "").localeCompare(a.date || ""),
     )
     .slice(0, 5);
-}
-
-export function topEvents(events: Content[]) {
-  const now = new Date();
-  const byDate = (a: Content, b: Content) => (a.date || "").localeCompare(b.date || "");
-  const upcoming = events.filter((e) => eventDisplayStatus(e, now) !== "past").sort(byDate);
-  const past = events
-    .filter((e) => eventDisplayStatus(e, now) === "past")
-    .sort(byDate)
-    .reverse();
-  return [...upcoming, ...past].slice(0, Math.max(5, upcoming.length));
 }
 
 export function HomeNews() {
@@ -214,7 +204,7 @@ export function Story({
   const ar = lang === "ar";
   const title = local(item, "title", lang);
   const date = dateParts(item.date, lang);
-  const upcoming = kind === "events" && eventDisplayStatus(item, new Date()) === "upcoming";
+  const mark = kind === "events" ? storyMark(item) : undefined;
 
   return (
     <ClubLink
@@ -228,9 +218,14 @@ export function Story({
         loading={eager ? "eager" : "lazy"}
         className="block aspect-video w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out motion-safe:group-hover:scale-[1.03]"
       />
-      {upcoming && (
+      {mark === "upcoming" && (
         <span className="absolute top-2 start-2 rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-bold text-primary-foreground">
           {ar ? "قادمة" : "Upcoming"}
+        </span>
+      )}
+      {mark === "past" && (
+        <span className="absolute top-2 start-2 rounded-full bg-black/65 px-2.5 py-0.5 text-[11px] font-bold text-white">
+          {ar ? "سابقة" : "Past"}
         </span>
       )}
       <span
@@ -240,19 +235,19 @@ export function Story({
       <span
         className={`absolute inset-x-0 bottom-0 block text-white ${hero ? "p-4 sm:p-6" : "p-3"} [text-shadow:0_1px_6px_rgb(0_0_0/0.6)]`}
       >
+        <span
+          className={`line-clamp-2 font-extrabold leading-snug ${hero ? "text-sm md:text-lg" : lead ? "text-[13px]" : "text-xs"}`}
+        >
+          {title}
+        </span>
         {date && (
           <time
             dateTime={item.date}
-            className={`block text-white/85 ${hero ? "text-sm" : "text-[11px]"}`}
+            className={`mt-1 block text-white/70 ${hero ? "text-xs" : "text-[11px]"}`}
           >
             {date.day} {date.month} {date.year}
           </time>
         )}
-        <span
-          className={`mt-1 block font-extrabold leading-snug ${hero ? "text-base md:text-xl" : lead ? "text-sm" : "text-xs"}`}
-        >
-          {title}
-        </span>
       </span>
     </ClubLink>
   );
