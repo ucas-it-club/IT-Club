@@ -29,7 +29,7 @@ import {
 import { plainRichText, splitRichText } from "@/lib/club/rich-text";
 import { eventDisplayStatus } from "@/lib/club/event-timing";
 import { contentImageUrls } from "@/lib/club/google-drive";
-import { storyEvents } from "@/lib/club/story-slider";
+import { homeEvents } from "@/lib/club/story-slider";
 import { siteName } from "@/lib/club/seo";
 import { BracketHero } from "./BracketHero";
 import { ClubLink, ContentGrid, Empty, Heading, linkClass } from "./ClubContent";
@@ -54,7 +54,7 @@ export function HomePage() {
 
       <HomeStories
         kind="events"
-        items={storyEvents(data.events).story}
+        items={homeEvents(data.events)}
         title={ar ? "فعاليات النادي" : "Club events"}
         allLabel={ar ? "كل الفعاليات" : "All events"}
         flip

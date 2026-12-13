@@ -365,12 +365,7 @@
   color: var(--primary);
   background: var(--muted);
 }
-/* Prev/next on the sides of the photo, centred on its height. */
 .hs-side {
-  position: absolute;
-  z-index: 1;
-  top: 50%;
-  translate: 0 -50%;
   width: 2.5rem;
   height: 2.5rem;
   color: var(--foreground);

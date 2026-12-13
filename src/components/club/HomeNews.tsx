@@ -141,46 +141,49 @@ export function HomeStories({
             </div>
           ))}
         </div>
-        {n > 1 && (
-          <>
-            <button
-              type="button"
-              className={`hs-btn hs-side left-3 ${single ? "md:-left-20" : "min-[85rem]:-left-20"}`}
-              onClick={() => (bigOnLeft ? go(start + 1) : go(start - 1, true))}
-              aria-label={bigOnLeft ? next : prev}
-            >
-              <ChevronLeft size={20} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className={`hs-btn hs-side right-3 ${single ? "md:-right-20" : "min-[85rem]:-right-20"}`}
-              onClick={() => (bigOnLeft ? go(start - 1, true) : go(start + 1))}
-              aria-label={bigOnLeft ? prev : next}
-            >
-              <ChevronRight size={20} aria-hidden="true" />
-            </button>
-          </>
-        )}
       </Reveal>
       {n > 1 && (
-        <div className="mt-3 flex items-center justify-center" role="group" aria-label={title}>
-          {items.map((item, k) => (
-            <button
-              key={item.id}
-              type="button"
-              className="hs-dot"
-              data-on={k === start ? "" : undefined}
-              aria-current={k === start}
-              aria-label={local(item, "title", lang)}
-              onClick={() => go(k, k < start)}
-            >
-              <span>
-                {k === start && (
-                  <span key={start} className="hs-fill" onAnimationEnd={() => go(start + 1)} />
-                )}
-              </span>
-            </button>
-          ))}
+        <div className="mt-3 flex items-center justify-center gap-2" dir="ltr">
+          <button
+            type="button"
+            className="hs-btn hs-side"
+            onClick={() => (bigOnLeft ? go(start + 1) : go(start - 1, true))}
+            aria-label={bigOnLeft ? next : prev}
+          >
+            <ChevronLeft size={20} aria-hidden="true" />
+          </button>
+          <div
+            className="flex items-center"
+            dir={ar ? "rtl" : "ltr"}
+            role="group"
+            aria-label={title}
+          >
+            {items.map((item, k) => (
+              <button
+                key={item.id}
+                type="button"
+                className="hs-dot"
+                data-on={k === start ? "" : undefined}
+                aria-current={k === start}
+                aria-label={local(item, "title", lang)}
+                onClick={() => go(k, k < start)}
+              >
+                <span>
+                  {k === start && (
+                    <span key={start} className="hs-fill" onAnimationEnd={() => go(start + 1)} />
+                  )}
+                </span>
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="hs-btn hs-side"
+            onClick={() => (bigOnLeft ? go(start - 1, true) : go(start + 1))}
+            aria-label={bigOnLeft ? prev : next}
+          >
+            <ChevronRight size={20} aria-hidden="true" />
+          </button>
         </div>
       )}
     </section>

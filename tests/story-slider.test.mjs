@@ -4,7 +4,7 @@ import { close, load } from "./helpers/render.mjs";
 
 after(close);
 
-const { storyEvents, storyMark } = await load("/src/lib/club/story-slider.ts");
+const { homeEvents, storyEvents, storyMark } = await load("/src/lib/club/story-slider.ts");
 
 const now = new Date("2026-10-06T09:00:00Z");
 const event = (id, date, extra = {}) => ({
@@ -48,4 +48,18 @@ test("a Past Event carries the Past mark and an Upcoming one the Upcoming mark",
   assert.equal(storyMark(latestPast, now), "past");
   assert.equal(storyMark(endedUpcoming, now), "past");
   assert.equal(storyMark(soon, now), "upcoming");
+});
+
+test("the home page tops the slider up to three Events with the latest Past ones", () => {
+  assert.deepEqual(ids(homeEvents([oldPast, soon, latestPast, endedUpcoming], now)), [
+    "soon",
+    "latest",
+    "ended",
+  ]);
+  assert.deepEqual(ids(homeEvents([oldPast, latestPast], now)), ["latest", "old"]);
+  assert.deepEqual(ids(homeEvents([later, soon, running, oldPast], now)), [
+    "running",
+    "soon",
+    "later",
+  ]);
 });
