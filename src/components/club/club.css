@@ -416,30 +416,35 @@ html.js .club-reveal.is-shown {
   --status-h: 0px;
 }
 .club-site:has(.club-status) {
-  --status-h: 2.75rem;
+  --status-h: 2.25rem;
 }
 .hero-opening .club-status {
   opacity: 0;
 }
 .club-status {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: flex;
+  align-items: center;
+  justify-content: safe center;
+  gap: 0.375rem;
   height: var(--status-h);
-  /* Starts where the navbar's bottom corners end, so the lines meet its flat edge. */
   margin-inline: 2rem;
+  padding-inline: 0.75rem;
   border: 1px solid var(--border);
   border-top: 0;
-  border-radius: 0 0 1.5rem 1.5rem;
-  text-align: center;
-  /* Solid, like the navbar above it: nothing scrolling beneath shows through the text. */
+  border-radius: 0 0 1.25rem 1.25rem;
   background: var(--background);
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  white-space: nowrap;
   transition:
     height 300ms ease,
     opacity 300ms ease,
     visibility 300ms;
 }
-/* Scrolled down: the strip folds away and the space it held goes back to the page. */
+.club-status::-webkit-scrollbar {
+  display: none;
+}
 [data-status-away] .club-site:has(.club-status),
 .club-site:has(.club-status):has(.club-mobile-nav[data-state="open"]) {
   --status-h: 0px;
@@ -450,43 +455,43 @@ html.js .club-reveal.is-shown {
   visibility: hidden;
 }
 .club-status > div {
-  display: flex;
-  flex-direction: column;
+  display: inline-flex;
+  flex: none;
   align-items: center;
-  justify-content: center;
-  min-width: 0;
-  padding-inline: 0.75rem;
-}
-.club-status > div + div {
-  border-inline-start: 1px solid var(--border);
+  gap: 0.375rem;
+  padding: 0.125rem 0.625rem;
+  border-radius: 999px;
+  background: var(--muted);
+  line-height: 1.5;
 }
 .club-status dt {
   font-size: 0.6875rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  line-height: 1.4;
   color: var(--muted-foreground);
 }
 .club-status dd {
-  max-width: 100%;
+  max-width: 16rem;
   overflow: hidden;
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   font-weight: 800;
-  line-height: 1.5;
   text-overflow: ellipsis;
-  white-space: nowrap;
   color: var(--foreground);
 }
 .club-status-num {
   font-variant-numeric: tabular-nums;
 }
+.club-status-college dt {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 .club-status-college a {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  font-size: 0.8125rem;
   font-weight: 900;
-  line-height: 1.5;
   letter-spacing: 0.04em;
   color: var(--foreground);
   transition: color 200ms ease;
@@ -496,33 +501,12 @@ html.js .club-reveal.is-shown {
 }
 .club-status-college img {
   width: auto;
-  /* Fits the value line under the label. */
-  height: 1.05rem;
+  height: 0.95rem;
 }
-/* A phone keeps the four cells on one row, tighter. */
-@media (max-width: 767.98px) {
-  /* A phone shows the strip on the home page only: on forms and other pages the screen is
-     too short to give it up. */
-  .club-site:has(.club-status:not([data-home])) {
-    --status-h: 0px;
-  }
-  .club-status:not([data-home]) {
-    visibility: hidden;
-  }
+@media (max-width: 639.98px) {
   .club-status {
     margin-inline: 1.25rem;
-    border-radius: 0 0 1.25rem 1.25rem;
-  }
-  .club-status > div {
-    padding-inline: 0.35rem;
-  }
-  .club-status dt {
-    font-size: 0.625rem;
-    letter-spacing: 0;
-  }
-  .club-status dd,
-  .club-status-college a {
-    font-size: 0.75rem;
+    padding-inline: 0.5rem;
   }
 }
 

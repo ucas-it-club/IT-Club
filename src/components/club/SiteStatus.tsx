@@ -7,9 +7,12 @@ import ucasIcon from "@/assets/ucas-college-icon.webp";
 import { useClub } from "./club-context";
 
 export function SiteStatus() {
+  return pageOf(useLocation().pathname) === "" ? <StatusChips /> : null;
+}
+
+function StatusChips() {
   const { lang, data, visitorCount } = useClub();
   const ar = lang === "ar";
-  const home = pageOf(useLocation().pathname) === "";
   const [now, setNow] = useState<Date | null>(null);
 
   useEffect(() => {
@@ -46,24 +49,20 @@ export function SiteStatus() {
 
   const cells: [string, React.ReactNode][] = [
     [ar ? "الوقت في غزة" : "Time in Gaza", <span className="club-status-num">{time}</span>],
-    [
-      ar ? "زوار الموقع" : "Site visitors",
-      <span className="club-status-num">
-        {visitorCount === null ? "—" : visitorCount.toLocaleString("en-US")}
-      </span>,
-    ],
-    [
-      ar ? "الفعالية القادمة" : "Next event",
-      next
-        ? `${local(next, "title", lang)}${nextDate ? ` · ${nextDate.day} ${nextDate.month}` : ""}`
-        : ar
-          ? "ستُعلن قريبًا"
-          : "Announced soon",
-    ],
   ];
+  if (visitorCount !== null)
+    cells.push([
+      ar ? "زوار الموقع" : "Site visitors",
+      <span className="club-status-num">{visitorCount.toLocaleString("en-US")}</span>,
+    ]);
+  if (next)
+    cells.push([
+      ar ? "الفعالية القادمة" : "Next event",
+      `${local(next, "title", lang)}${nextDate ? ` · ${nextDate.day} ${nextDate.month}` : ""}`,
+    ]);
 
   return (
-    <dl className="club-status" data-home={home || undefined} dir={ar ? "rtl" : "ltr"}>
+    <dl className="club-status" dir={ar ? "rtl" : "ltr"}>
       <div className="club-status-college">
         <dt>{ar ? "الكلية" : "College"}</dt>
         <dd>
