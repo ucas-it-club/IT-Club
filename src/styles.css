@@ -97,16 +97,13 @@
   --brand-blue: oklch(0.509 0.156 255.7);
   --brand-green: oklch(0.73 0.17 136.1);
   --brand-gray: oklch(0.675 0.004 247.9);
-  /* The one brand ramp. Fills, outlines and hovers read --brand-gradient; nothing else should
-     hardcode these stops. --brand-ramp-text is the darker twin for gradient *text* on a light
-     page, where full-strength green is too faint to read. */
   --brand-teal: oklch(0.62 0.15 190);
   --brand-gradient: linear-gradient(100deg, var(--brand-blue) 0%, var(--brand-teal) 50%, var(--brand-green) 100%);
-  --brand-ramp-text: linear-gradient(
+  --brand-gradient-text: linear-gradient(
     100deg,
-    var(--brand-blue) 0%,
-    oklch(0.53 0.13 195) 50%,
-    oklch(0.53 0.15 138) 100%
+    color-mix(in oklab, var(--brand-blue) 60%, var(--foreground)) 0%,
+    color-mix(in oklab, var(--brand-teal) 60%, var(--foreground)) 50%,
+    color-mix(in oklab, var(--brand-green) 60%, var(--foreground)) 100%
   );
   --navy: oklch(0.283 0.068 254.4);
 
@@ -224,11 +221,9 @@
 }
 
 @utility bg-brand-gradient-soft {
-  background-image: linear-gradient(
-    135deg,
-    color-mix(in oklab, var(--brand-blue) 9%, transparent),
-    color-mix(in oklab, var(--brand-green) 9%, transparent)
-  );
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--background) 91%, transparent) 0 0),
+    var(--brand-gradient);
   background-origin: border-box;
 }
 

@@ -244,7 +244,7 @@ html.js .club-reveal.is-shown {
   width: 4rem;
   margin-top: 0.75rem;
   border-radius: 999px;
-  background-image: linear-gradient(100deg, var(--brand-blue), var(--brand-green));
+  background-image: var(--brand-gradient);
   transform: scaleX(0);
   transform-origin: inline-start;
   transition: transform 760ms var(--ease-out);
@@ -362,11 +362,7 @@ html.js .club-reveal.is-shown {
   border-radius: var(--radius);
   padding: 0.55rem 0.85rem;
   color: white;
-  background: linear-gradient(
-    110deg,
-    var(--brand-blue),
-    color-mix(in oklab, var(--brand-blue) 60%, var(--brand-green))
-  );
+  background: var(--brand-gradient);
   border: 1px solid color-mix(in oklab, var(--brand-green) 70%, var(--brand-blue));
   box-shadow: 0 4px 14px color-mix(in oklab, var(--brand-blue) 20%, transparent);
   font-size: 0.75rem;
@@ -656,8 +652,7 @@ html.js .club-reveal.is-shown {
    Text links: the words take the gradient and the band sweeps through them. */
 .club-site {
   --sheen-fill: var(--brand-gradient);
-  /* Gradient text sits on the page, so it takes the darker text-safe ramp. */
-  --sheen-text: var(--brand-ramp-text);
+  --sheen-text: var(--brand-gradient-text);
   /* Mid-ramp hue for icons and rules beside gradient text. */
   --sheen-accent: var(--brand-teal);
   --sheen-band: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 0.35) 50%, transparent 65%);
@@ -666,7 +661,6 @@ html.js .club-reveal.is-shown {
 /* Text on the dark page needs the lighter end of each hue. */
 .dark .club-site {
   --sheen-accent: oklch(0.8 0.12 190);
-  --sheen-text: linear-gradient(100deg, var(--primary), oklch(0.8 0.12 190) 50%, oklch(0.84 0.15 140));
 }
 
 .club-site :is(.club-sheen, .er-nav button:not(:disabled)) {

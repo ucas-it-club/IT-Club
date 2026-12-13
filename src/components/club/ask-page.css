@@ -237,7 +237,7 @@
 }
 .ask[data-intro] .ask-go {
   border-color: transparent;
-  background: linear-gradient(100deg, #1864bc, #00a19a 50%, #73bf49);
+  background: var(--brand-gradient);
   color: #fff;
 }
 .ask-go:disabled {
