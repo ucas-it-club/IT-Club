@@ -1,18 +1,11 @@
 import { useRef, useState, type FormEvent } from "react";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  Clapperboard,
-  Handshake,
-  Zap,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, Clapperboard, Handshake, Zap, type LucideIcon } from "lucide-react";
 import { BrandButton } from "./BrandButton";
 import { useClub } from "./club-context";
 import { DialCodeSelect } from "./DialCodeSelect";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -524,49 +517,54 @@ export function CommitteeForm() {
       </header>
 
       <div data-step="choose" hidden={step !== 0} className={panelClass}>
-        <div
-          role="radiogroup"
+        <RadioGroup
+          value={cid ?? ""}
+          onValueChange={(id) => {
+            setCid(id);
+            setError("");
+          }}
+          dir={ar ? "rtl" : "ltr"}
           aria-label={t(chooseTitle)}
-          className="flex flex-wrap justify-center gap-4 sm:col-span-2"
+          className="grid-cols-1 gap-2 sm:col-span-2 sm:grid-cols-3 sm:gap-3"
         >
           {committees.map((c) => {
             const Icon = icons[c.id] ?? Handshake;
             const on = c.id === cid;
+            const id = `committee-${c.id}`;
             return (
-              <button
+              <label
                 key={c.id}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                onClick={() => {
-                  setCid(c.id);
-                  setError("");
-                }}
                 className={cn(
-                  "relative flex min-w-[11.5rem] max-w-[14rem] flex-1 basis-[11.5rem] flex-col items-center gap-3 rounded-2xl border-2 p-5 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "relative flex cursor-pointer items-center gap-3 rounded-2xl border-2 px-3 py-2.5 text-start transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring sm:flex-col sm:gap-1.5 sm:px-4 sm:py-3 sm:text-center",
                   on
                     ? "border-primary bg-primary/10"
                     : "border-border bg-background hover-gradient-outline",
                 )}
               >
-                <span className="grid size-11 place-items-center rounded-xl bg-primary/15 text-primary">
-                  <Icon className="size-6" aria-hidden />
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary">
+                  <Icon className="size-5" aria-hidden />
                 </span>
-                <span className="text-xl font-extrabold">{t(c.name)}</span>
-                <span className="text-sm text-muted-foreground">{t(c.blurb)}</span>
-                <span
-                  aria-hidden
-                  className={cn(
-                    "absolute end-4 top-4 grid size-6 place-items-center rounded-full bg-primary text-primary-foreground transition-opacity",
-                    on ? "opacity-100" : "opacity-0",
-                  )}
-                >
-                  <Check className="size-4" />
+                <span className="min-w-0 flex-1">
+                  <span id={`${id}-name`} className="block font-extrabold sm:text-lg">
+                    {t(c.name)}
+                  </span>
+                  <span
+                    id={`${id}-blurb`}
+                    className="line-clamp-1 text-sm text-muted-foreground sm:mt-0.5 sm:line-clamp-2"
+                  >
+                    {t(c.blurb)}
+                  </span>
                 </span>
-              </button>
+                <RadioGroupItem
+                  value={c.id}
+                  aria-labelledby={`${id}-name`}
+                  aria-describedby={`${id}-blurb`}
+                  className="size-5 shrink-0 focus-visible:ring-0 sm:absolute sm:end-3 sm:top-3"
+                />
+              </label>
             );
           })}
-        </div>
+        </RadioGroup>
         <p className="text-center text-sm text-muted-foreground sm:col-span-2">
           {t([
             "تستطيع الرجوع وتغيير اللجنة في أي وقت.",
