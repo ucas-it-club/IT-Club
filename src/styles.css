@@ -109,10 +109,6 @@
     oklch(0.53 0.15 138) 100%
   );
   --navy: oklch(0.283 0.068 254.4);
-  /* The navy behind the full-bleed bands. In dark mode the navy would sit on
-     a dark page with almost no contrast between them, so the bands lift one
-     step: same hue, a little lighter. */
-  --navy-band: var(--navy);
 
   --background: oklch(0.99 0.003 250);
   --foreground: var(--navy);
@@ -158,8 +154,6 @@
   --input: #405670;
   --ring: #78b7f3;
   --destructive: #ff8585;
-  /* A lighter shade of the same navy so the bands still read against the page. */
-  --navy-band: #1a2c47;
 }
 
 @layer base {
