@@ -1,6 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import assert from "node:assert/strict";
 import { applyMigration, migrate } from "./helpers/migrations.mjs";
+import { actAs, fakeSupabase, one } from "./helpers/supabase-fake.mjs";
 import { before, after, test } from "node:test";
 
 let db, mediaUrl;
@@ -20,18 +21,9 @@ const news = (extra = {}) => ({
   ...extra,
 });
 
-async function as(id) {
-  await db.exec("reset role");
-  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [id || ""]);
-  await db.exec("set role " + (id ? "authenticated" : "anon"));
-}
-const one = async (sql, params = []) => (await db.query(sql, params)).rows[0];
-
 before(async () => {
   db = new PGlite();
-  await db.exec(
-    `create role anon;create role authenticated;create schema auth;create schema storage;create table auth.users(id uuid primary key,email text);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth,storage to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);alter table storage.objects enable row level security;grant select,insert,delete on storage.objects to authenticated;create function storage.foldername(text) returns text[] language sql as $$select string_to_array($1,'/')$$;`,
-  );
+  await fakeSupabase(db);
   await migrate(db, { before: "news_columns" });
   for (const [id, role] of [
     [owner, "super_admin"],
@@ -55,7 +47,7 @@ before(async () => {
     "insert into club_media(name,path,size,mime,created_by) values('photo',$1,10,'image/webp',$2)",
     [path, owner],
   );
-  mediaUrl = (await one("select club_private.media_url($1) url", [path])).url;
+  mediaUrl = (await one(db, "select club_private.media_url($1) url", [path])).url;
   for (const [data, status] of [
     [
       news({
@@ -86,6 +78,7 @@ after(async () => db?.close());
 test("every legacy news item keeps identical values, now in typed columns", async () => {
   for (const row of legacy) {
     const now = await one(
+      db,
       `select n.*, to_char(n.date,'YYYY-MM-DD') day_text, club_private.news_data(n) rebuilt
        from club_news n where id=$1`,
       [row.id],
@@ -109,19 +102,20 @@ test("every legacy news item keeps identical values, now in typed columns", asyn
     assert.equal(now.day_text, d.date);
     assert.equal(now.featured, false, "existing news is not featured");
   }
-  assert.equal((await one("select count(*)::int n from club_news_media")).n, 1);
+  assert.equal((await one(db, "select count(*)::int n from club_news_media")).n, 1);
 });
 
 test("a save from the live admin (data only) fills the columns and keeps featured", async () => {
   const id = legacy[0].id;
-  await as(owner);
+  await actAs(db, owner);
   await db.query("update club_news set featured=true where id=$1", [id]);
-  await as(media);
+  await actAs(db, media);
   await db.query("update club_news set data=$1 where id=$2", [
     JSON.stringify(news({ title_en: "Renamed by old admin", date: "2026-11-15" })),
     id,
   ]);
   const row = await one(
+    db,
     "select title_en,to_char(date,'YYYY-MM-DD') day_text,images,featured,data from club_news where id=$1",
     [id],
   );
@@ -130,14 +124,15 @@ test("a save from the live admin (data only) fills the columns and keeps feature
   assert.deepEqual(row.images, []);
   assert.equal(row.featured, true, "old admin save does not unfeature");
   assert.equal(row.data.featured, undefined, "featured stays out of data");
-  const links = await one("select count(*)::int n from club_news_media where news_id=$1", [id]);
+  const links = await one(db, "select count(*)::int n from club_news_media where news_id=$1", [id]);
   assert.equal(links.n, 0, "image link follows data");
-  await as(null);
+  await actAs(db, null);
 });
 
 test("a column save keeps data in step and gets a slug", async () => {
-  await as(media);
+  await actAs(db, media);
   const created = await one(
+    db,
     `insert into club_news(title,title_en,description,description_en,date,featured)
      values('عنوان','New column news','وصف','Description','2026-12-01',true) returning id,slug,data,featured`,
   );
@@ -152,7 +147,7 @@ test("a column save keeps data in step and gets a slug", async () => {
     date: "2026-12-01",
   });
   await db.query("update club_news set summary_en='Short' where id=$1", [created.id]);
-  const updated = await one("select data from club_news where id=$1", [created.id]);
+  const updated = await one(db, "select data from club_news where id=$1", [created.id]);
   assert.equal(updated.data.summary_en, "Short");
   await assert.rejects(
     db.query("update club_news set title_en=' ' where id=$1", [created.id]),
@@ -164,17 +159,17 @@ test("a column save keeps data in step and gets a slug", async () => {
     ]),
     /club_news_drive_images/,
   );
-  await as(null);
+  await actAs(db, null);
 });
 
 test("column saves follow the news access and image rules", async () => {
   const id = legacy[1].id;
   for (const who of [outsider, events]) {
-    await as(who);
+    await actAs(db, who);
     const hijack = await db.query("update club_news set featured=true where id=$1", [id]);
     assert.equal(hijack.affectedRows, 0, "no access to news");
   }
-  await as(null);
+  await actAs(db, null);
   assert.equal(
     (await db.query("select id from club_news where id=$1", [id])).rows.length,
     0,
@@ -192,17 +187,19 @@ test("column saves follow the news access and image rules", async () => {
     "insert into club_media(name,path,size,mime,created_by) values('event photo',$1,10,'image/webp',$2)",
     [otherPath, events],
   );
-  const otherUrl = (await one("select club_private.media_url($1) url", [otherPath])).url;
-  await as(media);
+  const otherUrl = (await one(db, "select club_private.media_url($1) url", [otherPath])).url;
+  await actAs(db, media);
   await assert.rejects(
     db.query("update club_news set images=array[$1] where id=$2", [otherUrl, id]),
     /not available to the media committee/,
   );
-  await as(owner);
+  await actAs(db, owner);
   await db.query("update club_news set images=array[$1] where id=$2", [mediaUrl, id]);
-  const linked = await one("select count(*)::int n from club_news_media where news_id=$1", [id]);
+  const linked = await one(db, "select count(*)::int n from club_news_media where news_id=$1", [
+    id,
+  ]);
   assert.equal(linked.n, 1);
-  const row = await one("select data from club_news where id=$1", [id]);
+  const row = await one(db, "select data from club_news where id=$1", [id]);
   assert.deepEqual(row.data.images, [mediaUrl]);
-  await as(null);
+  await actAs(db, null);
 });

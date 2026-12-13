@@ -1,6 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import assert from "node:assert/strict";
 import { applyMigration, migrate } from "./helpers/migrations.mjs";
+import { actAs, fakeSupabase, one } from "./helpers/supabase-fake.mjs";
 import { before, after, test } from "node:test";
 
 let db, mediaUrl;
@@ -26,18 +27,9 @@ const member = (extra = {}) => ({
   ...extra,
 });
 
-async function as(id) {
-  await db.exec("reset role");
-  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [id || ""]);
-  await db.exec("set role " + (id ? "authenticated" : "anon"));
-}
-const one = async (sql, params = []) => (await db.query(sql, params)).rows[0];
-
 before(async () => {
   db = new PGlite();
-  await db.exec(
-    `create role anon;create role authenticated;create schema auth;create schema storage;create table auth.users(id uuid primary key,email text);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth,storage to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);alter table storage.objects enable row level security;grant select,insert,delete on storage.objects to authenticated;create function storage.foldername(text) returns text[] language sql as $$select string_to_array($1,'/')$$;`,
-  );
+  await fakeSupabase(db);
   await migrate(db, { before: "member_columns" });
   for (const [id, role] of [
     [owner, "super_admin"],
@@ -62,7 +54,7 @@ before(async () => {
     "insert into club_media(name,path,size,mime,created_by) values('photo',$1,10,'image/webp',$2)",
     [path, owner],
   );
-  mediaUrl = (await one("select club_private.media_url($1) url", [path])).url;
+  mediaUrl = (await one(db, "select club_private.media_url($1) url", [path])).url;
   for (const data of [
     member({
       title_en: "Board member",
@@ -95,6 +87,7 @@ const byTitle = (title) => legacy.find((row) => row.data.title_en === title).id;
 test("every legacy member keeps identical values, now in typed columns", async () => {
   for (const row of legacy) {
     const now = await one(
+      db,
       "select m.*, club_private.member_data(m) rebuilt from club_members m where id=$1",
       [row.id],
     );
@@ -124,22 +117,22 @@ test("every legacy member keeps identical values, now in typed columns", async (
     assert.equal(now.show_on_team, true, "existing members stay on the team page");
     assert.equal(now.member_status, "active");
   }
-  assert.equal((await one("select count(*)::int n from club_member_media")).n, 1);
+  assert.equal((await one(db, "select count(*)::int n from club_member_media")).n, 1);
 });
 
 test("a save from the live admin (data only) fills the columns and keeps the new fields", async () => {
   const id = byTitle("Media member");
-  await as(owner);
+  await actAs(db, owner);
   await db.query(
     "update club_members set student_id='120230001', email='member@example.com', show_on_team=false, member_status='alumni' where id=$1",
     [id],
   );
-  await as(comms);
+  await actAs(db, comms);
   await db.query("update club_members set data=$1 where id=$2", [
     JSON.stringify(member({ title_en: "Renamed by old admin", role_en: "Lead", gender: "male" })),
     id,
   ]);
-  const row = await one("select * from club_members where id=$1", [id]);
+  const row = await one(db, "select * from club_members where id=$1", [id]);
   assert.equal(row.title_en, "Renamed by old admin");
   assert.equal(row.role_en, "Lead");
   assert.equal(row.profile_enabled, null, "a key the old admin left out is cleared");
@@ -149,12 +142,13 @@ test("a save from the live admin (data only) fills the columns and keeps the new
   assert.equal(row.member_status, "alumni");
   for (const key of ["studentId", "student_id", "email", "show_on_team", "member_status"])
     assert.equal(row.data[key], undefined, `${key} stays out of data`);
-  await as(null);
+  await actAs(db, null);
 });
 
 test("a column save keeps data in step and gets a slug", async () => {
-  await as(comms);
+  await actAs(db, comms);
   const created = await one(
+    db,
     `insert into club_members(title,title_en,description,description_en,committee,is_founder,role_en,student_id,email)
      values('اسم','New column member','وصف','Description','relations',false,'Writer','220241234','New@Example.com')
      returning id,slug,data`,
@@ -173,20 +167,20 @@ test("a column save keeps data in step and gets a slug", async () => {
   await db.query("update club_members set display_order=7, gender='female' where id=$1", [
     created.id,
   ]);
-  const updated = await one("select data from club_members where id=$1", [created.id]);
+  const updated = await one(db, "select data from club_members where id=$1", [created.id]);
   assert.equal(updated.data.displayOrder, 7);
   assert.equal(updated.data.gender, "female");
-  await as(owner);
+  await actAs(db, owner);
   await db.query("update club_members set images=array[$1] where id=$2", [mediaUrl, created.id]);
-  const links = await one("select count(*)::int n from club_member_media where member_id=$1", [
+  const links = await one(db, "select count(*)::int n from club_member_media where member_id=$1", [
     created.id,
   ]);
   assert.equal(links.n, 1, "a column image save links the media");
-  await as(null);
+  await actAs(db, null);
 });
 
 test("checks reject bad values and unknown data keys", async () => {
-  await as(owner);
+  await actAs(db, owner);
   const id = byTitle("Activities member");
   for (const [sql, rule] of [
     ["student_id='320230001'", /club_members_student_id/],
@@ -215,7 +209,7 @@ test("checks reject bad values and unknown data keys", async () => {
   await db.query("update club_members set student_id='220230002', email='x@y.co' where id=$1", [
     id,
   ]);
-  await as(null);
+  await actAs(db, null);
 });
 
 test("permissions are unchanged for each role, for data and column saves", async () => {
@@ -232,7 +226,7 @@ test("permissions are unchanged for each role, for data and column saves", async
     [outsider]: [],
   };
   for (const [who, allowed] of Object.entries(can)) {
-    await as(who);
+    await actAs(db, who);
     for (const [kind, id] of Object.entries(ids)) {
       const ok = allowed.includes(kind);
       const column = await db.query(
@@ -240,7 +234,7 @@ test("permissions are unchanged for each role, for data and column saves", async
         [id],
       );
       assert.equal(column.rows.length, ok ? 1 : 0, `${who} column save on ${kind}`);
-      const current = await one("select data from club_members where id=$1", [id]);
+      const current = await one(db, "select data from club_members where id=$1", [id]);
       const data = await db.query("update club_members set data=$1 where id=$2 returning id", [
         JSON.stringify({ ...current.data, role: "فحص" }),
         id,
@@ -250,7 +244,7 @@ test("permissions are unchanged for each role, for data and column saves", async
   }
 
   // Moving a member out of an editor's committee is refused both ways.
-  await as(comms);
+  await actAs(db, comms);
   await assert.rejects(
     db.query("update club_members set committee='activities' where id=$1", [ids.media]),
     denied,
@@ -259,7 +253,7 @@ test("permissions are unchanged for each role, for data and column saves", async
     db.query("update club_members set is_founder=true where id=$1", [ids.media]),
     denied,
   );
-  const current = await one("select data from club_members where id=$1", [ids.media]);
+  const current = await one(db, "select data from club_members where id=$1", [ids.media]);
   await assert.rejects(
     db.query("update club_members set data=$1 where id=$2", [
       JSON.stringify({ ...current.data, committee: "activities" }),
@@ -273,22 +267,22 @@ test("permissions are unchanged for each role, for data and column saves", async
     ),
     denied,
   );
-  await as(events);
+  await actAs(db, events);
   assert.equal(
     (await db.query("delete from club_members where id=$1 returning id", [ids.founder])).rows
       .length,
     0,
   );
-  await as(owner);
+  await actAs(db, owner);
   assert.equal(
-    (await one("select committee from club_members where id=$1", [ids.media])).committee,
+    (await one(db, "select committee from club_members where id=$1", [ids.media])).committee,
     "media",
   );
-  await as(null);
+  await actAs(db, null);
 });
 
 test("visitors cannot read student IDs or emails; admins can", async () => {
-  await as(null);
+  await actAs(db, null);
   const visible = await db.query(
     "select id,slug,data,title_en,committee,show_on_team,member_status from club_members",
   );
@@ -296,8 +290,8 @@ test("visitors cannot read student IDs or emails; admins can", async () => {
   await assert.rejects(db.query("select student_id from club_members"), /permission denied/);
   await assert.rejects(db.query("select email from club_members"), /permission denied/);
   await assert.rejects(db.query("select * from club_members"), /permission denied/);
-  await as(owner);
+  await actAs(db, owner);
   const admin = await db.query("select student_id,email from club_members where email is not null");
   assert.ok(admin.rows.length >= 1);
-  await as(null);
+  await actAs(db, null);
 });
