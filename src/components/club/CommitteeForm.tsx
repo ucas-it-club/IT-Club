@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { aboutStep, committees, type Pair, type Question } from "@/lib/club/committee-forms";
-import { applicationSchema, majors, majorEnglishLabels } from "@/lib/club/model";
+import { applicationSchema, inLang, majors, majorEnglishLabels } from "@/lib/club/model";
 import { useRegistration } from "@/lib/club/registration";
 import { submissionError, submitApplication } from "@/lib/club/sheets";
 import { cn } from "@/lib/utils";
@@ -69,7 +69,7 @@ const chooseTitle: Pair = ["أي لجنة تريد الانضمام إليها؟
 export function CommitteeForm() {
   const { lang } = useClub();
   const ar = lang === "ar";
-  const t = ([a, en]: Pair) => (ar ? a : en);
+  const t = inLang(lang);
   const [cid, setCid] = useState<string | null>(null);
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState<Record<string, string[]>>({});

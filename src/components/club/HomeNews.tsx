@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { dateParts } from "@/lib/club/event-timing";
 import { contentImageUrls } from "@/lib/club/google-drive";
-import { local, type Content } from "@/lib/club/model";
+import { inLang, local, type Content } from "@/lib/club/model";
 import { itemPage } from "@/lib/club/paths";
 import { useClub } from "./club-context";
 import { ClubLink } from "./ClubContent";
@@ -11,6 +11,11 @@ import { ContentImage } from "./ContentImage";
 import { Reveal } from "./Reveal";
 import { slideCards } from "@/lib/club/card-slide";
 import { storyMark } from "@/lib/club/story-slider";
+
+const badges = {
+  upcoming: { className: "bg-primary text-primary-foreground", label: ["قادمة", "Upcoming"] },
+  past: { className: "bg-black/65 text-white", label: ["سابقة", "Past"] },
+} as const;
 
 export function topNews(news: Content[]) {
   return [...news]
@@ -221,14 +226,11 @@ export function Story({
         loading={eager ? "eager" : "lazy"}
         className="block aspect-video w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out motion-safe:group-hover:scale-[1.03]"
       />
-      {mark === "upcoming" && (
-        <span className="absolute top-2 start-2 rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-bold text-primary-foreground">
-          {ar ? "قادمة" : "Upcoming"}
-        </span>
-      )}
-      {mark === "past" && (
-        <span className="absolute top-2 start-2 rounded-full bg-black/65 px-2.5 py-0.5 text-[11px] font-bold text-white">
-          {ar ? "سابقة" : "Past"}
+      {mark && (
+        <span
+          className={`absolute top-2 start-2 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${badges[mark].className}`}
+        >
+          {inLang(lang)(badges[mark].label)}
         </span>
       )}
       <span

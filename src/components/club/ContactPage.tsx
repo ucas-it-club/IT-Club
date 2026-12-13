@@ -4,14 +4,15 @@ import { Link } from "@tanstack/react-router";
 import { useClub } from "./club-context";
 import { hrefOf } from "@/lib/club/paths";
 import { rememberFeedbackSource } from "@/lib/club/feedback";
+import { inLang, type Pair } from "@/lib/club/model";
 
 type Channel = {
   key: string;
-  name: [string, string];
+  name: Pair | string;
   Icon: ComponentType<{ size?: number; "aria-hidden"?: boolean }>;
   href: string;
-  action: [string, string];
-  note: [string, string];
+  action: Pair;
+  note: Pair;
 };
 
 const channels: Channel[] = [
@@ -44,6 +45,7 @@ const channels: Channel[] = [
 export function ContactPage() {
   const { lang, settings } = useClub();
   const ar = lang === "ar";
+  const t = inLang(lang);
   const email = settings.email?.trim();
   const Arrow = ar ? ArrowUpLeft : ArrowUpRight;
   const rows: Channel[] = email
@@ -51,7 +53,7 @@ export function ContactPage() {
         ...channels,
         {
           key: "email",
-          name: [email, email],
+          name: email,
           Icon: Mail,
           href: `mailto:${email}`,
           action: ["اكتب لنا", "Write to us"],
@@ -70,18 +72,22 @@ export function ContactPage() {
           <li key={key} className={`contact-row contact-row-${key}`}>
             <a
               href={href}
-              {...(key === "email" ? {} : { target: "_blank", rel: "noopener noreferrer" })}
+              {...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
               className="contact-row-link"
             >
               <Icon size={28} aria-hidden />
               <span className="contact-row-text">
-                <span className="contact-row-name" {...(key === "email" ? { dir: "ltr" } : {})}>
-                  {ar ? name[0] : name[1]}
-                </span>
-                <span className="contact-row-note">{ar ? note[0] : note[1]}</span>
+                {typeof name === "string" ? (
+                  <span className="contact-row-name" dir="ltr">
+                    {name}
+                  </span>
+                ) : (
+                  <span className="contact-row-name">{t(name)}</span>
+                )}
+                <span className="contact-row-note">{t(note)}</span>
               </span>
               <span className="contact-row-action">
-                {ar ? action[0] : action[1]}
+                {t(action)}
                 <Arrow size={18} aria-hidden />
               </span>
             </a>

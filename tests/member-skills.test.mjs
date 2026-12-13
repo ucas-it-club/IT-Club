@@ -1,27 +1,12 @@
-import { readFileSync } from "node:fs";
-import vm from "node:vm";
-import ts from "typescript";
 import { PGlite } from "@electric-sql/pglite";
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { migrate } from "./helpers/migrations.mjs";
 import { actAs, fakeSupabase, one } from "./helpers/supabase-fake.mjs";
+import { compile } from "./helpers/compile.mjs";
 
-const load = (file) => {
-  const out = {};
-  vm.runInNewContext(
-    ts.transpileModule(
-      readFileSync(file, "utf8").replaceAll("import.meta.env", "({ SSR: true })"),
-      {
-        compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-      },
-    ).outputText,
-    { exports: out, URL, URLSearchParams, AbortSignal, Response },
-  );
-  return out;
-};
-const skills = load("src/lib/club/skills.ts");
-const api = load("src/lib/club/public-api.ts");
+const skills = compile("src/lib/club/skills.ts");
+const api = compile("src/lib/club/public-api.ts");
 
 const users = {
   super_admin: "00000000-0000-4000-8000-000000000001",

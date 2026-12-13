@@ -13,9 +13,11 @@ export type ContentCollection = (typeof collections)[number];
 
 export type Lang = "ar" | "en";
 
+export type Pair = readonly [ar: string, en: string];
+
 export const inLang =
   (lang: Lang) =>
-  ([a, e]: readonly [string, string]) =>
+  ([a, e]: Pair) =>
     lang === "ar" ? a : e;
 
 export const collegeUrl: Record<Lang, string> = {

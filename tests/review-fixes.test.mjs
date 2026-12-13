@@ -1,23 +1,11 @@
-import { readFileSync } from "node:fs";
-import vm from "node:vm";
-import ts from "typescript";
 import { PGlite } from "@electric-sql/pglite";
 import assert from "node:assert/strict";
 import { migrate } from "./helpers/migrations.mjs";
 import { actAs, asService, fakeSupabase, one } from "./helpers/supabase-fake.mjs";
 import { before, after, beforeEach, test } from "node:test";
+import { compile } from "./helpers/compile.mjs";
 
-const source = readFileSync("src/lib/club/public-api.ts", "utf8").replaceAll(
-  "import.meta.env",
-  "({ SSR: true })",
-);
-const api = {};
-vm.runInNewContext(
-  ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText,
-  { exports: api, URL, URLSearchParams, AbortSignal, Response },
-);
+const api = compile("src/lib/club/public-api.ts");
 
 let db, memberId, shownEvent, hiddenEvent, formId, email, name;
 const owner = "00000000-0000-4000-8000-000000000001";

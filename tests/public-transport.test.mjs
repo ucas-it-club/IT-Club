@@ -1,23 +1,11 @@
-import { readFileSync } from "node:fs";
-import vm from "node:vm";
-import ts from "typescript";
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { createElement as h } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { club, close, hrefs, load, render, renderPage, text } from "./helpers/render.mjs";
+import { compile } from "./helpers/compile.mjs";
 
 after(close);
-
-function compile(path, context) {
-  const source = readFileSync(path, "utf8").replaceAll("import.meta.env", "({ SSR: true })");
-  const js = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText;
-  const exports = {};
-  vm.runInNewContext(js, { exports, URL, URLSearchParams, AbortSignal, Response, ...context });
-  return exports;
-}
 
 test("public reads use one stable order and propagate cancellation", async () => {
   const controller = new AbortController();

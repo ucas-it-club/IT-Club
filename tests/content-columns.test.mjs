@@ -1,21 +1,11 @@
-import { readFileSync } from "node:fs";
-import vm from "node:vm";
-import ts from "typescript";
 import { PGlite } from "@electric-sql/pglite";
 import { before, after, test } from "node:test";
 import assert from "node:assert/strict";
 import { migrate } from "./helpers/migrations.mjs";
 import { fakeSupabase, one } from "./helpers/supabase-fake.mjs";
+import { compile } from "./helpers/compile.mjs";
 
-const source = readFileSync("src/lib/club/public-api.ts", "utf8").replaceAll(
-  "import.meta.env",
-  "({ SSR: true })",
-);
-const js = ts.transpileModule(source, {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-}).outputText;
-const api = {};
-vm.runInNewContext(js, { exports: api, URL, URLSearchParams, AbortSignal, Response });
+const api = compile("src/lib/club/public-api.ts");
 
 const plain = (value) => JSON.parse(JSON.stringify(value));
 

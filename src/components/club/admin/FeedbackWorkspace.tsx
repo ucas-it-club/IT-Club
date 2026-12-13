@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ClipboardCopy, ExternalLink } from "lucide-react";
 import { BrandButton } from "../BrandButton";
 import { DeleteButton } from "./DeleteButton";
+import { inLang } from "@/lib/club/model";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -32,7 +33,7 @@ const feedbackKey = ["club-feedback"];
 const all: [string, string] = ["الكل", "All"];
 
 export function FeedbackWorkspace({ ar }: { ar: boolean }) {
-  const t = ([a, e]: readonly [string, string]) => (ar ? a : e);
+  const t = inLang(ar ? "ar" : "en");
   const queryClient = useQueryClient();
   const [kind, setKind] = useState<FeedbackKind | "all">("all");
   const [status, setStatus] = useState<FeedbackStatus | "all">("all");
