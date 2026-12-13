@@ -34,11 +34,6 @@
       "count": 1
     }
   },
-  "tests/ask-page.test.mjs": {
-    "local/no-comments": {
-      "count": 1
-    }
-  },
   "tests/card-slide.test.mjs": {
     "local/no-comments": {
       "count": 4
