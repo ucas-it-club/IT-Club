@@ -1,6 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import assert from "node:assert/strict";
 import { applyMigration, migrate } from "./helpers/migrations.mjs";
+import { actAs, fakeSupabase, one } from "./helpers/supabase-fake.mjs";
 import { before, after, test } from "node:test";
 
 let db;
@@ -37,18 +38,9 @@ const achievement = (extra = {}) => ({
   ...extra,
 });
 
-async function as(id) {
-  await db.exec("reset role");
-  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [id || ""]);
-  await db.exec("set role " + (id ? "authenticated" : "anon"));
-}
-const one = async (sql, params = []) => (await db.query(sql, params)).rows[0];
-
 before(async () => {
   db = new PGlite();
-  await db.exec(
-    `create role anon;create role authenticated;create schema auth;create schema storage;create table auth.users(id uuid primary key,email text);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth,storage to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);alter table storage.objects enable row level security;grant select,insert,delete on storage.objects to authenticated;create function storage.foldername(text) returns text[] language sql as $$select string_to_array($1,'/')$$;`,
-  );
+  await fakeSupabase(db);
   await migrate(db, { before: "achievement_columns" });
   for (const [id, role] of [
     [owner, "super_admin"],
@@ -67,7 +59,7 @@ before(async () => {
       ]);
   }
   // Legacy rows are written the way the live admin writes them today: data only.
-  await as(owner);
+  await actAs(db, owner);
   for (const data of [
     achievement({
       type: "project",
@@ -101,6 +93,7 @@ test("every legacy achievement keeps identical values, now in typed columns", as
   assert.equal(legacy.length, 3);
   for (const row of legacy) {
     const now = await one(
+      db,
       `select a.*, to_char(a.date,'YYYY-MM-DD') day_text, club_private.achievement_data(a) rebuilt
        from club_achievements a where id=$1`,
       [row.id],
@@ -129,7 +122,7 @@ test("every legacy achievement keeps identical values, now in typed columns", as
 
 test("a save from the live admin (data only) fills the columns", async () => {
   const id = legacy[2].id;
-  await as(events);
+  await actAs(db, events);
   const data = achievement({
     title_en: "Renamed by old admin",
     date: "2026-11-15",
@@ -139,6 +132,7 @@ test("a save from the live admin (data only) fills the columns", async () => {
   });
   await db.query("update club_achievements set data=$1 where id=$2", [JSON.stringify(data), id]);
   const row = await one(
+    db,
     "select title_en,to_char(date,'YYYY-MM-DD') day_text,status,requirements_en,data,updated_by from club_achievements where id=$1",
     [id],
   );
@@ -148,12 +142,13 @@ test("a save from the live admin (data only) fills the columns", async () => {
   assert.deepEqual(row.requirements_en, { location: "Hall" });
   assert.deepEqual(row.data, data, "data is stored as sent");
   assert.equal(row.updated_by, events, "audit still runs");
-  await as(null);
+  await actAs(db, null);
 });
 
 test("a column save keeps data in step", async () => {
-  await as(comms);
+  await actAs(db, comms);
   const created = await one(
+    db,
     `insert into club_achievements(title,title_en,type,committee,date,summary,summary_en,
        participants,participants_en,status,requirements,requirements_en)
      values('عنوان','Column achievement','media','relations','2026-12-01','ملخص','Summary',
@@ -177,14 +172,14 @@ test("a column save keeps data in step", async () => {
     "update club_achievements set evidence_url='https://example.org/e', status='approved' where id=$1",
     [created.id],
   );
-  const updated = await one("select data from club_achievements where id=$1", [created.id]);
+  const updated = await one(db, "select data from club_achievements where id=$1", [created.id]);
   assert.equal(updated.data.evidenceUrl, "https://example.org/e");
   assert.equal(updated.data.status, "approved");
-  await as(null);
+  await actAs(db, null);
 });
 
 test("checks reject bad values, whether written as columns or as data", async () => {
-  await as(owner);
+  await actAs(db, owner);
   const id = legacy[0].id;
   for (const [sql, name] of [
     ["title_en=' '", "club_achievements_title_en"],
@@ -216,7 +211,7 @@ test("checks reject bad values, whether written as columns or as data", async ()
     db.query("insert into club_achievements(data) values($1)", [JSON.stringify(missing)]),
     /summary/,
   );
-  await as(null);
+  await actAs(db, null);
 });
 
 test("every role keeps exactly today's access", async () => {
@@ -224,7 +219,7 @@ test("every role keeps exactly today's access", async () => {
   const ids = {};
   for (const committee of committees)
     ids[committee] = (
-      await one("insert into club_achievements(data) values($1) returning id", [
+      await one(db, "insert into club_achievements(data) values($1) returning id", [
         JSON.stringify(achievement({ committee, title_en: "Access " + committee })),
       ])
     ).id;
@@ -232,7 +227,7 @@ test("every role keeps exactly today's access", async () => {
     for (const committee of committees) {
       const ok = mine.includes(committee);
       const id = ids[committee];
-      await as(who);
+      await actAs(db, who);
       const seen = await db.query("select id from club_achievements where id=$1", [id]);
       assert.equal(seen.rows.length, ok ? 1 : 0, `${who} reads ${committee}`);
       const byData = await db.query("update club_achievements set data=data where id=$1", [id]);
@@ -275,7 +270,7 @@ test("every role keeps exactly today's access", async () => {
   }
   // Least access first, so refused deletes meet rows that still exist.
   for (const [who, mine] of Object.entries(allowed).reverse()) {
-    await as(who);
+    await actAs(db, who);
     for (const committee of committees) {
       const removed = await db.query("delete from club_achievements where id=$1", [ids[committee]]);
       if (!mine.includes(committee))
@@ -285,13 +280,13 @@ test("every role keeps exactly today's access", async () => {
   await db.exec("reset role");
   assert.equal(
     (
-      await one("select count(*)::int n from club_achievements where id=any($1)", [
+      await one(db, "select count(*)::int n from club_achievements where id=any($1)", [
         Object.values(ids),
       ])
     ).n,
     0,
     "every row was deleted by a role allowed to",
   );
-  await as(null);
+  await actAs(db, null);
   await assert.rejects(db.query("select id from club_achievements"), /permission denied/);
 });
