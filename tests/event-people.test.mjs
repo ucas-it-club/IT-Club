@@ -1,6 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import assert from "node:assert/strict";
 import { migrate } from "./helpers/migrations.mjs";
+import { actAs, fakeSupabase } from "./helpers/supabase-fake.mjs";
 import { before, after, test } from "node:test";
 
 let db, eventId, memberId;
@@ -30,11 +31,6 @@ const outside = (n, extra = {}) => ({
   ...extra,
 });
 
-async function as(id) {
-  await db.exec("reset role");
-  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [id || ""]);
-  await db.exec("set role " + (id ? "authenticated" : "anon"));
-}
 const save = (people, id = eventId) =>
   db.query("select club_save_event_people($1,$2)", [id, JSON.stringify(people)]);
 const people = async () =>
@@ -47,9 +43,7 @@ const people = async () =>
 
 before(async () => {
   db = new PGlite();
-  await db.exec(
-    `create role anon;create role authenticated;create schema auth;create schema storage;create table auth.users(id uuid primary key,email text);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth,storage to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);alter table storage.objects enable row level security;grant select,insert,delete on storage.objects to authenticated;create function storage.foldername(text) returns text[] language sql as $$select string_to_array($1,'/')$$;`,
-  );
+  await fakeSupabase(db);
   await migrate(db, { before: "drop_content_data" });
   for (const [id, role] of [
     [owner, "super_admin"],
@@ -90,16 +84,16 @@ after(async () => db?.close());
 
 test("only event managers can save people", async () => {
   for (const id of [null, outsider, media]) {
-    await as(id);
+    await actAs(db, id);
     await assert.rejects(() => save([outside(1)]), id ? /Event access required/ : /permission/);
   }
-  await as(events);
+  await actAs(db, events);
   await save([outside(1)]);
   assert.equal((await people()).length, 1);
 });
 
 test("saves members and outside people in order, with links and one-language bios", async () => {
-  await as(events);
+  await actAs(db, events);
   await save([
     {
       role: "presenter",
@@ -129,7 +123,7 @@ test("saves members and outside people in order, with links and one-language bio
 });
 
 test("reorders by saving the list again", async () => {
-  await as(events);
+  await actAs(db, events);
   await save([outside(1), outside(2), outside(3)]);
   await save([outside(3), outside(1), outside(2)]);
   assert.deepEqual(
@@ -139,7 +133,7 @@ test("reorders by saving the list again", async () => {
 });
 
 test("at most six presenters and six organizers", async () => {
-  await as(events);
+  await actAs(db, events);
   const six = [1, 2, 3, 4, 5, 6].map((n) => outside(n));
   await save(six);
   await assert.rejects(() => save([...six, outside(7)]), /At most 6/);
@@ -147,7 +141,7 @@ test("at most six presenters and six organizers", async () => {
 });
 
 test("rejects bad rows", async () => {
-  await as(events);
+  await actAs(db, events);
   for (const bad of [
     outside(1, { linkedin_url: "http://linkedin.com/in/x" }),
     outside(1, { github_url: "javascript:alert(1)" }),
@@ -161,7 +155,7 @@ test("rejects bad rows", async () => {
 });
 
 test("an event save without presenter keys, then the people save, keeps the full list", async () => {
-  await as(events);
+  await actAs(db, events);
   await save([outside(1), outside(2)]);
   await db.query("update club_events set data=$1 where id=$2", [
     JSON.stringify(eventData({ title_en: "Renamed event" })),
@@ -178,12 +172,12 @@ test("an event save without presenter keys, then the people save, keeps the full
 });
 
 test("deleting a member keeps the event's copy of their name and bio", async () => {
-  await as(events);
+  await actAs(db, events);
   await save([
     { role: "presenter", member_id: memberId, name: "عضو النادي", bio: "نبذة" },
     { role: "organizer", member_id: memberId, name: "عضو النادي" },
   ]);
-  await as(owner);
+  await actAs(db, owner);
   await db.query("delete from club_members where id=$1", [memberId]);
   const rows = await people();
   assert.deepEqual(

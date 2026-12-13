@@ -1,6 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import assert from "node:assert/strict";
 import { applyMigration, migrate } from "./helpers/migrations.mjs";
+import { actAs, fakeSupabase } from "./helpers/supabase-fake.mjs";
 import { before, after, test } from "node:test";
 
 let db, eventId, memberId, legacyId;
@@ -9,11 +10,6 @@ const owner = "00000000-0000-4000-8000-000000000001",
   media = "00000000-0000-4000-8000-000000000003",
   outsider = "00000000-0000-4000-8000-000000000004";
 
-async function as(id) {
-  await db.exec("reset role");
-  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [id || ""]);
-  await db.exec("set role " + (id ? "authenticated" : "anon"));
-}
 const save = (people) =>
   db.query("select club_save_event_people($1,$2)", [eventId, JSON.stringify(people)]);
 const rows = async () =>
@@ -36,9 +32,7 @@ const work = (extra = {}) => ({
 
 before(async () => {
   db = new PGlite();
-  await db.exec(
-    `create role anon;create role authenticated;create schema auth;create schema storage;create table auth.users(id uuid primary key,email text);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth,storage to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);alter table storage.objects enable row level security;grant select,insert,delete on storage.objects to authenticated;create function storage.foldername(text) returns text[] language sql as $$select string_to_array($1,'/')$$;`,
-  );
+  await fakeSupabase(db);
   await migrate(db, { before: "event_contributions" });
   for (const [id, role] of [
     [owner, "super_admin"],
@@ -79,7 +73,7 @@ before(async () => {
 after(async () => db?.close());
 
 test("existing presenters carry over shown on the Event page", async () => {
-  await as(null);
+  await actAs(db, null);
   const { rows: seen } = await db.query(
     "select id, name, show_on_event_page from club_event_people where event_id=$1",
     [eventId],
@@ -88,12 +82,12 @@ test("existing presenters carry over shown on the Event page", async () => {
 });
 
 test("visitors read only shown rows and never the private columns", async () => {
-  await as(events);
+  await actAs(db, events);
   await save([
     { id: legacyId, role: "presenter", name: "ضيف قديم", bio: "نبذة", hours: 2 },
     work(),
   ]);
-  await as(null);
+  await actAs(db, null);
   const { rows: seen } = await db.query(
     "select role, name from club_event_people where event_id=$1",
     [eventId],
@@ -109,19 +103,19 @@ test("visitors read only shown rows and never the private columns", async () => 
       column,
     );
   for (const id of [outsider, media]) {
-    await as(id);
+    await actAs(db, id);
     assert.equal((await db.query("select id from club_event_people")).rows.length, 0, id);
   }
-  await as(events);
+  await actAs(db, events);
   assert.equal((await rows()).length, 2);
 });
 
 test("saving again keeps hours, proof, details and the first approver", async () => {
-  await as(events);
+  await actAs(db, events);
   await save([work()]);
   const [first] = await rows();
   assert.equal(first.approved_by, events);
-  await as(owner);
+  await actAs(db, owner);
   await save([{ ...work({ hours: 4 }), id: first.id }, work({ role: "coordination", hours: 1 })]);
   const [coordination, design] = await rows();
   assert.equal(coordination.role, "coordination");
@@ -134,7 +128,7 @@ test("saving again keeps hours, proof, details and the first approver", async ()
 });
 
 test("new roles are not capped at six; presenters still are", async () => {
-  await as(events);
+  await actAs(db, events);
   await save([1, 2, 3, 4, 5, 6, 7, 8].map((n) => work({ role: "media_coverage", hours: n })));
   assert.equal((await rows()).length, 8);
   const presenter = (n) => ({ role: "presenter", name: "ضيف " + n, bio: "نبذة" });
@@ -142,7 +136,7 @@ test("new roles are not capped at six; presenters still are", async () => {
 });
 
 test("rejects bad contributions", async () => {
-  await as(events);
+  await actAs(db, events);
   for (const bad of [
     work({ member_id: null }),
     work({ hours: 0 }),
