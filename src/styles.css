@@ -350,6 +350,9 @@
    While they move, the stage clips at its own left and right edges with a hard cut, so
    cards are seen in the same box as at rest: one leaves across one edge, one enters
    across the other, and nothing passes over the arrows outside it. */
+.hs-stage {
+  overflow-anchor: none;
+}
 .hs-stage[data-sliding] {
   overflow-x: clip;
 }
