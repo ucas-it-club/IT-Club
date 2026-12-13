@@ -1,4 +1,4 @@
-import { eventDisplayStatus, eventHasEnded } from "./event-timing.ts";
+import { eventDisplayStatus, eventHasEnded } from "./event-timing";
 import type { Content } from "./model";
 
 const byDate = (a: Content, b: Content) => (a.date || "").localeCompare(b.date || "");

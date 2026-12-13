@@ -13,6 +13,11 @@ export type ContentCollection = (typeof collections)[number];
 
 export type Lang = "ar" | "en";
 
+export const inLang =
+  (lang: Lang) =>
+  ([a, e]: readonly [string, string]) =>
+    lang === "ar" ? a : e;
+
 export const collegeUrl: Record<Lang, string> = {
   ar: "https://www.ucas.edu.ps/",
   en: "https://en.ucas.edu.ps/",

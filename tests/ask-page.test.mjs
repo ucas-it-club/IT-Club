@@ -1,10 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { after, test } from "node:test";
 import vm from "node:vm";
 import { createElement as h } from "react";
-import ts from "typescript";
-import { isTestMode, track } from "../src/lib/club/ask-track.ts";
 import { club, close, hrefs, load, render, renderPage, text } from "./helpers/render.mjs";
 
 after(close);
@@ -38,32 +35,28 @@ test("the site navigation never links to /ask", async () => {
 
 test("the sitemap leaves /ask out", async () => {
   let serve;
-  const source = readFileSync("supabase/functions/sitemap/index.ts", "utf8");
-  const js = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText;
-  vm.runInNewContext(js, {
-    exports: {},
-    URL,
-    URLSearchParams,
-    AbortSignal,
-    Response,
-    fetch: async () => Response.json([]),
-    Deno: {
-      env: {
-        get: (name) =>
-          name === "SUPABASE_URL" ? "https://example.supabase.co" : '{"default":"test"}',
-      },
-      serve: (handler) => {
-        serve = handler;
-      },
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => Response.json([]);
+  globalThis.Deno = {
+    env: {
+      get: (name) =>
+        name === "SUPABASE_URL" ? "https://example.supabase.co" : '{"default":"test"}',
     },
-  });
-  const response = await serve(new Request("https://example.test?site=https://club.example"));
-  const xml = await response.text();
+    serve: (handler) => {
+      serve = handler;
+    },
+  };
+  try {
+    await load("/supabase/functions/sitemap/index.ts");
+    const response = await serve(new Request("https://example.test?site=https://club.example"));
+    const xml = await response.text();
 
-  assert.match(xml, /club\.example\/about/);
-  assert.doesNotMatch(xml, /\/ask/);
+    assert.match(xml, /club\.example\/about/);
+    assert.doesNotMatch(xml, /\/ask/);
+  } finally {
+    globalThis.fetch = realFetch;
+    delete globalThis.Deno;
+  }
 });
 
 const bootScript = async () => {
@@ -102,7 +95,8 @@ const browser = (hostname, search = "") => {
   return beacons;
 };
 
-test("the page counts visits on the live site only", () => {
+test("the page counts visits on the live site only", async () => {
+  const { track } = await load("/src/lib/club/ask-track.ts");
   const live = browser("ucas.example");
   track("/ask");
   assert.equal(live.length, 1);
@@ -116,7 +110,8 @@ test("the page counts visits on the live site only", () => {
   assert.equal(skipped.length, 0);
 });
 
-test("?test turns test mode on until ?test=off", () => {
+test("?test turns test mode on until ?test=off", async () => {
+  const { isTestMode } = await load("/src/lib/club/ask-track.ts");
   browser("ucas.example", "?test");
   assert.equal(isTestMode(), true);
 

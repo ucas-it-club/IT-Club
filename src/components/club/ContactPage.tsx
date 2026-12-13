@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import { ArrowUpLeft, ArrowUpRight, Facebook, Instagram, Linkedin, Mail } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useClub } from "./club-context";
+import { inLang } from "@/lib/club/model";
 import { hrefOf } from "@/lib/club/paths";
 import { rememberFeedbackSource } from "@/lib/club/feedback";
 
@@ -44,6 +45,7 @@ const channels: Channel[] = [
 export function ContactPage() {
   const { lang, settings } = useClub();
   const ar = lang === "ar";
+  const t = inLang(lang);
   const email = settings.email?.trim();
   const Arrow = ar ? ArrowUpLeft : ArrowUpRight;
   const rows: Channel[] = email
@@ -75,13 +77,13 @@ export function ContactPage() {
             >
               <Icon size={24} aria-hidden />
               <span className="contact-row-text">
-                <span className="contact-row-name">{ar ? name[0] : name[1]}</span>
+                <span className="contact-row-name">{t(name)}</span>
                 <span className="contact-row-handle" dir="ltr">
                   {handle}
                 </span>
               </span>
               <span className="contact-row-action">
-                {ar ? action[0] : action[1]}
+                {t(action)}
                 <Arrow size={16} aria-hidden />
               </span>
             </a>

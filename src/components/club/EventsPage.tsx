@@ -12,8 +12,8 @@ function useEvents() {
   const { lang, data } = useClub();
   const ar = lang === "ar";
   const both = (a?: string, e?: string) => (ar ? a : e) || a || "";
-  const { story, archive } = storyEvents(data.events);
-  const past = archive.map((item) => ({
+  const slider = storyEvents(data.events);
+  const archive = slider.archive.map((item) => ({
     item,
     title: local(item, "title", lang),
     type: both(item.eventType, item.eventType_en),
@@ -24,7 +24,7 @@ function useEvents() {
     src: contentImageUrls(item)[0],
     path: itemPage("events", item, data),
   }));
-  return { ar, lang, story, past };
+  return { ar, lang, story: slider.story, archive };
 }
 
 function Head({ ar }: { ar: boolean }) {
@@ -36,9 +36,9 @@ function Head({ ar }: { ar: boolean }) {
 }
 
 export function EventsPage() {
-  const { ar, lang, story, past } = useEvents();
-  const years: { year: string; months: { month: string; events: typeof past }[] }[] = [];
-  for (const e of past) {
+  const { ar, lang, story, archive } = useEvents();
+  const years: { year: string; months: { month: string; events: typeof archive }[] }[] = [];
+  for (const e of archive) {
     const year = e.date?.year ?? "—";
     const month = e.date?.month ?? "—";
     let y = years.find((group) => group.year === year);

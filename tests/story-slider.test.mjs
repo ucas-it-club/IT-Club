@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
-import { storyEvents, storyMark } from "../src/lib/club/story-slider.ts";
+import { after, test } from "node:test";
+import { close, load } from "./helpers/render.mjs";
+
+after(close);
+
+const { storyEvents, storyMark } = await load("/src/lib/club/story-slider.ts");
 
 const now = new Date("2026-10-06T09:00:00Z");
 const event = (id, date, extra = {}) => ({

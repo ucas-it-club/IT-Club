@@ -1,8 +1,13 @@
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
-import { test } from "node:test";
+import { after, test } from "node:test";
 import assert from "node:assert/strict";
+import { createElement as h } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { club, close, hrefs, load, render, renderPage, text } from "./helpers/render.mjs";
+
+after(close);
 
 function compile(path, context) {
   const source = readFileSync(path, "utf8").replaceAll("import.meta.env", "({ SSR: true })");
@@ -274,14 +279,24 @@ test("SSR public data survives worker-isolate restarts in the edge cache", async
   assert.equal(stored.size, 1);
 });
 
-test("floating join waits for the real registration capacity", () => {
-  const source = readFileSync("src/components/club/FloatingJoin.tsx", "utf8");
+test("floating join waits for the real registration capacity", async () => {
+  const { FloatingJoin } = await load("/src/components/club/FloatingJoin.tsx");
+  const join = async (registrationOpen, registration) => {
+    const client = new QueryClient();
+    if (registration) client.setQueryData(["club-registration"], registration);
+    const markup = await render(
+      h(QueryClientProvider, { client }, h(FloatingJoin, { ar: false })),
+      { lang: "en", settings: { registrationOpen } },
+    );
+    client.clear();
+    return hrefs(markup).includes("/en/join");
+  };
+  const capacity = { enabled: true, open: true, limit: 100, count: 10, remaining: 90 };
 
-  assert.match(source, /useRegistration\(settings\.registrationOpen === true\)/);
-  assert.match(
-    source,
-    /if \(!settings\.registrationOpen \|\| registration\.open !== true\) return null/,
-  );
+  assert.equal(await join(true, capacity), true);
+  assert.equal(await join(false, capacity), false);
+  assert.equal(await join(true, undefined), false);
+  assert.equal(await join(true, { ...capacity, count: 100, remaining: 0 }), false);
 });
 
 test("admin article search matches Arabic, English, dates, and ignores Arabic marks", () => {
@@ -327,9 +342,12 @@ test("rich text preserves supported formatting and removes unsafe markup", () =>
   assert.match(richText.richTextHtml(goals[0]), /<strong>/);
 });
 
-test("the footer never renders an application link", () => {
-  const source = readFileSync("src/components/club/SiteFooter.tsx", "utf8");
+test("the footer never renders an application link", async () => {
+  for (const url of ["/en/about", "/about"]) {
+    const markup = await renderPage(url, club({}, { registrationOpen: true }));
+    const footer = markup.match(/<footer[\s\S]*<\/footer>/)[0];
 
-  assert.doesNotMatch(source, /hrefOf\(lang, ["']join["']\)/);
-  assert.doesNotMatch(source, /Apply to join|طلب الانضمام/);
+    assert.ok(!hrefs(footer).some((href) => /\/join\b/.test(href)));
+    assert.doesNotMatch(text(footer), /Apply to join|طلب الانضمام/);
+  }
 });
