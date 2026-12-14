@@ -1,6 +1,17 @@
 import { useRef, useState, type FormEvent } from "react";
-import { ArrowLeft, ArrowRight, Clapperboard, Handshake, Zap, type LucideIcon } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Clapperboard,
+  Facebook,
+  Handshake,
+  Instagram,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
 import { BrandButton } from "./BrandButton";
+import { brandButtonClass } from "./brand-button-styles";
 import { useClub } from "./club-context";
 import { DialCodeSelect } from "./DialCodeSelect";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -15,8 +26,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { aboutStep, committees, type Pair, type Question } from "@/lib/club/committee-forms";
-import { applicationSchema, inLang, majors, majorEnglishLabels } from "@/lib/club/model";
-import { useRegistration } from "@/lib/club/registration";
+import {
+  applicationSchema,
+  inLang,
+  majors,
+  majorEnglishLabels,
+  safeUrl,
+  type Lang,
+} from "@/lib/club/model";
+import { hrefOf } from "@/lib/club/paths";
 import { submissionError, submitApplication } from "@/lib/club/sheets";
 import { cn } from "@/lib/utils";
 import { ZodError } from "zod";
@@ -66,8 +84,53 @@ const icons: Record<string, LucideIcon> = {
 };
 const chooseTitle: Pair = ["أي لجنة تريد الانضمام إليها؟", "Which committee do you want to join?"];
 
+const closedCard =
+  "mx-auto mt-6 max-w-3xl rounded-[2rem] border border-border bg-card p-8 text-center shadow-card sm:mt-8 sm:p-12";
+
+function JoinClosed({ lang }: { lang: Lang }) {
+  const { settings } = useClub();
+  const t = inLang(lang);
+  const follow = [
+    [safeUrl(settings.instagram), Instagram, ["إنستغرام", "Instagram"]],
+    [safeUrl(settings.facebook), Facebook, ["فيسبوك", "Facebook"]],
+  ] as const;
+
+  return (
+    <section className={closedCard}>
+      <h1 className="text-balance text-3xl font-extrabold">
+        {t(["الانضمام إلى النادي", "Joining the club"])}
+      </h1>
+      <p className="mx-auto mt-3 max-w-prose text-pretty leading-7 text-muted-foreground">
+        {t([
+          "باب الانضمام مغلق حاليًا. تابعنا على إنستغرام وفيسبوك لتعرف متى يُفتح من جديد.",
+          "Applications are closed right now. Follow us on Instagram or Facebook to hear when they open again.",
+        ])}
+      </p>
+      <div className="mt-6 flex flex-wrap justify-center gap-3">
+        {follow.map(
+          ([href, Icon, name]) =>
+            href && (
+              <a
+                key={href}
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer me"
+                className={brandButtonClass("primary")}
+              >
+                <Icon className="size-4" aria-hidden /> {t(name)}
+              </a>
+            ),
+        )}
+        <Link to={hrefOf(lang, "contact")} className={brandButtonClass("outline")}>
+          {t(["تواصل معنا", "Contact us"])}
+        </Link>
+      </div>
+    </section>
+  );
+}
+
 export function CommitteeForm() {
-  const { lang } = useClub();
+  const { lang, settings } = useClub();
   const ar = lang === "ar";
   const t = inLang(lang);
   const [cid, setCid] = useState<string | null>(null);
@@ -80,10 +143,10 @@ export function CommitteeForm() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const [refused, setRefused] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const requestId = useRef<string | undefined>(undefined);
-  const registration = useRegistration();
 
   const committee = committees.find((c) => c.id === cid);
   const panelsOf = (c: (typeof committees)[number]): Panel[] =>
@@ -234,7 +297,7 @@ export function CommitteeForm() {
             })()
           : submissionError(err, ar),
       );
-      if (err instanceof Error && err.message === "JOIN_CLOSED") registration.markClosed();
+      if (err instanceof Error && err.message === "JOIN_CLOSED") setRefused(true);
     } finally {
       setBusy(false);
     }
@@ -452,19 +515,7 @@ export function CommitteeForm() {
       </div>
     );
 
-  if (registration.open !== true)
-    return (
-      <p role="status" className={cn(card, "p-8 text-center font-bold text-primary")}>
-        {registration.failed
-          ? t([
-              "استقبال الطلبات غير متاح حالياً. حاول لاحقاً.",
-              "Applications are currently unavailable. Please try later.",
-            ])
-          : registration.loading
-            ? t(["جارٍ التحقق من استقبال الطلبات…", "Checking registration availability…"])
-            : t(["تم وقف استقبال الأعضاء الجدد", "New membership applications are closed."])}
-      </p>
-    );
+  if (!settings.registrationOpen || refused) return <JoinClosed lang={lang} />;
 
   const panels: Panel[] = [
     { id: "about", scope: "", ...aboutStep },
