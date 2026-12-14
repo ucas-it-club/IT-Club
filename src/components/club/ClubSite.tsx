@@ -269,8 +269,10 @@ export function Missing() {
   return (
     <>
       <Heading ar="الصفحة غير موجودة" en="Page not found" />
-      <div className="text-center">
+      <div className="flex flex-wrap justify-center gap-3">
         <ClubLink>{lang === "ar" ? "العودة للرئيسية" : "Back to home"}</ClubLink>
+        <ClubLink path="events">{lang === "ar" ? "الفعاليات" : "Events"}</ClubLink>
+        <ClubLink path="contact">{lang === "ar" ? "تواصل معنا" : "Contact"}</ClubLink>
       </div>
     </>
   );
