@@ -1,11 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import { useClub } from "./club-context";
+import { applicationsOpen } from "@/lib/club/model";
 import { hrefOf } from "@/lib/club/paths";
 import mascot from "@/assets/club-mascot.webp";
 
 export function FloatingJoin({ ar }: { ar: boolean }) {
   const { settings } = useClub();
-  if (settings.registrationOpen !== true) return null;
+  if (!applicationsOpen(settings)) return null;
 
   return (
     <Link

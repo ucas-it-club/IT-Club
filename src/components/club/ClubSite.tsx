@@ -308,18 +308,6 @@ export function ContentPage() {
         <AdminPanel />
       </Suspense>
     );
-  if (page === "join")
-    return (
-      <Suspense
-        fallback={
-          <div role="status" className="flex min-h-[45vh] items-center justify-center">
-            <span>{lang === "ar" ? "جارٍ تجهيز نموذج الانضمام…" : "Preparing the join form…"}</span>
-          </div>
-        }
-      >
-        <JoinForm />
-      </Suspense>
-    );
   if (page === "contact")
     return (
       <Suspense fallback={<LoadingView />}>
@@ -358,6 +346,18 @@ export function ContentPage() {
           ? "تعذر تحميل المحتوى. يرجى تحديث الصفحة والمحاولة مجددًا."
           : "Content could not be loaded. Please refresh and try again."}
       </p>
+    );
+  if (page === "join")
+    return (
+      <Suspense
+        fallback={
+          <div role="status" className="flex min-h-[45vh] items-center justify-center">
+            <span>{lang === "ar" ? "جارٍ تجهيز نموذج الانضمام…" : "Preparing the join form…"}</span>
+          </div>
+        }
+      >
+        <JoinForm />
+      </Suspense>
     );
   if (!page)
     return (

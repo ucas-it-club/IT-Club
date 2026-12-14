@@ -75,7 +75,7 @@ export async function renderPage(url, loaded = club()) {
   const { ClubSite, ContentPage } = await load("/src/components/club/ClubSite.tsx");
   const { clubPublicKey } = await load("/src/lib/club/query-keys.ts");
   const queryClient = new QueryClient();
-  queryClient.setQueryData(clubPublicKey, loaded);
+  if (loaded) queryClient.setQueryData(clubPublicKey, loaded);
 
   const markup = await html(
     url,

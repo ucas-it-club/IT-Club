@@ -219,6 +219,8 @@ export type Settings = {
   github: string;
 };
 
+export const applicationsOpen = (settings: Settings) => settings.registrationOpen === true;
+
 export const emptySettings: Settings = {
   teamVisible: true,
   vision: "",

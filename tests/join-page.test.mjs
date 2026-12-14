@@ -15,13 +15,13 @@ const h1s = (markup) =>
 const closedCopy = {
   "/join": {
     h1: "الانضمام إلى النادي",
-    sentence: "باب الانضمام مغلق حاليًا. تابعنا على إنستغرام وفيسبوك لتعرف متى يُفتح من جديد.",
+    sentence: "باب الانضمام مغلق حاليًا. استخدم الروابط أدناه لتعرف متى يُفتح من جديد.",
     contact: "/contact",
   },
   "/en/join": {
     h1: "Joining the club",
     sentence:
-      "Applications are closed right now. Follow us on Instagram or Facebook to hear when they open again.",
+      "Applications are closed right now. Use the links below to hear when they open again.",
     contact: "/en/contact",
   },
 };
@@ -45,6 +45,32 @@ test("a link whose URL is empty in the club settings is left out of the closed p
   const markup = await renderPage("/join", club({}, { instagram: "", facebook: links.facebook }));
 
   assert.deepEqual(hrefs(main(markup)), [links.facebook, "/contact"]);
+});
+
+test("with both follow links empty the closed page offers only Contact and tells no one to follow", async () => {
+  const markup = await renderPage("/join", club({}, { instagram: "", facebook: "" }));
+  const page = main(markup);
+
+  assert.deepEqual(hrefs(page), ["/contact"]);
+  assert.doesNotMatch(text(page), /follow|تابعنا|إنستغرام|فيسبوك|Instagram|Facebook/i);
+});
+
+test("a follow link that is not https is left out of the closed page", async () => {
+  const markup = await renderPage(
+    "/join",
+    club({}, { instagram: "http://instagram.com/ucas.it.club", facebook: links.facebook }),
+  );
+
+  assert.deepEqual(hrefs(main(markup)), [links.facebook, "/contact"]);
+});
+
+test("while the club data loads the join page shows neither the closed card nor the form", async () => {
+  const markup = await renderPage("/join", null);
+  const page = main(markup);
+
+  assert.match(page, /role="status"/);
+  assert.doesNotMatch(text(page), /مغلق|closed/);
+  assert.doesNotMatch(page, /<form/);
 });
 
 test("with applications open the form renders at once with no checking text", async () => {

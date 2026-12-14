@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, ChevronDown, Instagram } from "lucide-react";
 import { brandButtonClass } from "./brand-button-styles";
 import { useClub } from "./club-context";
 import { hrefOf } from "@/lib/club/paths";
-import { local, safeUrl, type Lang } from "@/lib/club/model";
+import { applicationsOpen, local, safeUrl, type Lang } from "@/lib/club/model";
 import { contentImageUrls } from "@/lib/club/google-drive";
 import { dateParts, eventDisplayStatus } from "@/lib/club/event-timing";
 import bracketLeft from "@/assets/logo/bracket-left.webp";
@@ -34,7 +34,7 @@ function useFacts() {
     members: data.members.length,
     committees: committeeIds.filter((id) => data.members.some((m) => m.committee === id)).length,
     events: data.events.length,
-    open: Boolean(settings.registrationOpen),
+    open: applicationsOpen(settings),
     instagram: safeUrl(settings.instagram),
     photos: data.events.flatMap((item) => contentImageUrls(item)).slice(0, 6),
     next: next ? local(next, "title", lang) : "",
@@ -73,7 +73,6 @@ function FollowLink({ instagram, lang }: { instagram: string | undefined; lang: 
   const ar = lang === "ar";
   const className = brandButtonClass("primary", "lg");
 
-  // Without an Instagram link the button must not promise Instagram: it says where it goes.
   return instagram ? (
     <a href={instagram} target="_blank" rel="noopener noreferrer" className={className}>
       <Instagram size={20} aria-hidden="true" />

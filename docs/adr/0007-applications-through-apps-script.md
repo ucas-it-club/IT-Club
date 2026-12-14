@@ -1,5 +1,7 @@
 # Committee applications go through Google Apps Script
 
+Status: the join page no longer asks Apps Script whether applications are open; see [ADR 0014](0014-applications-open-from-the-setting.md).
+
 Join applications and the open/closed flag live in a Google Sheet behind an Apps Script (`apply` action). Reviewers already work in the sheet, so the site validates against the sheet's own schema and writes rows there. Supabase never sees form data; only the admin session authenticates through Supabase.
 
 ## Consequences

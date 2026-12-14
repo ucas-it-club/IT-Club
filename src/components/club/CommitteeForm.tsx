@@ -28,6 +28,7 @@ import {
 import { aboutStep, committees, type Pair, type Question } from "@/lib/club/committee-forms";
 import {
   applicationSchema,
+  applicationsOpen,
   inLang,
   majors,
   majorEnglishLabels,
@@ -102,8 +103,8 @@ function JoinClosed({ lang }: { lang: Lang }) {
       </h1>
       <p className="mx-auto mt-3 max-w-prose text-pretty leading-7 text-muted-foreground">
         {t([
-          "باب الانضمام مغلق حاليًا. تابعنا على إنستغرام وفيسبوك لتعرف متى يُفتح من جديد.",
-          "Applications are closed right now. Follow us on Instagram or Facebook to hear when they open again.",
+          "باب الانضمام مغلق حاليًا. استخدم الروابط أدناه لتعرف متى يُفتح من جديد.",
+          "Applications are closed right now. Use the links below to hear when they open again.",
         ])}
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
@@ -114,7 +115,7 @@ function JoinClosed({ lang }: { lang: Lang }) {
                 key={href}
                 href={href}
                 target="_blank"
-                rel="noopener noreferrer me"
+                rel="noopener noreferrer"
                 className={brandButtonClass("primary")}
               >
                 <Icon className="size-4" aria-hidden /> {t(name)}
@@ -515,7 +516,7 @@ export function CommitteeForm() {
       </div>
     );
 
-  if (!settings.registrationOpen || refused) return <JoinClosed lang={lang} />;
+  if (!applicationsOpen(settings) || refused) return <JoinClosed lang={lang} />;
 
   const panels: Panel[] = [
     { id: "about", scope: "", ...aboutStep },

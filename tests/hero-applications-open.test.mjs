@@ -75,7 +75,6 @@ test("the floating join button needs no query client and makes no request", asyn
   };
 
   try {
-    // render() mounts no QueryClientProvider, so a query hook here would throw.
     const markup = await render(h(FloatingJoin, { ar: false }), {
       lang: "en",
       settings: { registrationOpen: true },
