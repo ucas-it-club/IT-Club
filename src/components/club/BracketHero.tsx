@@ -72,20 +72,16 @@ function Arm({ side }: { side: "left" | "right" }) {
 function FollowLink({ instagram, lang }: { instagram: string | undefined; lang: Lang }) {
   const ar = lang === "ar";
   const className = brandButtonClass("primary", "lg");
-  const label = (
-    <>
-      <Instagram size={20} aria-hidden="true" />
-      {ar ? "تابعنا على إنستغرام" : "Follow us on Instagram"}
-    </>
-  );
 
+  // Without an Instagram link the button must not promise Instagram: it says where it goes.
   return instagram ? (
     <a href={instagram} target="_blank" rel="noopener noreferrer" className={className}>
-      {label}
+      <Instagram size={20} aria-hidden="true" />
+      {ar ? "تابعنا على إنستغرام" : "Follow us on Instagram"}
     </a>
   ) : (
     <Link to={hrefOf(lang, "contact")} className={className}>
-      {label}
+      {ar ? "تواصل معنا" : "Contact us"}
     </Link>
   );
 }

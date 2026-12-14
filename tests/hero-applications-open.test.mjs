@@ -47,12 +47,13 @@ for (const lang of ["ar", "en"]) {
 
   test(`${lang}: an empty Instagram link sends the call to action to contact`, async () => {
     const markup = await home(lang, { registrationOpen: false, instagram: "" });
-    const link = markup.match(
-      /<a[^>]*href="([^"]*)"[^>]*>(?:(?!<\/a>)[\s\S])*?Follow us on Instagram|<a[^>]*href="([^"]*)"[^>]*>(?:(?!<\/a>)[\s\S])*?تابعنا على إنستغرام/,
+    const [, href, label] = markup.match(
+      /class="bh-actions"[^>]*><a[^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/,
     );
 
-    assert.ok(link, "call to action is still present");
-    assert.equal(link[1] ?? link[2], contactHref(lang));
+    assert.equal(href, contactHref(lang));
+    assert.equal(text(label).trim(), lang === "en" ? "Contact us" : "تواصل معنا");
+    assert.doesNotMatch(text(markup), new RegExp(words.follow));
   });
 
   test(`${lang}: the floating join button shows only when applications are open`, async () => {
