@@ -1,14 +1,17 @@
 import { dateParts } from "@/lib/club/event-timing";
 import { contentImageUrls } from "@/lib/club/google-drive";
-import { local } from "@/lib/club/model";
+import { local, safeUrl } from "@/lib/club/model";
 import { itemPage } from "@/lib/club/paths";
 import { useClub } from "./club-context";
 import { ClubLink } from "./ClubContent";
 import { ContentImage } from "./ContentImage";
 import { HomeStories, topNews } from "./HomeNews";
 
+const inlineLink = "font-bold text-primary underline underline-offset-4";
+
 export function NewsPage() {
-  const { lang, data } = useClub();
+  const { lang, data, settings } = useClub();
+  const instagram = safeUrl(settings.instagram);
   const ar = lang === "ar";
   const news = [...data.news]
     .sort((a, b) => (b.date || "").localeCompare(a.date || ""))
@@ -38,6 +41,23 @@ export function NewsPage() {
       <header className="ev-head">
         <h1 id="nw-heading">{ar ? "الأخبار" : "News"}</h1>
       </header>
+      {news.length === 0 && (
+        <p className="mx-auto mt-6 max-w-2xl px-4 text-center text-lg leading-loose text-muted-foreground">
+          {ar ? "لا توجد أخبار بعد. يمكنك مشاهدة " : "No news yet. See our "}
+          <ClubLink path="events" className={inlineLink}>
+            {ar ? "الفعاليات السابقة" : "past events"}
+          </ClubLink>
+          {instagram && (
+            <>
+              {ar ? " أو متابعتنا على " : " or follow us on "}
+              <a href={instagram} target="_blank" rel="noopener noreferrer" className={inlineLink}>
+                {ar ? "إنستغرام" : "Instagram"}
+              </a>
+            </>
+          )}
+          .
+        </p>
+      )}
       <HomeStories
         kind="news"
         items={topNews(data.news)}

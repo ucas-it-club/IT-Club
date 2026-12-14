@@ -58,3 +58,7 @@ _Avoid_: application, signup sheet
 **Contribution**:
 One piece of work a person did for one Event: organizing, presenting, design, media coverage or coordination. Each person row on an Event is a Contribution (outside presenters included). Recorded and approved by admins, never by the Member. Only rows with "show on Event page" turned on (presenters and organizers) are public, on the Event page; hours, details, proof and approver stay admin-only.
 _Avoid_: achievement (an Achievement is a club-level result shown on the site)
+
+**Applications open**:
+Whether the club is taking Committee applications right now, as set by an admin. Public pages trust this setting.
+_Avoid_: registration open/closed (a registration is an Event registration)
