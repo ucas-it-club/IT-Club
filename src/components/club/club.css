@@ -48,9 +48,11 @@
   font-weight: 800;
   transition: background-color 150ms ease, color 150ms ease;
 }
-.club-icon-button:hover {
-  background: var(--muted);
-  color: var(--primary);
+@media (hover: hover) {
+  .club-icon-button:hover {
+    background: var(--muted);
+    color: var(--primary);
+  }
 }
 .club-icon-button:focus-visible {
   outline: 2px solid var(--primary);
@@ -94,6 +96,9 @@
 
 /* Press feedback: the control shrinks at once and comes straight back. The
    shrink is the `scale` property, so it never fights the lift above. */
+.club-site :is(button, .club-action) {
+  -webkit-tap-highlight-color: transparent;
+}
 .club-site :is(button:not(:disabled), .club-action):active {
   transform: translateY(0);
   scale: var(--press-scale);
@@ -491,8 +496,10 @@ html.js .club-reveal.is-shown {
   color: var(--foreground);
   transition: color 200ms ease;
 }
-.club-status-college a:hover {
-  color: var(--primary);
+@media (hover: hover) {
+  .club-status-college a:hover {
+    color: var(--primary);
+  }
 }
 .club-status-college img {
   width: auto;

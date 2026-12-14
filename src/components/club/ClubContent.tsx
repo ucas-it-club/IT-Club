@@ -97,7 +97,7 @@ export function ContentCard({
 
   return (
     <article className="club-card relative flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-card">
-      <div className="relative aspect-video w-full overflow-hidden">
+      <div className={`relative aspect-video w-full overflow-hidden ${partner ? "" : "image-outline"}`}>
         {!partner ? (
           <ContentImage
             src={image}

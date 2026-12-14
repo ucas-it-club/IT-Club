@@ -34,10 +34,11 @@ test("the slider shows Upcoming and Running Events, soonest first, and no Past E
   assert.deepEqual(ids(archive), ["latest", "ended", "old"]);
 });
 
-test("with nothing Upcoming or Running, the latest Past Event shows and leaves the archive", () => {
-  const { story, archive } = storyEvents([oldPast, latestPast, endedUpcoming], now);
-  assert.deepEqual(ids(story), ["latest"]);
-  assert.deepEqual(ids(archive), ["ended", "old"]);
+test("with nothing Upcoming or Running, the three latest Past Events show and leave the archive", () => {
+  const older = event("older", "2026-01-01", { status: "past" });
+  const { story, archive } = storyEvents([oldPast, latestPast, older, endedUpcoming], now);
+  assert.deepEqual(ids(story), ["latest", "ended", "old"]);
+  assert.deepEqual(ids(archive), ["older"]);
 });
 
 test("with no Events at all, the slider and archive are empty", () => {

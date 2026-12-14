@@ -328,7 +328,7 @@ export function DetailPage({ kind, id }: { kind: ContentCollection; id: string }
               alt={local(item, "title", lang)}
               width={450}
               height={600}
-              className={`aspect-[3/4] w-full max-w-[232px] rounded-2xl ${item.images?.some((image) => safeUrl(image)) ? "object-cover object-top" : "object-contain bg-brand-gradient-soft p-4"}`}
+              className={`aspect-[3/4] w-full max-w-[232px] rounded-2xl ${item.images?.some((image) => safeUrl(image)) ? "image-outline object-cover object-top" : "object-contain bg-brand-gradient-soft p-4"}`}
             />
             <div className="min-w-0">
               <h1 className="break-words text-2xl font-black leading-relaxed sm:text-3xl">
@@ -374,7 +374,7 @@ export function DetailPage({ kind, id }: { kind: ContentCollection; id: string }
                 src={src}
                 alt={local(item, "title", lang)}
                 loading="lazy"
-                className="mt-8 max-h-[70vh] w-full rounded-2xl object-contain"
+                className="image-outline mt-8 max-h-[70vh] w-full rounded-2xl object-contain"
               />
             ))}
         </article>
@@ -401,7 +401,7 @@ export function DetailPage({ kind, id }: { kind: ContentCollection; id: string }
                   width={800}
                   height={600}
                   loading="lazy"
-                  className={`${index === 0 ? "aspect-video sm:col-span-2" : "aspect-video"} w-full rounded-2xl object-cover`}
+                  className={`${index === 0 ? "aspect-video sm:col-span-2" : "aspect-video"} image-outline w-full rounded-2xl object-cover`}
                 />
               ))}
           </div>

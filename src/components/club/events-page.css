@@ -152,8 +152,10 @@
   height: auto;
   transition: transform 500ms var(--ease-out);
 }
-.ev-entry:hover .ev-entry-photo img {
-  transform: scale(1.04);
+@media (hover: hover) {
+  .ev-entry:hover .ev-entry-photo img {
+    transform: scale(1.04);
+  }
 }
 .ev-entry-body {
   display: grid;
@@ -175,8 +177,10 @@
   font-size: 0.875rem;
   color: var(--ev-soft);
 }
-.ev-entry:hover .ev-entry-title {
-  color: var(--ev-link);
+@media (hover: hover) {
+  .ev-entry:hover .ev-entry-title {
+    color: var(--ev-link);
+  }
 }
 
 @media (max-width: 40rem) {

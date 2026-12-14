@@ -72,7 +72,7 @@ export function EventsPage() {
                 {events.map((e) => (
                   <li key={e.item.id}>
                     <ClubLink path={e.path} className="ev-entry">
-                      <span className="ev-entry-photo">
+                      <span className="ev-entry-photo image-outline">
                         <ContentImage src={e.src} alt={e.title} lang={lang} />
                       </span>
                       <span className="ev-entry-body">

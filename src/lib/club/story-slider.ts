@@ -10,7 +10,7 @@ export function storyEvents(events: Content[], now = new Date()) {
     .sort(byDate)
     .reverse();
   if (live.length) return { story: live, archive: past };
-  return { story: past.slice(0, 1), archive: past.slice(1) };
+  return { story: past.slice(0, 3), archive: past.slice(3) };
 }
 
 export function homeEvents(events: Content[], now = new Date()) {

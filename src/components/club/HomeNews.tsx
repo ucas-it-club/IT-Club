@@ -217,7 +217,7 @@ export function Story({
   return (
     <ClubLink
       path={itemPage(kind, item, data)}
-      className="group relative block overflow-hidden rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      className="image-outline group relative block overflow-hidden rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     >
       <ContentImage
         src={contentImageUrls(item)[0]}

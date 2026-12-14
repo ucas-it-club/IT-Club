@@ -57,7 +57,7 @@ export function NewsPage() {
                 {stories.map((story) => (
                   <li key={story.item.id}>
                     <ClubLink path={story.path} className="ev-entry">
-                      <span className="ev-entry-photo">
+                      <span className="ev-entry-photo image-outline">
                         <ContentImage src={story.src} alt={story.title} lang={lang} />
                       </span>
                       <span className="ev-entry-body">

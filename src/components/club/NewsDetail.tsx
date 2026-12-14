@@ -34,7 +34,7 @@ export function NewsDetail({
   return (
     <article className="overflow-hidden rounded-[2rem] border border-border bg-card p-5 shadow-card sm:p-8 lg:p-10">
       <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-10">
-        <figure className="overflow-hidden rounded-3xl border border-border bg-muted lg:col-start-2 lg:row-start-1">
+        <figure className="image-outline overflow-hidden rounded-[11px] bg-muted sm:rounded-3xl lg:col-start-2 lg:row-start-1">
           {cover ? (
             <img
               src={cover}
@@ -95,7 +95,7 @@ export function NewsDetail({
                 width={800}
                 height={450}
                 loading="lazy"
-                className="aspect-video w-full rounded-2xl object-cover"
+                className="image-outline aspect-video w-full rounded-2xl object-cover"
               />
             ))}
           </div>

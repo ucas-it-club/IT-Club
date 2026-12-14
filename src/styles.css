@@ -247,8 +247,19 @@
     pointer-events: none;
     transition: opacity 200ms ease;
   }
-  &:hover::before {
-    opacity: 1;
+  @media (hover: hover) {
+    &:hover::before {
+      opacity: 1;
+    }
+  }
+}
+
+/* A pure black/white edge for photos, so light photos do not bleed into the page. */
+@utility image-outline {
+  outline: 1px solid oklch(0 0 0 / 0.1);
+  outline-offset: -1px;
+  &:is(.dark *) {
+    outline-color: oklch(1 0 0 / 0.1);
   }
 }
 
@@ -359,9 +370,11 @@
   border-radius: 999px;
   color: var(--muted-foreground);
 }
-.hs-btn:hover {
-  color: var(--primary);
-  background: var(--muted);
+@media (hover: hover) {
+  .hs-btn:hover {
+    color: var(--primary);
+    background: var(--muted);
+  }
 }
 .hs-side {
   width: 2.5rem;
