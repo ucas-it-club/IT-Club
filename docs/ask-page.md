@@ -35,3 +35,11 @@ never count. Ad blockers block GoatCounter, so real numbers are a bit higher. Th
 Reuses the site's animated `SiteBackground`, always on the dark palette. Reduced-motion visitors get no reel, confetti or
 background speed-up: the button just moves to the next question. Colours per category: blue, green, teal, and
 brand gray (no off-brand hues).
+
+## Why it is built this way
+
+- No site chrome, no link from the site, no database. Questions are plain arrays, so a change is an edit and a redeploy.
+- The page traps navigation on purpose: an extra history entry is re-added on every back press, and sideways drags never trigger the browser's back swipe.
+- The question order is shuffled after mount, because the server and the browser must render the same HTML.
+- The page is `noindex`, but `robots.txt` must not block it: crawlers have to reach the page to read the `noindex`.
+- Visits and taps are counted with GoatCounter (cookieless, no identifiers). See ADR 0006.

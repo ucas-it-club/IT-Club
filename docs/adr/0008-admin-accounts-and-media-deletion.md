@@ -1,5 +1,7 @@
 # Admin accounts and media deletion run in Edge Functions
 
+Status: accepted
+
 Only a verified general administrator may create or delete editor accounts. A public team committee never grants admin rights; only rows in `club_admins` do.
 
 ## Consequences

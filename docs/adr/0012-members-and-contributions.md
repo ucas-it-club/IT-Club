@@ -1,5 +1,7 @@
 # Member records, skills, import and the Contribution log are admin-only
 
+Status: accepted
+
 Issues #55, #96, #98 and #100 add club records that visitors must never see. The database enforces each rule; the admin screen only hides what the database would refuse.
 
 ## Consequences

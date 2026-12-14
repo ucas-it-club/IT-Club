@@ -1,5 +1,7 @@
 # Content lives in typed columns, and whole-record saves wait for the admin load
 
+Status: accepted
+
 Content tables used to keep each item in one `data` jsonb column (issue #50). Every table now has real columns, `data` is dropped (`20261126120000_drop_content_data`), and so is the legacy `club_content` view. `public-api.ts` maps each app key to its snake_case column.
 
 ## Consequences

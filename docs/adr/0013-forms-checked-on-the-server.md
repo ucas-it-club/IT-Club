@@ -1,5 +1,7 @@
 # Forms are checked on the server
 
+Status: accepted
+
 A form (#57) has a public link, `/f/<slug>`. The browser only hints at problems; the `club_submit_form` RPC checks every answer and names the question it refused.
 
 ## Consequences

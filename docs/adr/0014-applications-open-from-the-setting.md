@@ -1,5 +1,7 @@
 # Applications open comes from the setting
 
+Status: accepted
+
 Public pages decide whether to show the join form by reading the `registrationOpen` club setting, which they already load with the rest of the site data. They make no request of their own on page load. When the setting is off or missing, the join page shows a closed card with links to Instagram, Facebook and Contact.
 
 This replaces the part of [ADR 0007](0007-applications-through-apps-script.md) where the join page still asks Apps Script.
