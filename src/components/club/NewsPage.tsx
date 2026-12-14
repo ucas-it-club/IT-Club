@@ -7,7 +7,8 @@ import { ClubLink } from "./ClubContent";
 import { ContentImage } from "./ContentImage";
 import { HomeStories, topNews } from "./HomeNews";
 
-const inlineLink = "font-bold text-primary underline underline-offset-4";
+// Vertical padding on an inline link adds touch area without changing the line height.
+const inlineLink = "py-3 font-bold text-primary underline underline-offset-4";
 
 export function NewsPage() {
   const { lang, data, settings } = useClub();
