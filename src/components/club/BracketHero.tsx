@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, ChevronDown, Instagram } from "lucide-react";
 import { brandButtonClass } from "./brand-button-styles";
 import { useClub } from "./club-context";
 import { hrefOf } from "@/lib/club/paths";
-import { local, safeUrl } from "@/lib/club/model";
+import { local, safeUrl, type Lang } from "@/lib/club/model";
 import { contentImageUrls } from "@/lib/club/google-drive";
 import { dateParts, eventDisplayStatus } from "@/lib/club/event-timing";
 import bracketLeft from "@/assets/logo/bracket-left.webp";
@@ -69,6 +69,27 @@ function Arm({ side }: { side: "left" | "right" }) {
   );
 }
 
+function FollowLink({ instagram, lang }: { instagram: string | undefined; lang: Lang }) {
+  const ar = lang === "ar";
+  const className = brandButtonClass("primary", "lg");
+  const label = (
+    <>
+      <Instagram size={20} aria-hidden="true" />
+      {ar ? "تابعنا على إنستغرام" : "Follow us on Instagram"}
+    </>
+  );
+
+  return instagram ? (
+    <a href={instagram} target="_blank" rel="noopener noreferrer" className={className}>
+      {label}
+    </a>
+  ) : (
+    <Link to={hrefOf(lang, "contact")} className={className}>
+      {label}
+    </Link>
+  );
+}
+
 function Actions() {
   const { ar, lang, open, instagram } = useFacts();
   const Arrow = ar ? ArrowLeft : ArrowRight;
@@ -81,17 +102,7 @@ function Actions() {
           <Arrow size={20} aria-hidden="true" />
         </Link>
       ) : (
-        instagram && (
-          <a
-            href={instagram}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={brandButtonClass("primary", "lg")}
-          >
-            <Instagram size={20} aria-hidden="true" />
-            {ar ? "تابعنا على إنستغرام" : "Follow on Instagram"}
-          </a>
-        )
+        <FollowLink instagram={instagram} lang={lang} />
       )}
       <Link to={hrefOf(lang, "members")} className={brandButtonClass("outline", "lg")}>
         {ar ? "تعرّف على الفريق" : "Meet the team"}
