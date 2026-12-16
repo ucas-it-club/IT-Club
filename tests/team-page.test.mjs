@@ -110,3 +110,13 @@ test("a Team page with no one to show says so", async () => {
 
   assert.match(content, /No content has been published here yet/);
 });
+
+test("the About page counts a founder under the Board, as the Team page does", async () => {
+  const list = [
+    member("founder", { committee: "media", isFounder: true }),
+    member("designer", { committee: "media" }),
+  ];
+  const content = text(main(await page("/en/about", {}, list))).replace(/\s+/g, " ");
+
+  assert.match(content, /Media ?1 ?member\b/);
+});

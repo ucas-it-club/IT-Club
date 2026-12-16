@@ -34,6 +34,7 @@ import { ClubLink, ContentGrid, Empty, Heading, linkClass } from "./ClubContent"
 import { EventsPage } from "./EventsPage";
 import { NewsPage } from "./NewsPage";
 import { TeamPage } from "./TeamPage";
+import { teamGroups } from "@/lib/club/team";
 import { ContentImage } from "./ContentImage";
 import { CountUp } from "./CountUp";
 import { EventDetail } from "./EventDetail";
@@ -68,6 +69,8 @@ export function AboutPage() {
   const { lang, settings, data } = useClub();
   const ar = lang === "ar";
   const goals = splitRichText(settings[ar ? "goals" : "goals_en"] || "");
+
+  const groups = teamGroups(data.members);
 
   return (
     <>
@@ -131,9 +134,7 @@ export function AboutPage() {
       </p>
       <div className="grid gap-4 sm:grid-cols-3">
         {committees.map(([key, arabic, english], index) => {
-          const count = data.members.filter(
-            (member) => member.committee === key && member.showOnTeam !== false,
-          ).length;
+          const count = groups.find((group) => group.id === key)?.members.length ?? 0;
           const contents = (
             <>
               <span aria-hidden="true" className="h-1.5 w-12 rounded-full bg-brand-gradient" />
