@@ -22,6 +22,14 @@ test("a card enters and leaves across the stage's own edges, not the screen's", 
   assert.equal(pastEdge("right", small, stage), "translateX(350px)");
 });
 
+test("a story card on its own does not stretch across the page", async () => {
+  const { HomeNews } = await load("/src/components/club/HomeNews.tsx");
+  const news = [{ id: "a", title: "خبر", title_en: "News", date: "2026-03-10" }];
+  const markup = await render(h(HomeNews), { data: club({ news }).data });
+
+  assert.match(markup, /class="hs-stage[^"]*max-w-3xl/);
+});
+
 // The slide used View Transitions, whose snapshots sat above the sticky header and stayed
 // pinned while the page scrolled (#61). The cards now move in the page itself.
 test("home stories animate in the page, not with a view transition", async () => {

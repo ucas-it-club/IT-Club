@@ -125,7 +125,7 @@ export function HomeStories({
       </Reveal>
       <Reveal className="relative">
         <div
-          className={`hs-stage relative grid items-start gap-4 ${n > 1 ? `lg:grid-rows-[auto_1fr] ${flip ? "lg:grid-cols-[calc((100%_-_2.78rem)/3)_1fr]" : "lg:grid-cols-[1fr_calc((100%_-_2.78rem)/3)]"}` : ""}`}
+          className={`hs-stage relative grid items-start gap-4 ${n > 1 ? `lg:grid-rows-[auto_1fr] ${flip ? "lg:grid-cols-[calc((100%_-_2.78rem)/3)_1fr]" : "lg:grid-cols-[1fr_calc((100%_-_2.78rem)/3)]"}` : "mx-auto max-w-3xl"}`}
         >
           {order.map((item, i) => (
             <div
