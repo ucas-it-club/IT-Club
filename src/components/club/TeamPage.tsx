@@ -63,7 +63,7 @@ function JoinBlock() {
   const open = applicationsOpen(settings);
 
   return (
-    <section className="team-band team-join" aria-labelledby="team-join">
+    <section className="team-join" aria-labelledby="team-join">
       <h2 id="team-join">
         {open
           ? ar
@@ -110,7 +110,7 @@ export function TeamPage() {
 
   return (
     <div className="team">
-      <header className="team-band team-hero">
+      <header className="team-hero">
         <div className="team-title" dir="ltr">
           <img src={bracketLeft} alt="" width={151} height={265} />
           <h1 dir={ar ? "rtl" : "ltr"}>{ar ? "الفريق" : "Team"}</h1>

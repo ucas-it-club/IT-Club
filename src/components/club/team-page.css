@@ -1,18 +1,15 @@
-/* Team page: a navy hero between the logo brackets, a pinned strip of groups, then each
-   group's Members on their own tiles, and a navy band inviting the visitor to join. */
+/* Team page: the title between the logo brackets, a pinned strip of groups, each group's
+   Members on their own tiles, and an invitation to join. All of it sits on the site's own
+   animated background: no bands of its own. */
 
 .team {
   /* Where the header ends while it shows: the strip pins here (ClubSite's header). */
-  --team-top: 4.75rem;
+  --team-top: 5.25rem;
   --team-strip-h: 3.5rem;
 }
 
-/* A band runs edge to edge: its own fill, spread sideways without adding scroll width. */
-.team-band {
-  background: var(--navy);
-  box-shadow: 0 0 0 100vmax var(--navy);
-  clip-path: inset(0 -100vmax);
-  color: #fff;
+.team-hero,
+.team-join {
   text-align: center;
 }
 .team-hero {
@@ -39,27 +36,30 @@
 .team-join p {
   max-width: 32rem;
   margin-inline: auto;
-  color: rgb(255 255 255 / 0.8);
+  color: var(--muted-foreground);
   line-height: 1.9;
 }
 .team-hero p {
   margin-top: 1.25rem;
 }
 
+/* A pill like the header's, not a band: it needs a ground only because the tiles scroll
+   beneath it once pinned. */
 .team-strip {
   position: sticky;
   top: var(--team-top);
   z-index: 30;
-  border-bottom: 1px solid var(--border);
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 999px;
   background: var(--background);
-  box-shadow: 0 0 0 100vmax var(--background);
-  clip-path: inset(0 -100vmax -1px);
 }
 .team-strip ul {
   display: flex;
-  width: max-content;
-  max-width: 100%;
-  margin-inline: auto;
+  padding-inline: 0.5rem;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -87,7 +87,7 @@
   gap: 1.5rem;
   padding-block: clamp(2.5rem, 6vw, 4rem);
   /* Room for header and strip even while the header is away: a jump upward brings it back. */
-  scroll-margin-top: calc(4.75rem + var(--team-strip-h));
+  scroll-margin-top: calc(5.25rem + var(--team-strip-h));
 }
 .team-group + .team-group {
   border-top: 1px solid var(--border);
@@ -261,6 +261,6 @@
       :has(.club-mobile-nav[data-state="open"])
     )
     .team {
-    --team-top: 0rem;
+    --team-top: 0.75rem;
   }
 }
