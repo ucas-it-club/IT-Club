@@ -53,15 +53,16 @@ export function HomePage() {
     <>
       <BracketHero />
 
-      <HomeStories
-        kind="events"
-        items={homeEvents(data.events)}
-        title={ar ? "فعاليات النادي" : "Club events"}
-        allLabel={ar ? "كل الفعاليات" : "All events"}
-        flip
-      />
-
-      <HomeNews />
+      <div className="mt-16 space-y-16">
+        <HomeStories
+          kind="events"
+          items={homeEvents(data.events)}
+          title={ar ? "فعاليات النادي" : "Club events"}
+          allLabel={ar ? "كل الفعاليات" : "All events"}
+          flip
+        />
+        <HomeNews />
+      </div>
     </>
   );
 }

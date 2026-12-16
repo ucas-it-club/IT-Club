@@ -16,7 +16,7 @@ import { memberCount, teamGroups, type TeamGroup } from "@/lib/club/team";
 import { FollowLink } from "./FollowLink";
 import { brandButtonClass } from "./brand-button-styles";
 import { useClub } from "./club-context";
-import { BracketTitle } from "./BracketTitle";
+import { PageHero } from "./PageHero";
 import { Empty } from "./ClubContent";
 import { Reveal } from "./Reveal";
 
@@ -115,16 +115,15 @@ export function TeamPage() {
 
   return (
     <div className="team">
-      <header className="team-hero">
-        <BracketTitle ar={ar}>{ar ? "الفريق" : "Team"}</BracketTitle>
-        {total > 0 && (
-          <p>
-            {ar
-              ? `${memberCount(total, lang)} في فريق النادي.`
-              : `${memberCount(total, lang)} on the club team.`}
-          </p>
-        )}
-      </header>
+      <PageHero
+        title={["الفريق", "Team"]}
+        intro={
+          total > 0 &&
+          (ar
+            ? `${memberCount(total, lang)} في فريق النادي.`
+            : `${memberCount(total, lang)} on the club team.`)
+        }
+      />
 
       {total === 0 ? (
         <Empty />

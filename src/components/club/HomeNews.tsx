@@ -84,6 +84,9 @@ export function HomeStories({
   if (!n) return null;
 
   const bigOnLeft = ar ? flip : !flip;
+  const columns = flip
+    ? "lg:grid-cols-[calc((100%_-_2.78rem)/3)_1fr]"
+    : "lg:grid-cols-[1fr_calc((100%_-_2.78rem)/3)]";
   const [next, prev] = ar ? ["التالي", "السابق"] : ["Next", "Previous"];
   const go = (to: number, back = false) => {
     const update = () => flushSync(() => setStart(((to % n) + n) % n));
@@ -98,7 +101,6 @@ export function HomeStories({
   return (
     <section
       ref={root}
-      className="hs-section mt-16"
       aria-labelledby={`stories-${kind}`}
       data-paused={hold || !inView ? "" : undefined}
       style={{ "--hs-period": `${period}s` } as CSSProperties}
@@ -125,7 +127,7 @@ export function HomeStories({
       </Reveal>
       <Reveal className="relative">
         <div
-          className={`hs-stage relative grid items-start gap-4 ${n > 1 ? `lg:grid-rows-[auto_1fr] ${flip ? "lg:grid-cols-[calc((100%_-_2.78rem)/3)_1fr]" : "lg:grid-cols-[1fr_calc((100%_-_2.78rem)/3)]"}` : "mx-auto max-w-3xl"}`}
+          className={`hs-stage relative grid items-start gap-4 ${n > 1 ? `lg:grid-rows-[auto_1fr] ${columns}` : "mx-auto max-w-3xl"}`}
         >
           {order.map((item, i) => (
             <div

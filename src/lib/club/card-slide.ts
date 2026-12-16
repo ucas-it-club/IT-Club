@@ -63,7 +63,7 @@ export function slideCards(stage: HTMLElement, update: () => void, from: Side) {
     const at = inStage(now, stageBox);
     const was = before.get(el.dataset["key"]!);
 
-    Object.assign(el.style, { position: "absolute", ...at });
+    Object.assign(el.style, { position: "absolute", gridArea: "auto", ...at });
     if (was && was.box.width !== now.width) el.dataset["hsResizing"] = "";
     const frames = was
       ? [inStage(was.box, stageWas), at]
@@ -80,7 +80,7 @@ export function slideCards(stage: HTMLElement, update: () => void, from: Side) {
     copy.setAttribute("aria-hidden", "true");
     Object.assign(copy.style, {
       position: "absolute",
-      ...inStage(box, stageBox),
+      ...inStage(box, stageWas),
       height: `${box.height}px`,
       pointerEvents: "none",
     });

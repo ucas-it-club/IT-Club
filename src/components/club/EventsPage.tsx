@@ -28,16 +28,6 @@ function useEvents() {
   return { ar, lang, story: slider.story, archive };
 }
 
-function Head({ ar }: { ar: boolean }) {
-  return (
-    <PageHero
-      title={["الفعاليات", "Events"]}
-      titleId="ev-heading"
-      intro={ar ? "ورش ولقاءات وفعاليات النادي." : "Workshops, meetups and club events."}
-    />
-  );
-}
-
 export function EventsPage() {
   const { ar, lang, story, archive } = useEvents();
   const years: { year: string; months: { month: string; events: typeof archive }[] }[] = [];
@@ -55,7 +45,11 @@ export function EventsPage() {
 
   return (
     <section className="ev-chronicle" aria-labelledby="ev-heading">
-      <Head ar={ar} />
+      <PageHero
+        title={["الفعاليات", "Events"]}
+        titleId="ev-heading"
+        intro={ar ? "ورش ولقاءات وفعاليات النادي." : "Workshops, meetups and club events."}
+      />
       <HomeStories kind="events" items={story} title={ar ? "أبرز الفعاليات" : "Top events"} flip />
       {years.map(({ year, months }) => (
         <div key={year} className="nw-year" role="group" aria-label={year}>

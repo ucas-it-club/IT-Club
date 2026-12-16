@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import "./corner-prototype.css";
-import { PrototypeBar } from "./PrototypeBar";
 
 const options = [
   { id: "square", ar: "مربعة (الحالية)", en: "Square (now)" },
@@ -11,16 +11,59 @@ const options = [
 ] as const;
 
 export function CornerPrototype({ ar }: { ar: boolean }) {
-  const [corners, setCorners] = useState("square");
+  const [current, setCurrent] = useState(0);
+  const bar = useRef<HTMLElement>(null);
+
+  useEffect(() => bar.current?.showPopover(), []);
+
+  useEffect(() => {
+    const chosen = new URLSearchParams(window.location.search).get("corners");
+    const index = options.findIndex((option) => option.id === chosen);
+    if (index > 0) setCurrent(index);
+  }, []);
+
+  const show = (index: number) => {
+    const next = (index + options.length) % options.length;
+    setCurrent(next);
+    const url = new URL(window.location.href);
+    url.searchParams.set("corners", (options[next] ?? options[0]).id);
+    window.history.replaceState(window.history.state, "", url);
+  };
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement;
+      if (target.closest("input, textarea, select, [contenteditable]")) return;
+      if (event.key === "ArrowLeft") show(current - 1);
+      if (event.key === "ArrowRight") show(current + 1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const option = options[current] ?? options[0];
 
   return (
-    <PrototypeBar
-      param="corners"
-      options={options}
-      value={corners}
-      onChange={setCorners}
-      question={ar ? "هلا: أي زوايا للبطاقة؟" : "Hala: which card corners?"}
-      ar={ar}
-    />
+    <section
+      ref={bar}
+      popover="manual"
+      className="corner-bar"
+      dir="ltr"
+      data-corners={option.id}
+      aria-label={ar ? "تجربة زوايا البطاقة" : "Card corner trial"}
+    >
+      <button type="button" onClick={() => show(current - 1)}>
+        <ChevronLeft aria-hidden="true" />
+        <span className="sr-only">{ar ? "الخيار السابق" : "Previous option"}</span>
+      </button>
+      <p dir={ar ? "rtl" : "ltr"} aria-live="polite">
+        <span>{ar ? "هلا: أي زوايا للبطاقة؟" : "Hala: which card corners?"}</span>
+        <strong>{ar ? option.ar : option.en}</strong>
+      </p>
+      <button type="button" onClick={() => show(current + 1)}>
+        <ChevronRight aria-hidden="true" />
+        <span className="sr-only">{ar ? "الخيار التالي" : "Next option"}</span>
+      </button>
+    </section>
   );
 }

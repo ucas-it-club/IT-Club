@@ -201,13 +201,7 @@
   }
 }
 
-/* The story cards sit right under the page heading. */
-.ev-chronicle > .hs-section {
-  margin-top: 0;
-  margin-bottom: 1rem;
-}
-
 /* First block under the page heading sits 16px below it. */
-.ev-chronicle .team-hero + :is(.nw-year, .ev-year) {
+.page-hero + .nw-year {
   margin-top: 1rem;
 }

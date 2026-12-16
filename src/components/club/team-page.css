@@ -1,4 +1,4 @@
-/* Team page: the title between the logo brackets, a pinned strip of groups, each group's
+/* Team page: a pinned strip of groups, each group's
    Members on their own tiles, and an invitation to join. All of it sits on the site's own
    animated background: no bands of its own. */
 
@@ -6,46 +6,14 @@
   --team-strip-h: 3.5rem;
 }
 
-.team-hero,
 .team-join {
   text-align: center;
 }
-.team-hero {
-  padding-block: clamp(2.5rem, 8vw, 5rem) clamp(2rem, 6vw, 3.5rem);
-}
-.team-title {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(1rem, 4vw, 3rem);
-}
-.team-title img {
-  width: auto;
-  height: clamp(4.5rem, 16vw, 9rem);
-}
-/* The extra class outranks the site's heading spacing, which pushed the word above the
-   brackets. The nudges centre Cairo's glyphs, not its line box, between them. */
-.club-site .team-hero .team-title h1 {
-  margin: 0;
-  padding: 0;
-  font-size: clamp(3rem, 12vw, 6rem);
-  font-weight: 900;
-  line-height: 1.4;
-  translate: 0 -0.055em;
-  text-wrap: balance;
-}
-.club-site .team-hero .team-title h1[dir="rtl"] {
-  translate: 0 -0.133em;
-}
-.team-hero p,
 .team-join p {
   max-width: 32rem;
   margin-inline: auto;
   color: var(--muted-foreground);
   line-height: 1.9;
-}
-.team-hero p {
-  margin-top: 1.25rem;
 }
 
 /* A pill like the header's, not a band: it needs a ground only because the tiles scroll
