@@ -32,6 +32,7 @@
   font-weight: 900;
   line-height: 1.4;
   translate: 0 -0.055em;
+  text-wrap: balance;
 }
 .club-site .team-hero .team-title h1[dir="rtl"] {
   translate: 0 -0.133em;

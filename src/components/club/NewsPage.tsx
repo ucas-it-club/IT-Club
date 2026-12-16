@@ -5,8 +5,9 @@ import { itemPage } from "@/lib/club/paths";
 import { useClub } from "./club-context";
 import { ClubLink } from "./ClubContent";
 import { ContentImage } from "./ContentImage";
-import { HomeStories, topNews } from "./HomeNews";
+import { topNews } from "./HomeNews";
 import { PageHero } from "./PageHero";
+import { StoryArea } from "./StoryArea";
 
 const inlineLink = "py-3 font-bold text-primary underline underline-offset-4";
 
@@ -43,11 +44,6 @@ export function NewsPage() {
         title={["الأخبار", "News"]}
         titleId="nw-heading"
         intro={ar ? "آخر ما يجري في النادي." : "The latest from the club."}
-        current={
-          <header className="ev-head">
-            <h1 id="nw-heading">{ar ? "الأخبار" : "News"}</h1>
-          </header>
-        }
       />
       {news.length === 0 && (
         <p className="mx-auto mt-6 max-w-2xl px-4 text-center text-lg leading-loose text-muted-foreground">
@@ -66,12 +62,7 @@ export function NewsPage() {
           .
         </p>
       )}
-      <HomeStories
-        kind="news"
-        items={topNews(data.news)}
-        title={ar ? "أبرز الأخبار" : "Top news"}
-        single
-      />
+      <StoryArea kind="news" items={topNews(data.news)} title={ar ? "أبرز الأخبار" : "Top news"} />
 
       {years.map(({ year, months }) => (
         <div key={year} className="nw-year" role="group" aria-label={year}>

@@ -65,15 +65,7 @@ export function ContactPage() {
 
   return (
     <section className="contact" aria-labelledby="contact-heading">
-      <PageHero
-        title={["تواصل معنا", "Contact us"]}
-        titleId="contact-heading"
-        current={
-          <header className="contact-head">
-            <h1 id="contact-heading">{ar ? "خلّينا على تواصل" : "Let’s stay in touch"}</h1>
-          </header>
-        }
-      />
+      <PageHero title={["تواصل معنا", "Contact us"]} titleId="contact-heading" />
       <ul className="contact-rows">
         {rows.map(({ key, name, Icon, href, action, note }) => (
           <li key={key} className={`contact-row contact-row-${key}`}>

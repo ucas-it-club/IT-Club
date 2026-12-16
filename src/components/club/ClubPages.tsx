@@ -91,15 +91,7 @@ export function AboutPage() {
 
   return (
     <>
-      <PageHero
-        title={["من نحن", "About us"]}
-        intro={intro}
-        current={
-          <Heading ar="من نحن" en="About the club">
-            {intro}
-          </Heading>
-        }
-      />
+      <PageHero title={["من نحن", "About us"]} intro={intro} />
 
       <div className="grid gap-6 sm:grid-cols-2">
         {(["vision", "mission"] as const).map((key, index) => {

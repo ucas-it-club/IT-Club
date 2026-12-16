@@ -134,11 +134,13 @@ export function HomeStories({
             <div
               key={item.id}
               className={
-                i === 0
+                i === 0 && !single
                   ? `lg:row-span-2 ${flip ? "lg:col-start-2 lg:row-start-1" : ""}`
-                  : i < 3 && !single
+                  : i > 0 && i < 3 && !single
                     ? `hidden lg:block ${flip ? "lg:col-start-1" : ""}`
-                    : "hidden"
+                    : i === 0
+                      ? ""
+                      : "hidden"
               }
               data-key={item.id}
             >
