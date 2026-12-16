@@ -267,11 +267,12 @@ test("SSR public data survives worker-isolate restarts in the edge cache", async
   assert.equal(stored.size, 1);
 });
 
-test("floating join waits for the real registration capacity", async () => {
+test("floating join follows the Applications open setting, not the capacity", async () => {
   const { FloatingJoin } = await load("/src/components/club/FloatingJoin.tsx");
-  const join = async (registrationOpen, registration) => {
+  const full = { enabled: true, open: true, limit: 100, count: 100, remaining: 0 };
+  const join = async (registrationOpen) => {
     const client = new QueryClient();
-    if (registration) client.setQueryData(["club-registration"], registration);
+    client.setQueryData(["club-registration"], full);
     const markup = await render(
       h(QueryClientProvider, { client }, h(FloatingJoin, { ar: false })),
       { lang: "en", settings: { registrationOpen } },
@@ -279,12 +280,9 @@ test("floating join waits for the real registration capacity", async () => {
     client.clear();
     return hrefs(markup).includes("/en/join");
   };
-  const capacity = { enabled: true, open: true, limit: 100, count: 10, remaining: 90 };
 
-  assert.equal(await join(true, capacity), true);
-  assert.equal(await join(false, capacity), false);
-  assert.equal(await join(true, undefined), false);
-  assert.equal(await join(true, { ...capacity, count: 100, remaining: 0 }), false);
+  assert.equal(await join(true), true);
+  assert.equal(await join(false), false);
 });
 
 test("admin article search matches Arabic, English, dates, and ignores Arabic marks", () => {
