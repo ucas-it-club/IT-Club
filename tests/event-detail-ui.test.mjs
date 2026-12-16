@@ -6,7 +6,7 @@ const detail = readFileSync("src/components/club/EventDetail.tsx", "utf8");
 const pages = readFileSync("src/components/club/ClubPages.tsx", "utf8");
 const events = readFileSync("src/components/club/EventsPage.tsx", "utf8");
 const content = readFileSync("src/components/club/ClubContent.tsx", "utf8");
-const admin = readFileSync("src/components/club/AdminPanel.tsx", "utf8");
+const admin = readFileSync("src/components/club/admin/ContentEditor.tsx", "utf8");
 const imageUpload = readFileSync("src/components/club/ContentEditorImageUpload.tsx", "utf8");
 const editorStrategies = readFileSync(
   "src/components/club/admin/content-editor-strategies.ts",

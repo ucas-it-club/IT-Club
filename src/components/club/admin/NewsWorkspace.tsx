@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ContentEditor } from "../AdminPanel";
+import { ContentEditor } from "./ContentEditor";
 import { useClub, clubPublicKey } from "../club-context";
 import { BrandButton } from "../BrandButton";
 import { Input } from "@/components/ui/input";

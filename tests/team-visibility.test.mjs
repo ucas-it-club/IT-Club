@@ -19,7 +19,7 @@ test("team visibility hides populated team routes while remaining visible by def
 });
 
 test("admin, navigation, footer and route loader share the persisted visibility setting", () => {
-  const admin = readFileSync("src/components/club/AdminPanel.tsx", "utf8");
+  const admin = readFileSync("src/components/club/admin/AdminWorkspace.tsx", "utf8");
   const site = readFileSync("src/components/club/ClubSite.tsx", "utf8");
   const footer = readFileSync("src/components/club/SiteFooter.tsx", "utf8");
   const route = readFileSync("src/lib/club/page-route.ts", "utf8");
