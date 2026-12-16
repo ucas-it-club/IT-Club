@@ -67,20 +67,6 @@ html.motion::view-transition-group(page-title) {
   .motion [dir="rtl"] .ev-entry:hover .ev-entry-body {
     transform: translateX(-0.5rem);
   }
-
-  /* 4. The header steps aside while reading down and comes back on the way up. */
-  .motion .club-header {
-    transition:
-      transform 500ms var(--ease-out),
-      opacity 300ms ease;
-  }
-  .motion[data-header-away] .club-header {
-    transform: translateY(calc(-100% - 1.5rem));
-    opacity: 0;
-    transition:
-      transform 300ms var(--ease-in),
-      opacity 200ms ease;
-  }
 }
 
 /* Once the page has scrolled, the header tightens and its glass firms up. */

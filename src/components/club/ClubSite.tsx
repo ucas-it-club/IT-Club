@@ -209,7 +209,7 @@ function Shell({ children }: { children: ReactNode }) {
     if (!loading && !window.__bootWaitHero) window.__bootDone?.();
   }, [loading]);
   // Prototype: ?motion=1 turns the premium motion layer on for this session (motion-proto.css),
-  // ?motion=0 turns it off. It also lets the header step aside while reading down.
+  // ?motion=0 turns it off.
   useEffect(() => {
     const html = document.documentElement;
     const param = new URLSearchParams(window.location.search).get("motion");
@@ -223,20 +223,30 @@ function Shell({ children }: { children: ReactNode }) {
     }
     html.classList.toggle("motion", on);
     if (!on) return;
-    let last = window.scrollY;
-    const onScroll = () => {
-      const y = window.scrollY;
-      html.toggleAttribute("data-scrolled", y > 40);
-      // Ignore jitter; hide only while reading down, never with focus inside the header.
-      if (Math.abs(y - last) < 6) return;
-      const inHeader = document.querySelector(".club-header")?.contains(document.activeElement);
-      html.toggleAttribute("data-header-away", y > last && y > 240 && !inHeader);
-      last = y;
-    };
+    const onScroll = () => html.toggleAttribute("data-scrolled", window.scrollY > 40);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+  // Public pages: the header steps aside while reading down (club.css).
+  const steady = isAdmin || bare;
+  useEffect(() => {
+    if (steady) return;
+    const html = document.documentElement;
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      // Ignore jitter; hide only while reading down, past the top of the page.
+      if (Math.abs(y - last) < 6) return;
+      html.toggleAttribute("data-header-away", y > last && y > 240);
+      last = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      html.removeAttribute("data-header-away");
+    };
+  }, [steady]);
   if (bare)
     return (
       <div dir="rtl" className="club-site">

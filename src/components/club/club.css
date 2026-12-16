@@ -24,6 +24,23 @@
   background: var(--background);
   overflow: hidden;
 }
+/* The header steps aside while reading down and comes back on the way up. It stays for
+   keyboard focus inside it, for an open menu, and under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .club-header {
+    transition:
+      transform 500ms var(--ease-out),
+      opacity 300ms ease;
+  }
+  [data-header-away]
+    .club-header:not(:has(:focus-visible)):not(:has(.club-mobile-nav[data-state="open"])) {
+    transform: translateY(calc(-100% - 1.5rem));
+    opacity: 0;
+    transition:
+      transform 300ms var(--ease-in),
+      opacity 200ms ease;
+  }
+}
 .club-header-brand {
   padding-inline-end: 14px;
 }
