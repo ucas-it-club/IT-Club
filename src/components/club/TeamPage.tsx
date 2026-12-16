@@ -133,7 +133,7 @@ export function TeamPage() {
             <ul>
               {groups.map(({ id, members }) => (
                 <li key={id}>
-                  <a href={`#${id}`}>
+                  <a href={`#${id}`} className="club-nav-link">
                     {teamGroupText[id].name[text]} <span>{members.length}</span>
                   </a>
                 </li>

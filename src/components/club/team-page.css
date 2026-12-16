@@ -25,12 +25,18 @@
   width: auto;
   height: clamp(4.5rem, 16vw, 9rem);
 }
-.club-site .team-title h1 {
+/* The extra class outranks the site's heading spacing, which pushed the word above the
+   brackets. The nudges centre Cairo's glyphs, not its line box, between them. */
+.club-site .team-hero .team-title h1 {
   margin: 0;
   padding: 0;
   font-size: clamp(3rem, 12vw, 6rem);
   font-weight: 900;
   line-height: 1.4;
+  translate: 0 -0.055em;
+}
+.club-site .team-hero .team-title h1[dir="rtl"] {
+  translate: 0 -0.133em;
 }
 .team-hero p,
 .team-join p {
@@ -76,6 +82,10 @@
 .team-strip a span {
   color: var(--primary);
   font-variant-numeric: tabular-nums;
+}
+/* The groups answer a hover like the header's tabs; the line sits under the label here. */
+.club-site .team-strip .club-nav-link::after {
+  bottom: 0.875rem;
 }
 .team-strip a:focus-visible {
   outline: 2px solid var(--primary);
