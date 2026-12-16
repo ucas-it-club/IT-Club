@@ -4,7 +4,7 @@ import { close, load } from "./helpers/render.mjs";
 
 after(close);
 
-const { homeEvents, storyEvents, storyMark } = await load("/src/lib/club/story-slider.ts");
+const { storyEvents, storyMark } = await load("/src/lib/club/story-slider.ts");
 
 const now = new Date("2026-10-06T09:00:00Z");
 const event = (id, date, extra = {}) => ({
@@ -34,11 +34,11 @@ test("the slider shows Upcoming and Running Events, soonest first, and no Past E
   assert.deepEqual(ids(archive), ["latest", "ended", "old"]);
 });
 
-test("with nothing Upcoming or Running, the three latest Past Events show and leave the archive", () => {
+test("with nothing Upcoming or Running, the latest Past Event shows and leaves the archive", () => {
   const older = event("older", "2026-01-01", { status: "past" });
   const { story, archive } = storyEvents([oldPast, latestPast, older, endedUpcoming], now);
-  assert.deepEqual(ids(story), ["latest", "ended", "old"]);
-  assert.deepEqual(ids(archive), ["older"]);
+  assert.deepEqual(ids(story), ["latest"]);
+  assert.deepEqual(ids(archive), ["ended", "old", "older"]);
 });
 
 test("with no Events at all, the slider and archive are empty", () => {
@@ -49,18 +49,4 @@ test("a Past Event carries the Past mark and an Upcoming one the Upcoming mark",
   assert.equal(storyMark(latestPast, now), "past");
   assert.equal(storyMark(endedUpcoming, now), "past");
   assert.equal(storyMark(soon, now), "upcoming");
-});
-
-test("the home page tops the slider up to three Events with the latest Past ones", () => {
-  assert.deepEqual(ids(homeEvents([oldPast, soon, latestPast, endedUpcoming], now)), [
-    "soon",
-    "latest",
-    "ended",
-  ]);
-  assert.deepEqual(ids(homeEvents([oldPast, latestPast], now)), ["latest", "old"]);
-  assert.deepEqual(ids(homeEvents([later, soon, running, oldPast], now)), [
-    "running",
-    "soon",
-    "later",
-  ]);
 });
