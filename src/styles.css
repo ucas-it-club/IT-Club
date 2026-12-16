@@ -10,6 +10,7 @@
 @import "./components/club/club.css";
 @import "./components/club/events-page.css";
 @import "./components/club/contact-page.css";
+@import "./components/club/page-hero.css";
 @import "./components/club/team-page.css";
 @import "./components/club/ask-page.css";
 @import "./components/ui/hero-section-4.css";
@@ -362,6 +363,14 @@
 }
 .hs-stage[data-sliding] {
   overflow-x: clip;
+}
+/* A card changing size carries no title; it fades in once the card has landed. */
+.hs-caption {
+  transition: opacity 0.3s;
+}
+[data-hs-resizing] .hs-caption {
+  opacity: 0;
+  transition: none;
 }
 .hs-btn {
   display: inline-grid;

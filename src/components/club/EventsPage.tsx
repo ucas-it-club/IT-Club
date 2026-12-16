@@ -7,6 +7,7 @@ import { useClub } from "./club-context";
 import { ClubLink } from "./ClubContent";
 import { ContentImage } from "./ContentImage";
 import { HomeStories } from "./HomeNews";
+import { PageHero } from "./PageHero";
 
 function useEvents() {
   const { lang, data } = useClub();
@@ -27,14 +28,6 @@ function useEvents() {
   return { ar, lang, story: slider.story, archive };
 }
 
-function Head({ ar }: { ar: boolean }) {
-  return (
-    <header className="ev-head">
-      <h1 id="ev-heading">{ar ? "الفعاليات" : "Events"}</h1>
-    </header>
-  );
-}
-
 export function EventsPage() {
   const { ar, lang, story, archive } = useEvents();
   const years: { year: string; months: { month: string; events: typeof archive }[] }[] = [];
@@ -52,14 +45,12 @@ export function EventsPage() {
 
   return (
     <section className="ev-chronicle" aria-labelledby="ev-heading">
-      <Head ar={ar} />
-      <HomeStories
-        kind="events"
-        items={story}
-        title={ar ? "أبرز الفعاليات" : "Top events"}
-        single
-        flip
+      <PageHero
+        title={["الفعاليات", "Events"]}
+        titleId="ev-heading"
+        intro={ar ? "ورش ولقاءات وفعاليات النادي." : "Workshops, meetups and club events."}
       />
+      <HomeStories kind="events" items={story} title={ar ? "أبرز الفعاليات" : "Top events"} flip />
       {years.map(({ year, months }) => (
         <div key={year} className="nw-year" role="group" aria-label={year}>
           <p className="nw-year-num" aria-hidden="true">

@@ -1,4 +1,4 @@
-/* Contact page: heading like Events and News, then one plain row per channel split by
+/* Contact page: the shared page heading, then one plain row per channel split by
    thin dividers. On hover the platform's solid colour grows out of the icon. */
 
 .contact a {
@@ -13,14 +13,6 @@
 .contact {
   min-height: calc(100svh - 15rem);
   padding-bottom: clamp(3rem, 8vh, 5rem);
-}
-
-/* Same heading as Events and News (.ev-head h1). */
-.contact-head h1 {
-  font-size: clamp(1.625rem, 4.5vw, 3.5rem);
-  font-weight: 900;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
 }
 
 .contact-rows {

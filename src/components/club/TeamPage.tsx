@@ -2,8 +2,6 @@ import { CornerPrototype } from "./CornerPrototype";
 import { useEffect } from "react";
 import { Link } from "@tanstack/react-router";
 import logo from "@/assets/ucas-logo.webp";
-import bracketLeft from "@/assets/logo/bracket-left.webp";
-import bracketRight from "@/assets/logo/bracket-right.webp";
 import {
   applicationsOpen,
   inLang,
@@ -18,6 +16,7 @@ import { memberCount, teamGroups, type TeamGroup } from "@/lib/club/team";
 import { FollowLink } from "./FollowLink";
 import { brandButtonClass } from "./brand-button-styles";
 import { useClub } from "./club-context";
+import { PageHero } from "./PageHero";
 import { Empty } from "./ClubContent";
 import { Reveal } from "./Reveal";
 
@@ -116,20 +115,15 @@ export function TeamPage() {
 
   return (
     <div className="team">
-      <header className="team-hero">
-        <div className="team-title" dir="ltr">
-          <img src={bracketLeft} alt="" width={151} height={265} />
-          <h1 dir={ar ? "rtl" : "ltr"}>{ar ? "الفريق" : "Team"}</h1>
-          <img src={bracketRight} alt="" width={148} height={254} />
-        </div>
-        {total > 0 && (
-          <p>
-            {ar
-              ? `${memberCount(total, lang)} في فريق النادي.`
-              : `${memberCount(total, lang)} on the club team.`}
-          </p>
-        )}
-      </header>
+      <PageHero
+        title={["الفريق", "Team"]}
+        intro={
+          total > 0 &&
+          (ar
+            ? `${memberCount(total, lang)} في فريق النادي.`
+            : `${memberCount(total, lang)} on the club team.`)
+        }
+      />
 
       {total === 0 ? (
         <Empty />
