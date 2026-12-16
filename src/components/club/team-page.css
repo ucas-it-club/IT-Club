@@ -3,8 +3,6 @@
    animated background: no bands of its own. */
 
 .team {
-  /* Where the header ends while it shows: the strip pins here (ClubSite's header). */
-  --team-top: 5.25rem;
   --team-strip-h: 3.5rem;
 }
 
@@ -53,7 +51,7 @@
    beneath it once pinned. */
 .team-strip {
   position: sticky;
-  top: var(--team-top);
+  top: var(--header-offset);
   z-index: 30;
   width: fit-content;
   max-width: 100%;
@@ -97,7 +95,7 @@
   gap: 1.5rem;
   padding-block: clamp(2.5rem, 6vw, 4rem);
   /* Room for header and strip even while the header is away: a jump upward brings it back. */
-  scroll-margin-top: calc(5.25rem + var(--team-strip-h));
+  scroll-margin-top: calc(var(--header-h) + var(--team-strip-h));
 }
 .team-group + .team-group {
   border-top: 1px solid var(--border);
@@ -202,12 +200,12 @@
   font-weight: 600;
   line-height: 2.04;
 }
-/* A marker stroke behind each line. */
+/* A marker stroke behind each line, see-through so it never cuts the figure behind it. */
 .team-card-text :is(h3, p) span {
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
   padding: 1px 0.375rem;
-  background: color-mix(in oklab, var(--sheet) 90%, transparent);
+  background: color-mix(in oklab, var(--sheet) 60%, transparent);
 }
 
 .team-join {
@@ -236,7 +234,7 @@
   }
   .team-side {
     position: sticky;
-    top: calc(var(--team-top) + var(--team-strip-h) + 1.5rem);
+    top: calc(var(--header-offset) + var(--team-strip-h) + 1.5rem);
     align-self: start;
   }
 }
@@ -262,17 +260,10 @@
   }
 }
 
-/* The header has stepped aside (club.css): the strip takes its place. */
+/* The strip and group names glide when --header-offset changes (club.css). */
 @media (prefers-reduced-motion: no-preference) {
   .team-strip,
   .team-side {
     transition: top 300ms var(--ease-out);
-  }
-  /* The same cases as club.css: a header kept for focus or an open menu keeps its room. */
-  [data-header-away]:not(:has(.club-header :focus-visible)):not(
-      :has(.club-mobile-nav[data-state="open"])
-    )
-    .team {
-    --team-top: 0.75rem;
   }
 }

@@ -39,11 +39,12 @@ test("a Member with no Committee is listed at the end instead of disappearing", 
   const groups = await teamGroups([
     { id: "new" },
     { id: "old", committee: "something-else" },
+    { id: "odd", committee: "constructor" },
     { id: "media-1", committee: "media" },
   ]);
 
   assert.deepEqual(groups, [
     ["media", ["media-1"]],
-    ["others", ["new", "old"]],
+    ["others", ["new", "old", "odd"]],
   ]);
 });

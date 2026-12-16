@@ -85,7 +85,7 @@ function useMember(person: EventPerson) {
   const profile =
     member && member.profileEnabled !== false ? itemPage("members", member, data) : undefined;
 
-  return { photo: member?.images?.map(safeUrl).find(Boolean), profile };
+  return { photo: member && contentImageUrls(member)[0], profile };
 }
 
 function PersonAvatar({ photo, large }: { photo?: string | undefined; large?: boolean }) {

@@ -234,6 +234,8 @@ export function DetailPage({ kind, id }: { kind: ContentCollection; id: string }
       </>
     );
 
+  const photo = contentImageUrls(item)[0];
+
   return (
     <>
       <nav
@@ -269,11 +271,11 @@ export function DetailPage({ kind, id }: { kind: ContentCollection; id: string }
         <article className="rounded-[2rem] border border-border bg-card p-6 shadow-card sm:p-10">
           <div className="grid grid-cols-[128px_minmax(0,1fr)] items-start gap-4 sm:grid-cols-[184px_minmax(0,1fr)] sm:gap-6 lg:grid-cols-[232px_minmax(0,1fr)]">
             <img
-              src={item.images?.map(safeUrl).find(Boolean) || logo}
+              src={photo || logo}
               alt={local(item, "title", lang)}
               width={450}
               height={600}
-              className={`aspect-[3/4] w-full max-w-[232px] rounded-2xl ${item.images?.some((image) => safeUrl(image)) ? "image-outline object-cover object-top" : "object-contain bg-brand-gradient-soft p-4"}`}
+              className={`aspect-[3/4] w-full max-w-[232px] rounded-2xl ${photo ? "image-outline object-cover object-top" : "object-contain bg-brand-gradient-soft p-4"}`}
             />
             <div className="min-w-0">
               <h1 className="break-words text-2xl font-black leading-relaxed sm:text-3xl">

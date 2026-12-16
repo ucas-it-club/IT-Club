@@ -25,7 +25,12 @@
   overflow: hidden;
 }
 /* The header steps aside while reading down and comes back on the way up. It stays for
-   keyboard focus inside it, for an open menu, and under reduced motion. */
+   keyboard focus inside it, for an open menu, and under reduced motion. Anything pinned
+   below the header reads --header-offset to follow it. */
+.club-site {
+  --header-h: 5.25rem;
+  --header-offset: var(--header-h);
+}
 @media (prefers-reduced-motion: no-preference) {
   .club-header {
     transition:
@@ -33,12 +38,18 @@
       opacity 300ms ease;
   }
   [data-header-away]
-    .club-header:not(:has(:focus-visible)):not(:has(.club-mobile-nav[data-state="open"])) {
-    transform: translateY(calc(-100% - 1.5rem));
-    opacity: 0;
-    transition:
-      transform 300ms var(--ease-in),
-      opacity 200ms ease;
+    .club-site:not(:has(.club-header :focus-visible)):not(
+      :has(.club-mobile-nav[data-state="open"])
+    ) {
+    --header-offset: 0.75rem;
+
+    & .club-header {
+      transform: translateY(calc(-100% - 1.5rem));
+      opacity: 0;
+      transition:
+        transform 300ms var(--ease-in),
+        opacity 200ms ease;
+    }
   }
 }
 .club-header-brand {

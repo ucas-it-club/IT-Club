@@ -4,21 +4,29 @@ import { Link } from "@tanstack/react-router";
 import logo from "@/assets/ucas-logo.webp";
 import bracketLeft from "@/assets/logo/bracket-left.webp";
 import bracketRight from "@/assets/logo/bracket-right.webp";
-import { applicationsOpen, local, safeUrl, type Content, type Lang } from "@/lib/club/model";
+import {
+  applicationsOpen,
+  inLang,
+  local,
+  safeUrl,
+  type Content,
+  type Lang,
+} from "@/lib/club/model";
+import { contentImageUrls } from "@/lib/club/google-drive";
 import { hrefOf } from "@/lib/club/paths";
-import { memberCount, teamGroups, teamGroupText, type TeamGroupId } from "@/lib/club/team";
+import { memberCount, teamGroups, type TeamGroup } from "@/lib/club/team";
 import { FollowLink } from "./BracketHero";
 import { brandButtonClass } from "./brand-button-styles";
 import { useClub } from "./club-context";
 import { Empty } from "./ClubContent";
 import { Reveal } from "./Reveal";
 
-function MemberCard({ member, group, lang }: { member: Content; group: TeamGroupId; lang: Lang }) {
+function MemberCard({ member, group, lang }: { member: Content; group: TeamGroup; lang: Lang }) {
   const ar = lang === "ar";
   const name = local(member, "title", lang);
-  const typed = group === "board" ? local(member, "role", lang) : "";
-  const role = typed || teamGroupText[group].role[ar ? 0 : 1];
-  const photo = member.images?.map(safeUrl).find(Boolean);
+  const typed = group.id === "board" ? local(member, "role", lang) : "";
+  const role = typed || inLang(lang)(group.role);
+  const photo = contentImageUrls(member)[0];
   const profile = member.profileEnabled !== false;
   const content = (
     <>
@@ -101,7 +109,7 @@ function JoinBlock() {
 export function TeamPage() {
   const { lang, data } = useClub();
   const ar = lang === "ar";
-  const text = ar ? 0 : 1;
+  const text = inLang(lang);
   const groups = teamGroups(data.members);
   const total = groups.reduce((sum, group) => sum + group.members.length, 0);
   useEffect(() => {
@@ -132,27 +140,32 @@ export function TeamPage() {
         <>
           <nav className="team-strip" aria-label={ar ? "مجموعات الفريق" : "Team groups"}>
             <ul>
-              {groups.map(({ id, members }) => (
+              {groups.map(({ id, name, members }) => (
                 <li key={id}>
                   <a href={`#${id}`} className="club-nav-link">
-                    {teamGroupText[id].name[text]} <span>{members.length}</span>
+                    {text(name)} <span>{members.length}</span>
                   </a>
                 </li>
               ))}
             </ul>
           </nav>
 
-          {groups.map(({ id, members }) => (
-            <section key={id} id={id} className="team-group" aria-labelledby={`team-${id}`}>
+          {groups.map((group) => (
+            <section
+              key={group.id}
+              id={group.id}
+              className="team-group"
+              aria-labelledby={`team-${group.id}`}
+            >
               <div className="team-side">
-                <h2 id={`team-${id}`}>{teamGroupText[id].name[text]}</h2>
-                {teamGroupText[id].purpose[text] && <p>{teamGroupText[id].purpose[text]}</p>}
-                <p className="team-count">{memberCount(members.length, lang)}</p>
+                <h2 id={`team-${group.id}`}>{text(group.name)}</h2>
+                {text(group.purpose) && <p>{text(group.purpose)}</p>}
+                <p className="team-count">{memberCount(group.members.length, lang)}</p>
               </div>
               <ul className="team-grid">
-                {members.map((member, index) => (
+                {group.members.map((member, index) => (
                   <Reveal key={member.id} as="li" index={index % 4}>
-                    <MemberCard member={member} group={id} lang={lang} />
+                    <MemberCard member={member} group={group} lang={lang} />
                   </Reveal>
                 ))}
               </ul>
