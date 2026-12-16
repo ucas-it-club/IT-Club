@@ -22,6 +22,7 @@ Take the ideas. Do not copy their code, text or design.
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Members in a Committee | One mixed list. No male and female tabs.                                                                                                                                                                                                                                                                                                                                            |
 | Member card            | Gridded sheet in the theme's colours (light or dark). The Member stands on its foot: a cut-out photo (transparent background) or, until then, a muted silhouette. Name and role at the foot, each line marked with a highlight, clear of the face. Plain one-colour club logo with a slight shadow in a corner. No other decoration for now; grid texture and extras are for later. |
+| Card corners           | 24px on the start-end and end-start corners, so they mirror in English. The other two stay square.                                                                                                                                                                                                                                                                                  |
 | Card tap               | Whole card opens the member page. No plus button.                                                                                                                                                                                                                                                                                                                                   |
 | Hero                   | Heading in our site's style and brand, with the brackets.                                                                                                                                                                                                                                                                                                                           |
 | Group strip            | Pinned, with counts.                                                                                                                                                                                                                                                                                                                                                                |
@@ -69,14 +70,3 @@ Decided after the audit:
 - Do not start building or claim tickets until the supervisor says so.
 
 The member page stays as it is; its redesign is a later ticket (no committee shown, large logo, one line of text).
-
-## Open for review: card corners (Hala)
-
-The Member card on `/team` has square corners today. Run the development server
-on this branch and open `/team`. A bar at the bottom switches between square,
-B 24, B 18, B 12 (two opposite corners, mirrored in English) and D (all four
-corners). The arrow keys work too, and `?corners=b18` links to one choice.
-
-The bar is a prototype and does not appear in a production build. Once chosen,
-apply the corners to `.team-card` in `src/components/club/team-page.css`, then
-delete `CornerPrototype.tsx`, `corner-prototype.css` and this section.

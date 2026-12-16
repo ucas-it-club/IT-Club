@@ -1,4 +1,3 @@
-import { CornerPrototype } from "./CornerPrototype";
 import { useEffect } from "react";
 import { Link } from "@tanstack/react-router";
 import logo from "@/assets/ucas-logo.webp";
@@ -166,7 +165,6 @@ export function TeamPage() {
       )}
 
       <JoinBlock />
-      {import.meta.env.DEV && <CornerPrototype ar={ar} />}
     </div>
   );
 }

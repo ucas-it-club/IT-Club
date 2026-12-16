@@ -97,6 +97,8 @@
    cut-out photo or a muted silhouette, and the name marked across the chest. */
 .team-card {
   --sheet: var(--card);
+  border-start-end-radius: 24px;
+  border-end-start-radius: 24px;
   --grid: color-mix(in oklab, var(--foreground) 7%, transparent);
   position: relative;
   display: flex;
