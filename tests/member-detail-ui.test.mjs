@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 const cards = readFileSync("src/components/ui/information-drawer.tsx", "utf8");
 const pages = readFileSync("src/components/club/ClubPages.tsx", "utf8");
-const admin = readFileSync("src/components/club/AdminPanel.tsx", "utf8");
+const admin = readFileSync("src/components/club/admin/MemberProfileFields.tsx", "utf8");
 const editorStrategies = readFileSync(
   "src/components/club/admin/content-editor-strategies.ts",
   "utf8",
