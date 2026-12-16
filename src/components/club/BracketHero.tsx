@@ -69,7 +69,7 @@ function Arm({ side }: { side: "left" | "right" }) {
   );
 }
 
-function FollowLink({ instagram, lang }: { instagram: string | undefined; lang: Lang }) {
+export function FollowLink({ instagram, lang }: { instagram: string | undefined; lang: Lang }) {
   const ar = lang === "ar";
   const className = brandButtonClass("primary", "lg");
 

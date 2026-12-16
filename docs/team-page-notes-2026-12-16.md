@@ -65,7 +65,7 @@ Add to the build (beyond the decisions above):
 Decided after the audit:
 
 - Hide the mascot on `/team`; the page ends with its own join block.
-- Remove the time and visitors strip from `/team`.
+- The time and visitors strip shows on the home page only, on no other page (changed during the build; first decided for `/team` only).
 - Do not start building or claim tickets until the supervisor says so.
 
 The member page stays as it is; its redesign is a later ticket (no committee shown, large logo, one line of text).

@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { CalendarDays, ExternalLink } from "lucide-react";
-import InformationDrawer from "@/components/ui/information-drawer";
 import logo from "@/assets/ucas-logo.webp";
 import { hrefOf, itemPage } from "@/lib/club/paths";
 import { local, safeUrl, type Content, type ContentCollection } from "@/lib/club/model";
@@ -198,14 +197,9 @@ export function ContentGrid({
   compact = false,
 }: {
   items: Content[];
-  kind: ContentCollection;
+  kind: Exclude<ContentCollection, "members">;
   compact?: boolean;
 }) {
-  const { lang } = useClub();
-
-  if (kind === "members")
-    return items.length ? <InformationDrawer teams={items} lang={lang} /> : <Empty />;
-
   return items.length ? (
     <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {items.map((item, index) => (

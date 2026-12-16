@@ -205,6 +205,7 @@ function Shell({ children }: { children: ReactNode }) {
   const isAdmin = page.split("/")[0] === "admin";
   // Unlisted event page: no header, footer, links or notices, so a visitor stays on it.
   const bare = page === "ask";
+  const team = page === "members";
   useEffect(() => {
     if (!loading && !window.__bootWaitHero) window.__bootDone?.();
   }, [loading]);
@@ -228,7 +229,6 @@ function Shell({ children }: { children: ReactNode }) {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
-  // Public pages: the header steps aside while reading down (club.css).
   const steady = isAdmin || bare;
   useEffect(() => {
     if (steady) return;
@@ -236,7 +236,6 @@ function Shell({ children }: { children: ReactNode }) {
     let last = window.scrollY;
     const onScroll = () => {
       const y = window.scrollY;
-      // Ignore jitter; hide only while reading down, past the top of the page.
       if (Math.abs(y - last) < 6) return;
       html.toggleAttribute("data-header-away", y > last && y > 240);
       last = y;
@@ -267,7 +266,7 @@ function Shell({ children }: { children: ReactNode }) {
       >
         {children}
       </main>
-      {!isAdmin && !page.startsWith("join") && <FloatingJoin ar={lang === "ar"} />}
+      {!isAdmin && !team && !page.startsWith("join") && <FloatingJoin ar={lang === "ar"} />}
       <PrivacyNotice ar={lang === "ar"} />
       {!isAdmin && !loading && <SiteFooter />}
     </div>

@@ -12,7 +12,6 @@ import {
   Linkedin,
 } from "lucide-react";
 import { HeroSection } from "@/components/ui/hero-section-4";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import logo from "@/assets/ucas-logo.webp";
 import {
   categories,
@@ -21,7 +20,6 @@ import {
   findItem,
   labels,
   local,
-  memberGender,
   safeUrl,
   type Content,
   type ContentCollection,
@@ -35,6 +33,7 @@ import { BracketHero } from "./BracketHero";
 import { ClubLink, ContentGrid, Empty, Heading, linkClass } from "./ClubContent";
 import { EventsPage } from "./EventsPage";
 import { NewsPage } from "./NewsPage";
+import { TeamPage } from "./TeamPage";
 import { ContentImage } from "./ContentImage";
 import { CountUp } from "./CountUp";
 import { EventDetail } from "./EventDetail";
@@ -210,69 +209,15 @@ export function AboutPage() {
 }
 
 export function ListingPage({ kind }: { kind: ContentCollection }) {
-  const { lang, data } = useClub();
-  const ar = lang === "ar";
+  const { data } = useClub();
   if (kind === "events") return <EventsPage />;
   if (kind === "news") return <NewsPage />;
-  const items = data[kind].filter((item) => item.showOnTeam !== false);
+  if (kind === "members") return <TeamPage />;
 
   return (
     <>
       <Heading ar={labels[kind][0]} en={labels[kind][1]} />
-      {kind === "members" ? (
-        <>
-          <h2 className="mb-6 text-2xl font-black">
-            {ar ? "الهيئة الإدارية" : "Administrative board"}
-          </h2>
-          <ContentGrid
-            kind={kind}
-            items={items
-              .filter((item) => item.isFounder || item.committee === "administrative")
-              .sort((a, b) => (a.displayOrder ?? 10000) - (b.displayOrder ?? 10000))}
-          />
-          {committees.map(([key, arabic, english]) => (
-            <section key={key} className="mt-10">
-              <Tabs defaultValue="male" dir={ar ? "rtl" : "ltr"}>
-                <div className="mb-5 flex flex-wrap items-center gap-4">
-                  <h2 className="text-xl font-black text-primary">{ar ? arabic : english}</h2>
-                  <TabsList
-                    aria-label={ar ? `أعضاء لجنة ${arabic}` : `${english} members`}
-                    className="h-auto rounded-full border border-primary/20 bg-card p-1"
-                  >
-                    <TabsTrigger
-                      value="male"
-                      className="rounded-full px-5 py-2 text-primary data-[state=active]:bg-brand-gradient data-[state=active]:text-primary-foreground"
-                    >
-                      {ar ? "الطلاب" : "Male students"}
-                    </TabsTrigger>
-                    <TabsTrigger
-                      value="female"
-                      className="rounded-full px-5 py-2 text-primary data-[state=active]:bg-brand-gradient data-[state=active]:text-primary-foreground"
-                    >
-                      {ar ? "الطالبات" : "Female students"}
-                    </TabsTrigger>
-                  </TabsList>
-                </div>
-                {(["male", "female"] as const).map((gender) => (
-                  <TabsContent key={gender} value={gender}>
-                    <ContentGrid
-                      kind={kind}
-                      items={items.filter(
-                        (item) =>
-                          !item.isFounder &&
-                          item.committee === key &&
-                          memberGender(item) === gender,
-                      )}
-                    />
-                  </TabsContent>
-                ))}
-              </Tabs>
-            </section>
-          ))}
-        </>
-      ) : (
-        <ContentGrid items={items} kind={kind} />
-      )}
+      <ContentGrid items={data[kind].filter((item) => item.showOnTeam !== false)} kind={kind} />
     </>
   );
 }
