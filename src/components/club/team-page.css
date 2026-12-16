@@ -200,12 +200,16 @@
   font-weight: 600;
   line-height: 2.04;
 }
-/* A marker stroke behind each line, see-through so it never cuts the figure behind it. */
+/* A marker stroke behind each line, see-through so it never cuts the figure behind it.
+   Over a photo it is denser: a light shirt would wash out the name. */
 .team-card-text :is(h3, p) span {
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
   padding: 1px 0.375rem;
-  background: color-mix(in oklab, var(--sheet) 60%, transparent);
+  background: color-mix(in oklab, var(--sheet) var(--marker, 60%), transparent);
+}
+.team-card:has(.team-cutout) {
+  --marker: 85%;
 }
 
 .team-join {
