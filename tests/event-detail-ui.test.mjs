@@ -1,106 +1,183 @@
-import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { after, test } from "node:test";
+import { club, close, hrefs, load, renderPage, text } from "./helpers/render.mjs";
 
-const detail = readFileSync("src/components/club/EventDetail.tsx", "utf8");
-const pages = readFileSync("src/components/club/ClubPages.tsx", "utf8");
-const events = readFileSync("src/components/club/EventsPage.tsx", "utf8");
-const content = readFileSync("src/components/club/ClubContent.tsx", "utf8");
-const admin = readFileSync("src/components/club/admin/ContentEditor.tsx", "utf8");
-const imageUpload = readFileSync("src/components/club/ContentEditorImageUpload.tsx", "utf8");
-const editorStrategies = readFileSync(
-  "src/components/club/admin/content-editor-strategies.ts",
-  "utf8",
-);
+after(close);
 
-test("event details use a dedicated maintainable component", () => {
-  assert.match(pages, /import \{ EventDetail \} from "\.\/EventDetail"/);
-  assert.match(pages, /kind === "events"[\s\S]*<EventDetail event=\{item\} lang=\{lang\}/);
-  assert.doesNotMatch(pages, /<EventRegistrationForm event=\{item\}/);
+const lina = {
+  id: "44444444-4444-4444-8444-444444444444",
+  slug: "lina-omar",
+  title: "لينا عمر",
+  title_en: "Lina Omar",
+};
+
+const registration = {
+  enabled: true,
+  nameEnabled: true,
+  phoneEnabled: true,
+  attendanceEnabled: true,
+};
+
+const workshop = {
+  id: "55555555-5555-4555-8555-555555555555",
+  title: "ورشة جيت",
+  title_en: "Git workshop",
+  description: "<p>تعلم جيت</p>",
+  description_en: "<p>Learn Git from scratch</p>",
+  date: "2099-05-10",
+  eventTime: "14:30",
+  durationMinutes: 90,
+  eventType: "ورشة عمل",
+  eventType_en: "Workshop",
+  status: "upcoming",
+  eventRegistration: registration,
+  images: ["https://example.com/git.jpg"],
+  people: [
+    {
+      role: "presenter",
+      memberId: lina.id,
+      name: "لينا عمر",
+      name_en: "Lina Omar",
+      bio: "مهندسة برمجيات",
+      bio_en: "Software engineer",
+    },
+    { role: "organizer", name: "خالد", name_en: "Khaled" },
+  ],
+};
+
+const eventPage = (event, url = "/en/events/1") =>
+  renderPage(url, club({ events: [event], members: [lina] }));
+
+test("an event page shows its title, description and event information", async () => {
+  const markup = await eventPage(workshop);
+  const page = text(markup);
+
+  assert.match(markup, /<h1[^>]*>Git workshop<\/h1>/);
+  assert.match(page, /Learn Git from scratch/);
+  assert.match(page, /Event information/);
+  assert.match(page, /May 10, 2099/);
+  assert.match(page, /2:30\s?PM/);
+  assert.match(page, /1\.5 hours/);
+  assert.match(page, /Workshop/);
+  assert.match(markup, /<img[^>]*src="https:\/\/example.com\/git.jpg"[^>]*alt="Git workshop"/);
 });
 
-test("event layout keeps the image, presenter and information together on the desktop right", () => {
-  assert.match(
-    detail,
-    /space-y-5 lg:col-start-2 lg:row-start-1[\s\S]*<figure[\s\S]*<EventPeople [\s\S]*event-information-/,
+test("missing event information reads as to be announced", async () => {
+  const page = text(
+    await eventPage({
+      ...workshop,
+      eventTime: undefined,
+      durationMinutes: undefined,
+      eventType: "",
+      eventType_en: "",
+      people: [],
+    }),
   );
-  assert.match(detail, /space-y-8 lg:col-start-1 lg:row-start-1/);
-  assert.match(detail, /lg:grid-cols-2/);
+
+  assert.equal(page.match(/To be announced/g)?.length, 4);
+  assert.match(page, /A short presenter bio will be added when available/);
 });
 
-test("every event image is rendered in a horizontal 16:9 frame", () => {
-  const imageClasses = [...detail.matchAll(/className="([^"]*aspect-video[^"]*)"/g)];
-  assert.ok(imageClasses.length >= 3, "cover, fallback and gallery images must be horizontal");
-  for (const [, className] of imageClasses) assert.match(className, /object-cover/);
-  assert.doesNotMatch(detail, /aspect-\[(?:3\/4|4\/5|2\/3)\]/);
+test("a single presenter shows a name, bio and link to the member profile", async () => {
+  const markup = await eventPage(workshop);
+  const page = text(markup);
+
+  assert.match(page, /Event presenter/);
+  assert.match(page, /Lina Omar/);
+  assert.match(page, /Software engineer/);
+  assert.ok(hrefs(markup).includes("/en/team/lina-omar"));
+  assert.match(page, /Organized by Khaled/);
 });
 
-test("information section includes date, time, duration and event type", () => {
-  for (const field of ["eventTime", "durationMinutes", "eventType", "eventType_en"]) {
-    assert.match(detail, new RegExp(`\\b${field}\\b`));
-  }
-  assert.match(detail, /معلومات الفعالية/);
-  assert.match(detail, /Event information/);
-  assert.match(detail, /formatEventTime\(event\.eventTime, lang\)/);
-  assert.match(detail, /formatEventDuration\(event\.durationMinutes, lang\)/);
-});
-
-test("admin enters event duration in hours while storage remains in minutes", () => {
-  assert.match(admin, /مدة الفعالية بالساعات/);
-  assert.match(admin, /Duration in hours/);
-  assert.match(admin, /name="durationHours"/);
-  assert.match(
-    editorStrategies,
-    /durationMinutes: Number\(context\.values\["durationHours"\]\) \* 60/,
+test("several presenters are each listed, with Arabic names when English is missing", async () => {
+  const page = text(
+    await eventPage({
+      ...workshop,
+      people: [
+        { role: "presenter", name: "أحمد", name_en: "Ahmad" },
+        { role: "presenter", name: "منى" },
+      ],
+    }),
   );
-  assert.match(admin, /item\.durationMinutes \/ 60/);
+
+  assert.match(page, /Event presenters/);
+  assert.match(page, /Ahmad/);
+  assert.match(page, /منى/);
 });
 
-test("news and events use Google Drive image links instead of uploads", () => {
-  assert.match(admin, /صور Google Drive/);
-  assert.match(admin, /name="durationHours"/);
-  assert.match(admin, /googleDriveImageUrl\(driveImageLink\)/);
-  assert.match(admin, /if \(editorStrategy\.article\) value\.driveImageUrls = driveImageUrls/);
-  assert.match(admin, /\{!isArticle && \([\s\S]*<ContentEditorImageUpload/);
-  assert.match(imageUpload, /type="file"/);
+test("an upcoming event with registration offers a register button and hides the form until asked", async () => {
+  const markup = await eventPage(workshop);
+
+  assert.match(markup, /<button[^>]*aria-expanded="false"[^>]*>[\s\S]*?Register for the event/);
+  assert.doesNotMatch(markup, /<form/);
+  assert.doesNotMatch(text(markup), /This event has ended/);
 });
 
-test("content editor behavior is registered by collection", () => {
-  assert.match(
-    editorStrategies,
-    /const strategies: Record<ContentCollection, ContentEditorStrategy>/,
+test("an event whose date has passed says it ended, shows as past and offers no registration", async () => {
+  const markup = await eventPage({ ...workshop, date: "2000-05-10" });
+  const page = text(markup);
+
+  assert.match(page, /This event has ended/);
+  assert.match(page, /\bPast\b/);
+  assert.doesNotMatch(page, /Register for the event/);
+});
+
+test("an upcoming event that has already ended is listed in the events archive", async () => {
+  const markup = await renderPage(
+    "/en/events",
+    club({
+      events: [
+        workshop,
+        {
+          ...workshop,
+          id: "66666666-6666-4666-8666-666666666666",
+          title_en: "Old workshop",
+          date: "2000-05-10",
+        },
+      ],
+    }),
   );
-  assert.match(admin, /contentEditorStrategy\(targetKind\)/);
+  const archive = text(markup).slice(text(markup).lastIndexOf("2000"));
+
+  assert.match(archive, /Old workshop/);
+  assert.doesNotMatch(archive, /Git workshop/);
 });
 
-test("presenter section shows every presenter with a language fallback", () => {
-  assert.match(detail, /eventPeople\(event, "presenter"\)/);
-  assert.match(detail, /eventPeople\(event, "organizer"\)/);
-  assert.match(detail, /personField\(person, "name", lang\)/);
-  assert.match(detail, /personField\(single, "bio", lang\)/);
-  assert.match(detail, /<Accordion type="single" collapsible/);
-  assert.match(detail, /مقدم الفعالية/);
-  assert.match(detail, /Event presenter/);
-  assert.match(detail, /Organized by/);
+test("an unknown event shows content not found with a way back to the events", async () => {
+  const markup = await eventPage(workshop, "/en/events/7");
+
+  assert.match(text(markup), /Content not found/);
+  assert.ok(hrefs(markup).includes("/en/events"));
 });
 
-test("registration uses the shared time-aware availability guard and opens on demand", () => {
-  assert.match(detail, /eventRegistrationIsAvailable\(event\)/);
-  assert.match(detail, /registrationAvailable && registrationOpen && <EventRegistrationForm/);
-  assert.match(detail, /onClick=\{\(\) => setRegistrationOpen\(\(open\) => !open\)\}/);
-  assert.match(detail, /eventHasEnded\(event\)/);
-  assert.match(detail, /انتهت هذه الفعالية/);
+const eventEditor = async (values) => {
+  const { contentEditorStrategy } = await load(
+    "/src/components/club/admin/content-editor-strategies.ts",
+  );
+
+  return contentEditorStrategy("events").buildData({
+    ar: false,
+    values: {
+      title: "ورشة",
+      title_en: "Workshop",
+      date: "2099-05-10",
+      eventTime: "14:30",
+      eventType: "ورشة عمل",
+      eventType_en: "Workshop",
+      ...values,
+    },
+    committee: "",
+    gender: "male",
+    status: "upcoming",
+    eventRegistration: registration,
+  });
+};
+
+test("the event editor takes the duration in hours and stores minutes", async () => {
+  assert.equal((await eventEditor({ durationHours: "1.5" })).data.durationMinutes, 90);
+  assert.equal((await eventEditor({ durationHours: "0.25" })).data.durationMinutes, 15);
 });
 
-test("expired upcoming events are presented and filtered as past events", () => {
-  assert.match(content, /kind === "events" \? eventDisplayStatus\(item\)/);
-  assert.match(events, /eventDisplayStatus\(item, now\) === "past"/);
-  assert.match(detail, /const displayStatus = eventDisplayStatus\(event\)/);
-  assert.match(detail, /displayStatus === "past"/);
-});
-
-test("event sections retain theme-aware semantic color tokens", () => {
-  for (const token of ["bg-card", "bg-background", "border-border", "text-muted-foreground"]) {
-    assert.match(detail, new RegExp(`\\b${token}\\b`));
-  }
+test("the event editor refuses a duration over 24 hours", async () => {
+  assert.match((await eventEditor({ durationHours: "25" })).error, /between 0.25 and 24 hours/);
 });

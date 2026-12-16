@@ -6,11 +6,12 @@
    would paint unstyled until then (and the loading screen can lift before it). */
 @import "./components/club/boot-screen.css";
 @import "./components/club/hero-opening.css";
-@import "./components/club/content-reel.css";
 @import "./components/club/bracket-hero.css";
 @import "./components/club/club.css";
 @import "./components/club/events-page.css";
 @import "./components/club/contact-page.css";
+@import "./components/club/page-hero.css";
+@import "./components/club/team-page.css";
 @import "./components/club/ask-page.css";
 @import "./components/ui/hero-section-4.css";
 @import "./components/club/motion-proto.css";
@@ -98,22 +99,15 @@
   --brand-blue: oklch(0.509 0.156 255.7);
   --brand-green: oklch(0.73 0.17 136.1);
   --brand-gray: oklch(0.675 0.004 247.9);
-  /* The one brand ramp. Fills, outlines and hovers read --brand-gradient; nothing else should
-     hardcode these stops. --brand-ramp-text is the darker twin for gradient *text* on a light
-     page, where full-strength green is too faint to read. */
   --brand-teal: oklch(0.62 0.15 190);
   --brand-gradient: linear-gradient(100deg, var(--brand-blue) 0%, var(--brand-teal) 50%, var(--brand-green) 100%);
-  --brand-ramp-text: linear-gradient(
+  --brand-gradient-text: linear-gradient(
     100deg,
-    var(--brand-blue) 0%,
-    oklch(0.53 0.13 195) 50%,
-    oklch(0.53 0.15 138) 100%
+    color-mix(in oklab, var(--brand-blue) 60%, var(--foreground)) 0%,
+    color-mix(in oklab, var(--brand-teal) 60%, var(--foreground)) 50%,
+    color-mix(in oklab, var(--brand-green) 60%, var(--foreground)) 100%
   );
   --navy: oklch(0.283 0.068 254.4);
-  /* The navy behind the full-bleed bands. In dark mode the navy would sit on
-     a dark page with almost no contrast between them, so the bands lift one
-     step: same hue, a little lighter. */
-  --navy-band: var(--navy);
 
   --background: oklch(0.99 0.003 250);
   --foreground: var(--navy);
@@ -159,8 +153,6 @@
   --input: #405670;
   --ring: #78b7f3;
   --destructive: #ff8585;
-  /* A lighter shade of the same navy so the bands still read against the page. */
-  --navy-band: #1a2c47;
 }
 
 @layer base {
@@ -231,11 +223,9 @@
 }
 
 @utility bg-brand-gradient-soft {
-  background-image: linear-gradient(
-    135deg,
-    color-mix(in oklab, var(--brand-blue) 9%, transparent),
-    color-mix(in oklab, var(--brand-green) 9%, transparent)
-  );
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--background) 91%, transparent) 0 0),
+    var(--brand-gradient);
   background-origin: border-box;
 }
 
@@ -259,8 +249,19 @@
     pointer-events: none;
     transition: opacity 200ms ease;
   }
-  &:hover::before {
-    opacity: 1;
+  @media (hover: hover) {
+    &:hover::before {
+      opacity: 1;
+    }
+  }
+}
+
+/* A pure black/white edge for photos, so light photos do not bleed into the page. */
+@utility image-outline {
+  outline: 1px solid oklch(0 0 0 / 0.1);
+  outline-offset: -1px;
+  &:is(.dark *) {
+    outline-color: oklch(1 0 0 / 0.1);
   }
 }
 
@@ -357,8 +358,19 @@
    While they move, the stage clips at its own left and right edges with a hard cut, so
    cards are seen in the same box as at rest: one leaves across one edge, one enters
    across the other, and nothing passes over the arrows outside it. */
+.hs-stage {
+  overflow-anchor: none;
+}
 .hs-stage[data-sliding] {
   overflow-x: clip;
+}
+/* A card changing size carries no title; it fades in once the card has landed. */
+.hs-caption {
+  transition: opacity 0.3s;
+}
+[data-hs-resizing] .hs-caption {
+  opacity: 0;
+  transition: none;
 }
 .hs-btn {
   display: inline-grid;
@@ -368,16 +380,13 @@
   border-radius: 999px;
   color: var(--muted-foreground);
 }
-.hs-btn:hover {
-  color: var(--primary);
-  background: var(--muted);
+@media (hover: hover) {
+  .hs-btn:hover {
+    color: var(--primary);
+    background: var(--muted);
+  }
 }
-/* Prev/next on the sides of the photo, centred on its height. */
 .hs-side {
-  position: absolute;
-  z-index: 1;
-  top: 50%;
-  translate: 0 -50%;
   width: 2.5rem;
   height: 2.5rem;
   color: var(--foreground);

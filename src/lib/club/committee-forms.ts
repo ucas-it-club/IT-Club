@@ -1,4 +1,6 @@
-export type Pair = readonly [ar: string, en: string];
+import type { Pair } from "./model";
+
+export type { Pair };
 type Base = {
   name: string;
   label: Pair;

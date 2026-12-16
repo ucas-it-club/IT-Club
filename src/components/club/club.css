@@ -24,6 +24,34 @@
   background: var(--background);
   overflow: hidden;
 }
+/* The header steps aside while reading down and comes back on the way up. It stays for
+   keyboard focus inside it, for an open menu, and under reduced motion. Anything pinned
+   below the header reads --header-offset to follow it. */
+.club-site {
+  --header-h: 5.25rem;
+  --header-offset: var(--header-h);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .club-header {
+    transition:
+      transform 500ms var(--ease-out),
+      opacity 300ms ease;
+  }
+  [data-header-away]
+    .club-site:not(:has(.club-header :focus-visible)):not(
+      :has(.club-mobile-nav[data-state="open"])
+    ) {
+    --header-offset: 0.75rem;
+
+    & .club-header {
+      transform: translateY(calc(-100% - 1.5rem));
+      opacity: 0;
+      transition:
+        transform 300ms var(--ease-in),
+        opacity 200ms ease;
+    }
+  }
+}
 .club-header-brand {
   padding-inline-end: 14px;
 }
@@ -48,9 +76,11 @@
   font-weight: 800;
   transition: background-color 150ms ease, color 150ms ease;
 }
-.club-icon-button:hover {
-  background: var(--muted);
-  color: var(--primary);
+@media (hover: hover) {
+  .club-icon-button:hover {
+    background: var(--muted);
+    color: var(--primary);
+  }
 }
 .club-icon-button:focus-visible {
   outline: 2px solid var(--primary);
@@ -94,6 +124,9 @@
 
 /* Press feedback: the control shrinks at once and comes straight back. The
    shrink is the `scale` property, so it never fights the lift above. */
+.club-site :is(button, .club-action) {
+  -webkit-tap-highlight-color: transparent;
+}
 .club-site :is(button:not(:disabled), .club-action):active {
   transform: translateY(0);
   scale: var(--press-scale);
@@ -244,7 +277,7 @@ html.js .club-reveal.is-shown {
   width: 4rem;
   margin-top: 0.75rem;
   border-radius: 999px;
-  background-image: linear-gradient(100deg, var(--brand-blue), var(--brand-green));
+  background-image: var(--brand-gradient);
   transform: scaleX(0);
   transform-origin: inline-start;
   transition: transform 760ms var(--ease-out);
@@ -362,11 +395,7 @@ html.js .club-reveal.is-shown {
   border-radius: var(--radius);
   padding: 0.55rem 0.85rem;
   color: white;
-  background: linear-gradient(
-    110deg,
-    var(--brand-blue),
-    color-mix(in oklab, var(--brand-blue) 60%, var(--brand-green))
-  );
+  background: var(--brand-gradient);
   border: 1px solid color-mix(in oklab, var(--brand-green) 70%, var(--brand-blue));
   box-shadow: 0 4px 14px color-mix(in oklab, var(--brand-blue) 20%, transparent);
   font-size: 0.75rem;
@@ -444,10 +473,12 @@ html.js .club-reveal.is-shown {
     visibility 300ms;
 }
 /* Scrolled down: the strip folds away and the space it held goes back to the page. */
-[data-status-away] .club-site:has(.club-status) {
+[data-status-away] .club-site:has(.club-status),
+.club-site:has(.club-status):has(.club-mobile-nav[data-state="open"]) {
   --status-h: 0px;
 }
-[data-status-away] .club-status {
+[data-status-away] .club-status,
+.club-site:has(.club-mobile-nav[data-state="open"]) .club-status {
   opacity: 0;
   visibility: hidden;
 }
@@ -493,8 +524,10 @@ html.js .club-reveal.is-shown {
   color: var(--foreground);
   transition: color 200ms ease;
 }
-.club-status-college a:hover {
-  color: var(--primary);
+@media (hover: hover) {
+  .club-status-college a:hover {
+    color: var(--primary);
+  }
 }
 .club-status-college img {
   width: auto;
@@ -503,14 +536,6 @@ html.js .club-reveal.is-shown {
 }
 /* A phone keeps the four cells on one row, tighter. */
 @media (max-width: 767.98px) {
-  /* A phone shows the strip on the home page only: on forms and other pages the screen is
-     too short to give it up. */
-  .club-site:has(.club-status:not([data-home])) {
-    --status-h: 0px;
-  }
-  .club-status:not([data-home]) {
-    visibility: hidden;
-  }
   .club-status {
     margin-inline: 1.25rem;
     border-radius: 0 0 1.25rem 1.25rem;
@@ -654,8 +679,7 @@ html.js .club-reveal.is-shown {
    Text links: the words take the gradient and the band sweeps through them. */
 .club-site {
   --sheen-fill: var(--brand-gradient);
-  /* Gradient text sits on the page, so it takes the darker text-safe ramp. */
-  --sheen-text: var(--brand-ramp-text);
+  --sheen-text: var(--brand-gradient-text);
   /* Mid-ramp hue for icons and rules beside gradient text. */
   --sheen-accent: var(--brand-teal);
   --sheen-band: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 0.35) 50%, transparent 65%);
@@ -664,7 +688,6 @@ html.js .club-reveal.is-shown {
 /* Text on the dark page needs the lighter end of each hue. */
 .dark .club-site {
   --sheen-accent: oklch(0.8 0.12 190);
-  --sheen-text: linear-gradient(100deg, var(--primary), oklch(0.8 0.12 190) 50%, oklch(0.84 0.15 140));
 }
 
 .club-site :is(.club-sheen, .er-nav button:not(:disabled)) {

@@ -19,12 +19,6 @@
   border-radius: 0.25rem;
 }
 
-.ev-head h1 {
-  font-size: clamp(1.625rem, 4.5vw, 3.5rem);
-  font-weight: 900;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-}
 .ev-year {
   display: grid;
   grid-template-columns: 11rem minmax(0, 1fr);
@@ -152,8 +146,10 @@
   height: auto;
   transition: transform 500ms var(--ease-out);
 }
-.ev-entry:hover .ev-entry-photo img {
-  transform: scale(1.04);
+@media (hover: hover) {
+  .ev-entry:hover .ev-entry-photo img {
+    transform: scale(1.04);
+  }
 }
 .ev-entry-body {
   display: grid;
@@ -175,8 +171,10 @@
   font-size: 0.875rem;
   color: var(--ev-soft);
 }
-.ev-entry:hover .ev-entry-title {
-  color: var(--ev-link);
+@media (hover: hover) {
+  .ev-entry:hover .ev-entry-title {
+    color: var(--ev-link);
+  }
 }
 
 @media (max-width: 40rem) {
@@ -204,6 +202,6 @@
 }
 
 /* First block under the page heading sits 16px below it. */
-.ev-head + :is(.nw-year, .ev-year) {
+.page-hero + .nw-year {
   margin-top: 1rem;
 }

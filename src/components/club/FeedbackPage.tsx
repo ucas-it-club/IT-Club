@@ -4,6 +4,7 @@ import { BrandButton } from "./BrandButton";
 import { SuccessPulse } from "./SuccessPulse";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { inLang } from "@/lib/club/model";
 import { sendFeedback } from "@/lib/club/public-api";
 import {
   feedbackError,
@@ -16,7 +17,7 @@ import {
 export function FeedbackPage() {
   const { lang } = useClub();
   const ar = lang === "ar";
-  const t = ([a, e]: readonly [string, string]) => (ar ? a : e);
+  const t = inLang(lang);
   const [kind, setKind] = useState<FeedbackKind>("bug");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);

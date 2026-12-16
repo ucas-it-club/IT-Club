@@ -205,11 +205,12 @@ function Shell({ children }: { children: ReactNode }) {
   const isAdmin = page.split("/")[0] === "admin";
   // Unlisted event page: no header, footer, links or notices, so a visitor stays on it.
   const bare = page === "ask";
+  const team = page === "members";
   useEffect(() => {
     if (!loading && !window.__bootWaitHero) window.__bootDone?.();
   }, [loading]);
   // Prototype: ?motion=1 turns the premium motion layer on for this session (motion-proto.css),
-  // ?motion=0 turns it off. It also lets the header step aside while reading down.
+  // ?motion=0 turns it off.
   useEffect(() => {
     const html = document.documentElement;
     const param = new URLSearchParams(window.location.search).get("motion");
@@ -223,20 +224,28 @@ function Shell({ children }: { children: ReactNode }) {
     }
     html.classList.toggle("motion", on);
     if (!on) return;
-    let last = window.scrollY;
-    const onScroll = () => {
-      const y = window.scrollY;
-      html.toggleAttribute("data-scrolled", y > 40);
-      // Ignore jitter; hide only while reading down, never with focus inside the header.
-      if (Math.abs(y - last) < 6) return;
-      const inHeader = document.querySelector(".club-header")?.contains(document.activeElement);
-      html.toggleAttribute("data-header-away", y > last && y > 240 && !inHeader);
-      last = y;
-    };
+    const onScroll = () => html.toggleAttribute("data-scrolled", window.scrollY > 40);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+  const steady = isAdmin || bare;
+  useEffect(() => {
+    if (steady) return;
+    const html = document.documentElement;
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - last) < 6) return;
+      html.toggleAttribute("data-header-away", y > last && y > 240);
+      last = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      html.removeAttribute("data-header-away");
+    };
+  }, [steady]);
   if (bare)
     return (
       <div dir="rtl" className="club-site">
@@ -249,7 +258,7 @@ function Shell({ children }: { children: ReactNode }) {
       <a href="#club-main" className="sr-only focus:not-sr-only">
         {lang === "ar" ? "انتقل للمحتوى" : "Skip to content"}
       </a>
-      <SiteHeader status={!isAdmin} />
+      <SiteHeader status={page === ""} />
       <main
         id="club-main"
         tabIndex={-1}
@@ -257,7 +266,7 @@ function Shell({ children }: { children: ReactNode }) {
       >
         {children}
       </main>
-      {!isAdmin && !page.startsWith("join") && <FloatingJoin ar={lang === "ar"} />}
+      {!isAdmin && !team && !page.startsWith("join") && <FloatingJoin ar={lang === "ar"} />}
       <PrivacyNotice ar={lang === "ar"} />
       {!isAdmin && !loading && <SiteFooter />}
     </div>
@@ -269,8 +278,10 @@ export function Missing() {
   return (
     <>
       <Heading ar="الصفحة غير موجودة" en="Page not found" />
-      <div className="text-center">
+      <div className="flex flex-wrap justify-center gap-3">
         <ClubLink>{lang === "ar" ? "العودة للرئيسية" : "Back to home"}</ClubLink>
+        <ClubLink path="events">{lang === "ar" ? "الفعاليات" : "Events"}</ClubLink>
+        <ClubLink path="contact">{lang === "ar" ? "تواصل معنا" : "Contact"}</ClubLink>
       </div>
     </>
   );
@@ -304,18 +315,6 @@ export function ContentPage() {
     return (
       <Suspense fallback={<LoadingView admin />}>
         <AdminPanel />
-      </Suspense>
-    );
-  if (page === "join")
-    return (
-      <Suspense
-        fallback={
-          <div role="status" className="flex min-h-[45vh] items-center justify-center">
-            <span>{lang === "ar" ? "جارٍ تجهيز نموذج الانضمام…" : "Preparing the join form…"}</span>
-          </div>
-        }
-      >
-        <JoinForm />
       </Suspense>
     );
   if (page === "contact")
@@ -356,6 +355,18 @@ export function ContentPage() {
           ? "تعذر تحميل المحتوى. يرجى تحديث الصفحة والمحاولة مجددًا."
           : "Content could not be loaded. Please refresh and try again."}
       </p>
+    );
+  if (page === "join")
+    return (
+      <Suspense
+        fallback={
+          <div role="status" className="flex min-h-[45vh] items-center justify-center">
+            <span>{lang === "ar" ? "جارٍ تجهيز نموذج الانضمام…" : "Preparing the join form…"}</span>
+          </div>
+        }
+      >
+        <JoinForm />
+      </Suspense>
     );
   if (!page)
     return (

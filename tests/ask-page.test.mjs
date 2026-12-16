@@ -1,39 +1,123 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import test from "node:test";
+import { after, test } from "node:test";
+import vm from "node:vm";
+import { createElement as h } from "react";
+import { club, close, hrefs, load, render, renderPage, text } from "./helpers/render.mjs";
 
-const read = (path) => readFileSync(path, "utf8");
+after(close);
 
-test("/ask is noindex, Arabic only, and left out of the sitemap and nav", () => {
-  const route = read("src/lib/club/page-route.ts");
-  const site = read("src/components/club/ClubSite.tsx");
-  const sitemap = read("supabase/functions/sitemap/index.ts");
+test("/ask shows the ice-breaker with no header, footer, notices or links", async () => {
+  const markup = await renderPage("/ask");
 
-  assert.match(route, /key === "ask"/);
-  assert.match(route, /page === "ask" && lang === "en"/);
-  assert.doesNotMatch(sitemap, /"ask"/);
-  assert.doesNotMatch(
-    site.slice(site.indexOf("navigationItems"), site.indexOf("] as const")),
-    /ask/,
-  );
-  // robots.txt must not hide it: crawlers have to reach the page to read noindex.
-  assert.doesNotMatch(read("src/lib/club/seo.ts"), /Disallow: \/ask/);
+  assert.match(text(markup), /Break the Ice/);
+  assert.doesNotMatch(markup, /<nav|<footer|<a[\s>]/);
+  assert.doesNotMatch(text(markup), /UCAS IT CLUB|انضم|الخصوصية/);
 });
 
-test("/ask renders without site chrome and skips the boot screen", () => {
-  const site = read("src/components/club/ClubSite.tsx");
-  const bare = site.slice(site.indexOf("if (bare)"), site.indexOf("if (bare)") + 220);
+test("/ask is noindex", async () => {
+  const { pageHead } = await load("/src/lib/club/page-route.ts");
+  const robots = pageHead("ar", "ask", false, undefined).meta.find((tag) => tag.name === "robots");
 
-  assert.doesNotMatch(bare, /SiteHeader|SiteFooter|FloatingJoin|PrivacyNotice/);
-  assert.match(read("src/components/club/BootScreen.tsx"), /pathname==='\/ask'/);
+  assert.match(robots.content, /noindex/);
 });
 
-test("the page offers no way out and counts nothing in test mode or on localhost", () => {
-  const page = read("src/components/club/AskPage.tsx");
-  const track = read("src/lib/club/ask-track.ts");
+test("robots.txt lets crawlers reach /ask so they can read its noindex", async () => {
+  const { robotsTxt } = await load("/src/lib/club/seo.ts");
 
-  assert.doesNotMatch(page, /<a[\s>]|<Link|href=|navigate\(/);
-  assert.match(page, /popstate/);
-  assert.match(track, /localhost/);
-  assert.match(track, /gcTest/);
+  assert.doesNotMatch(robotsTxt(), /\/ask/);
+});
+
+test("the site navigation never links to /ask", async () => {
+  const markup = await renderPage("/en/about", club());
+
+  assert.ok(!hrefs(markup).some((href) => /\/ask\b/.test(href)));
+});
+
+test("the sitemap leaves /ask out", async () => {
+  let serve;
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => Response.json([]);
+  globalThis.Deno = {
+    env: {
+      get: (name) =>
+        name === "SUPABASE_URL" ? "https://example.supabase.co" : '{"default":"test"}',
+    },
+    serve: (handler) => {
+      serve = handler;
+    },
+  };
+  try {
+    await load("/supabase/functions/sitemap/index.ts");
+    const response = await serve(new Request("https://example.test?site=https://club.example"));
+    const xml = await response.text();
+
+    assert.match(xml, /club\.example\/about/);
+    assert.doesNotMatch(xml, /\/ask/);
+  } finally {
+    globalThis.fetch = realFetch;
+    delete globalThis.Deno;
+  }
+});
+
+const bootScript = async () => {
+  const { BootScreen } = await load("/src/components/club/BootScreen.tsx");
+  const markup = await render(h(BootScreen));
+
+  return markup.match(/<script>([\s\S]*?)<\/script>/)[1];
+};
+
+test("the boot screen steps aside on /ask", async () => {
+  const classes = [];
+  vm.runInNewContext(await bootScript(), {
+    location: { pathname: "/ask" },
+    window: {},
+    document: { documentElement: { classList: { add: (name) => classes.push(name) } } },
+  });
+
+  assert.deepEqual(classes, ["boot-seen"]);
+});
+
+const browser = (hostname, search = "") => {
+  const beacons = [];
+  const store = new Map();
+  for (const [name, value] of Object.entries({
+    location: { hostname, search },
+    navigator: { sendBeacon: (url) => beacons.push(url) },
+    document: { referrer: "" },
+    localStorage: {
+      getItem: (key) => store.get(key) ?? null,
+      setItem: (key, value) => store.set(key, value),
+      removeItem: (key) => store.delete(key),
+    },
+  }))
+    Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+
+  return beacons;
+};
+
+test("the page counts visits on the live site only", async () => {
+  const { track } = await load("/src/lib/club/ask-track.ts");
+  const live = browser("ucas.example");
+  track("/ask");
+  assert.equal(live.length, 1);
+
+  const local = browser("localhost");
+  track("/ask");
+  assert.equal(local.length, 0);
+
+  const skipped = browser("ucas.example");
+  track("/ask", true);
+  assert.equal(skipped.length, 0);
+});
+
+test("?test turns test mode on until ?test=off", async () => {
+  const { isTestMode } = await load("/src/lib/club/ask-track.ts");
+  browser("ucas.example", "?test");
+  assert.equal(isTestMode(), true);
+
+  globalThis.location.search = "";
+  assert.equal(isTestMode(), true);
+
+  globalThis.location.search = "?test=off";
+  assert.equal(isTestMode(), false);
 });

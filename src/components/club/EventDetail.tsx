@@ -85,7 +85,7 @@ function useMember(person: EventPerson) {
   const profile =
     member && member.profileEnabled !== false ? itemPage("members", member, data) : undefined;
 
-  return { photo: member?.images?.map(safeUrl).find(Boolean), profile };
+  return { photo: member && contentImageUrls(member)[0], profile };
 }
 
 function PersonAvatar({ photo, large }: { photo?: string | undefined; large?: boolean }) {
@@ -98,7 +98,7 @@ function PersonAvatar({ photo, large }: { photo?: string | undefined; large?: bo
       width={96}
       height={96}
       loading="lazy"
-      className={`${size} shrink-0 rounded-2xl object-cover object-top`}
+      className={`${size} image-outline shrink-0 rounded-2xl object-cover object-top`}
     />
   ) : (
     <span
@@ -180,7 +180,7 @@ function Organizer({ person, lang }: { person: EventPerson; lang: Lang }) {
           width={48}
           height={48}
           loading="lazy"
-          className="size-6 rounded-full object-cover object-top"
+          className="image-outline size-6 rounded-full object-cover object-top"
         />
       ) : (
         <UserRound className="size-4" aria-hidden="true" />
@@ -325,7 +325,7 @@ export function EventDetail({
       <article className="overflow-hidden rounded-[2rem] border border-border bg-card p-5 shadow-card sm:p-8 lg:p-10">
         <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-10">
           <div className="space-y-5 lg:col-start-2 lg:row-start-1">
-            <figure className="overflow-hidden rounded-3xl border border-border bg-muted">
+            <figure className="image-outline overflow-hidden rounded-[11px] bg-muted sm:rounded-3xl">
               {cover ? (
                 <img
                   src={cover}
@@ -423,7 +423,7 @@ export function EventDetail({
                   width={800}
                   height={450}
                   loading="lazy"
-                  className="aspect-video w-full rounded-2xl object-cover"
+                  className="image-outline aspect-video w-full rounded-2xl object-cover"
                 />
               ))}
             </div>

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearch } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, ChevronDown, Instagram } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown } from "lucide-react";
 import { brandButtonClass } from "./brand-button-styles";
 import { useClub } from "./club-context";
 import { hrefOf } from "@/lib/club/paths";
-import { local, safeUrl } from "@/lib/club/model";
+import { applicationsOpen, local, safeUrl, type Lang } from "@/lib/club/model";
 import { contentImageUrls } from "@/lib/club/google-drive";
 import { dateParts, eventDisplayStatus } from "@/lib/club/event-timing";
 import bracketLeft from "@/assets/logo/bracket-left.webp";
@@ -14,6 +14,7 @@ import dotBottom from "@/assets/logo/dot-bottom.webp";
 import { HeroOpening } from "./HeroOpening";
 import { weakDevice } from "@/lib/club/device";
 import { CountUp } from "./CountUp";
+import { FollowLink } from "./FollowLink";
 import { buildScrub, hugShift } from "./hero-story";
 
 type Mode = "pending" | "live" | "static";
@@ -34,7 +35,7 @@ function useFacts() {
     members: data.members.length,
     committees: committeeIds.filter((id) => data.members.some((m) => m.committee === id)).length,
     events: data.events.length,
-    open: Boolean(settings.registrationOpen),
+    open: applicationsOpen(settings),
     instagram: safeUrl(settings.instagram),
     photos: data.events.flatMap((item) => contentImageUrls(item)).slice(0, 6),
     next: next ? local(next, "title", lang) : "",
@@ -81,17 +82,7 @@ function Actions() {
           <Arrow size={20} aria-hidden="true" />
         </Link>
       ) : (
-        instagram && (
-          <a
-            href={instagram}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={brandButtonClass("primary", "lg")}
-          >
-            <Instagram size={20} aria-hidden="true" />
-            {ar ? "تابعنا على إنستغرام" : "Follow on Instagram"}
-          </a>
-        )
+        <FollowLink instagram={instagram} lang={lang} />
       )}
       <Link to={hrefOf(lang, "members")} className={brandButtonClass("outline", "lg")}>
         {ar ? "تعرّف على الفريق" : "Meet the team"}

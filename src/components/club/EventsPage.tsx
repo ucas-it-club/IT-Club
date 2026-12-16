@@ -1,48 +1,37 @@
 import { contentImageUrls } from "@/lib/club/google-drive";
 import { eventPeople, local, personField } from "@/lib/club/model";
-import { dateParts, eventDisplayStatus } from "@/lib/club/event-timing";
+import { dateParts } from "@/lib/club/event-timing";
 import { itemPage } from "@/lib/club/paths";
+import { storyEvents } from "@/lib/club/story-slider";
 import { useClub } from "./club-context";
 import { ClubLink } from "./ClubContent";
 import { ContentImage } from "./ContentImage";
-import { HomeStories, topEvents } from "./HomeNews";
+import { HomeStories } from "./HomeNews";
+import { PageHero } from "./PageHero";
 
 function useEvents() {
   const { lang, data } = useClub();
   const ar = lang === "ar";
   const both = (a?: string, e?: string) => (ar ? a : e) || a || "";
-  const now = new Date();
-  const events = [...data.events]
-    .sort((a, b) => (b.date || "").localeCompare(a.date || ""))
-    .map((item) => ({
-      item,
-      title: local(item, "title", lang),
-      type: both(item.eventType, item.eventType_en),
-      by: eventPeople(item, "presenter")
-        .map((person) => personField(person, "name", lang))
-        .join(ar ? "، " : ", "),
-      date: dateParts(item.date, lang),
-      src: contentImageUrls(item)[0],
-      past: eventDisplayStatus(item, now) === "past",
-      path: itemPage("events", item, data),
-    }));
-  const past = events.filter((e) => e.past);
-  return { ar, lang, past };
-}
-
-function Head({ ar }: { ar: boolean }) {
-  return (
-    <header className="ev-head">
-      <h1 id="ev-heading">{ar ? "الفعاليات" : "Events"}</h1>
-    </header>
-  );
+  const slider = storyEvents(data.events);
+  const archive = slider.archive.map((item) => ({
+    item,
+    title: local(item, "title", lang),
+    type: both(item.eventType, item.eventType_en),
+    by: eventPeople(item, "presenter")
+      .map((person) => personField(person, "name", lang))
+      .join(ar ? "، " : ", "),
+    date: dateParts(item.date, lang),
+    src: contentImageUrls(item)[0],
+    path: itemPage("events", item, data),
+  }));
+  return { ar, lang, story: slider.story, archive };
 }
 
 export function EventsPage() {
-  const { ar, lang, past } = useEvents();
-  const top = topEvents(useClub().data.events);
-  const years: { year: string; months: { month: string; events: typeof past }[] }[] = [];
-  for (const e of past) {
+  const { ar, lang, story, archive } = useEvents();
+  const years: { year: string; months: { month: string; events: typeof archive }[] }[] = [];
+  for (const e of archive) {
     const year = e.date?.year ?? "—";
     const month = e.date?.month ?? "—";
     let y = years.find((group) => group.year === year);
@@ -56,14 +45,12 @@ export function EventsPage() {
 
   return (
     <section className="ev-chronicle" aria-labelledby="ev-heading">
-      <Head ar={ar} />
-      <HomeStories
-        kind="events"
-        items={top}
-        title={ar ? "أبرز الفعاليات" : "Top events"}
-        single
-        flip
+      <PageHero
+        title={["الفعاليات", "Events"]}
+        titleId="ev-heading"
+        intro={ar ? "ورش ولقاءات وفعاليات النادي." : "Workshops, meetups and club events."}
       />
+      <HomeStories kind="events" items={story} title={ar ? "أبرز الفعاليات" : "Top events"} flip />
       {years.map(({ year, months }) => (
         <div key={year} className="nw-year" role="group" aria-label={year}>
           <p className="nw-year-num" aria-hidden="true">
@@ -76,7 +63,7 @@ export function EventsPage() {
                 {events.map((e) => (
                   <li key={e.item.id}>
                     <ClubLink path={e.path} className="ev-entry">
-                      <span className="ev-entry-photo">
+                      <span className="ev-entry-photo image-outline">
                         <ContentImage src={e.src} alt={e.title} lang={lang} />
                       </span>
                       <span className="ev-entry-body">

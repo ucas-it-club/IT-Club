@@ -26,6 +26,7 @@ import {
   setTeamVisibility,
 } from "@/lib/club/supabase";
 import { loadPublic } from "@/lib/club/public-api";
+import { isCollection } from "@/lib/club/page-route";
 import { matchesArticleSearch, normalizeAdminSearch } from "@/lib/club/admin-search";
 import { collections, labels, type Content, type ContentCollection } from "@/lib/club/model";
 import { BrandButton } from "@/components/club/BrandButton";
@@ -120,9 +121,7 @@ export function AdminWorkspace({ role, user }: { role: string; user: User }) {
     matchesArticleSearch(item, articleSearch.news),
   );
 
-  const activeCollection = collections.includes(tab as ContentCollection)
-    ? (tab as ContentCollection)
-    : null;
+  const activeCollection = isCollection(tab) ? tab : null;
 
   const [editing, setEditing] = useState<Content | null | undefined>(undefined);
   const [dirty, setDirty] = useState(false);

@@ -18,7 +18,7 @@ import {
 import { useClub } from "@/components/club/club-context";
 import { loadContributions } from "@/lib/club/supabase";
 import { hoursByCommittee } from "@/lib/club/contribution-hours";
-import { committees, contributionRoles, safeUrl } from "@/lib/club/model";
+import { committees, contributionRoles, inLang, safeUrl } from "@/lib/club/model";
 
 const roleNames: Record<string, [string, string]> = {
   presenter: ["تقديم", "Presenter"],
@@ -32,7 +32,7 @@ const committeeNames: Record<string, [string, string]> = {
 
 export function ContributionsWorkspace({ ar }: { ar: boolean }) {
   const { data } = useClub();
-  const t = ([a, e]: readonly [string, string]) => (ar ? a : e);
+  const t = inLang(ar ? "ar" : "en");
   const [memberId, setMemberId] = useState("");
   const contributions = useQuery({ queryKey: ["club-contributions"], queryFn: loadContributions });
   const events = new Map(data.events.map((event) => [event.id, event]));

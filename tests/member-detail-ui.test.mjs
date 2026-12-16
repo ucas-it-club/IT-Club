@@ -1,43 +1,67 @@
-import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { after, test } from "node:test";
+import { club, close, hrefs, load, renderPage, text } from "./helpers/render.mjs";
 
-const cards = readFileSync("src/components/ui/information-drawer.tsx", "utf8");
-const pages = readFileSync("src/components/club/ClubPages.tsx", "utf8");
-const admin = readFileSync("src/components/club/admin/MemberProfileFields.tsx", "utf8");
-const editorStrategies = readFileSync(
-  "src/components/club/admin/content-editor-strategies.ts",
-  "utf8",
-);
-const detailPage = pages.slice(pages.indexOf("export function DetailPage"));
-const memberPage = detailPage.match(/kind === "members" \? \(([\s\S]*?)\n      \) : \(/)?.[1];
+after(close);
 
-test("member cards open the profile page using the member slug", () => {
-  assert.match(cards, /to=\{hrefOf\(lang, `members\/\$\{member\.slug \|\| member\.id\}`\)\}/);
+const sara = {
+  id: "11111111-1111-4111-8111-111111111111",
+  slug: "sara-ahmad",
+  title: "سارة أحمد",
+  title_en: "Sara Ahmad",
+  role: "نائبة الرئيس",
+  role_en: "Vice President",
+  description: "<p>تحب الخوارزميات</p>",
+  description_en: "<p>Loves algorithms</p>",
+  githubUrl: "https://github.com/sara",
+  linkedinUrl: "https://www.linkedin.com/in/sara",
+  images: ["https://example.com/sara.jpg"],
+};
+
+test("a member profile shows the name, title, biography and social links", async () => {
+  const markup = await renderPage("/en/team/sara-ahmad", club({ members: [sara] }));
+  const page = text(markup);
+
+  assert.match(page, /Sara Ahmad/);
+  assert.match(page, /Vice President/);
+  assert.match(page, /Loves algorithms/);
+  assert.ok(hrefs(markup).includes("https://github.com/sara"));
+  assert.ok(hrefs(markup).includes("https://www.linkedin.com/in/sara"));
+  assert.match(markup, /<img[^>]*src="https:\/\/example.com\/sara.jpg"[^>]*alt="Sara Ahmad"/);
 });
 
-test("member profiles keep a compact portrait beside their details", () => {
-  assert.ok(memberPage, "member profile page should be rendered");
-  assert.match(memberPage, /grid-cols-\[128px_minmax\(0,1fr\)\]/);
-  assert.match(memberPage, /sm:grid-cols-\[184px_minmax\(0,1fr\)\]/);
-  assert.match(memberPage, /lg:grid-cols-\[232px_minmax\(0,1fr\)\]/);
-  assert.match(memberPage, /max-w-\[232px\]/);
+test("a member profile without a title falls back to club member", async () => {
+  const page = text(
+    await renderPage(
+      "/team/sara-ahmad",
+      club({ members: [{ ...sara, role: "", role_en: "", githubUrl: "" }] }),
+    ),
+  );
+
+  assert.match(page, /عضو النادي التكنولوجي/);
+  assert.doesNotMatch(page, /GitHub/);
 });
 
-test("member biography and social links stay in the profile text column", () => {
-  assert.ok(memberPage, "member profile page should be rendered");
-  const details = memberPage.match(/<div className="min-w-0">([\s\S]*?)<\/div>\s*<\/div>/)?.[1];
+test("an unknown member shows content not found with a way back to the team", async () => {
+  const markup = await renderPage("/en/team/nobody", club({ members: [sara] }));
 
-  assert.ok(details, "member text column should be found");
-  assert.match(details, /<RichText\s+value=\{local\(item, "description", lang\)\}/);
-  assert.match(details, /\["githubUrl", "GitHub", Github\]/);
-  assert.match(details, /\["linkedinUrl", "LinkedIn", Linkedin\]/);
+  assert.match(text(markup), /Content not found/);
+  assert.ok(hrefs(markup).includes("/en/team"));
 });
 
-test("admins can edit a separate Arabic and English title saved to the member record", () => {
-  assert.match(admin, /المسمّى الظاهر على بطاقة العضو/);
-  assert.match(admin, /\["role", "بالعربية", "Arabic", "نائب الرئيس"\]/);
-  assert.match(admin, /\["role_en", "بالإنجليزية", "English", "Vice President"\]/);
-  assert.match(editorStrategies, /role: values\["role"\] \|\| ""/);
-  assert.match(editorStrategies, /role_en: values\["role_en"\] \|\| ""/);
+test("the member editor saves separate Arabic and English titles", async () => {
+  const { contentEditorStrategy } = await load(
+    "/src/components/club/admin/content-editor-strategies.ts",
+  );
+  const result = contentEditorStrategy("members").buildData({
+    ar: false,
+    values: { role: "نائب الرئيس", role_en: "Vice President" },
+    committee: "media",
+    gender: "female",
+    status: "",
+    eventRegistration: { enabled: false },
+  });
+
+  assert.equal(result.data.role, "نائب الرئيس");
+  assert.equal(result.data.role_en, "Vice President");
 });

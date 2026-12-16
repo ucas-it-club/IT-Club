@@ -12,7 +12,6 @@ import {
   Linkedin,
 } from "lucide-react";
 import { HeroSection } from "@/components/ui/hero-section-4";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import logo from "@/assets/ucas-logo.webp";
 import {
   categories,
@@ -21,7 +20,6 @@ import {
   findItem,
   labels,
   local,
-  memberGender,
   safeUrl,
   type Content,
   type ContentCollection,
@@ -29,16 +27,20 @@ import {
 import { plainRichText, splitRichText } from "@/lib/club/rich-text";
 import { eventDisplayStatus } from "@/lib/club/event-timing";
 import { contentImageUrls } from "@/lib/club/google-drive";
+import { homeEvents } from "@/lib/club/story-slider";
 import { siteName } from "@/lib/club/seo";
 import { BracketHero } from "./BracketHero";
 import { ClubLink, ContentGrid, Empty, Heading, linkClass } from "./ClubContent";
 import { EventsPage } from "./EventsPage";
 import { NewsPage } from "./NewsPage";
+import { TeamPage } from "./TeamPage";
+import { PageHero } from "./PageHero";
+import { teamGroups } from "@/lib/club/team";
 import { ContentImage } from "./ContentImage";
 import { CountUp } from "./CountUp";
 import { EventDetail } from "./EventDetail";
 import { NewsDetail } from "./NewsDetail";
-import { HomeNews, HomeStories, topEvents } from "./HomeNews";
+import { HomeNews, HomeStories } from "./HomeNews";
 import { Reveal } from "./Reveal";
 import { RichText } from "./RichText";
 import { useClub } from "./club-context";
@@ -51,15 +53,16 @@ export function HomePage() {
     <>
       <BracketHero />
 
-      <HomeStories
-        kind="events"
-        items={topEvents(data.events)}
-        title={ar ? "فعاليات النادي" : "Club events"}
-        allLabel={ar ? "كل الفعاليات" : "All events"}
-        flip
-      />
-
-      <HomeNews />
+      <div className="mt-16 space-y-16">
+        <HomeStories
+          kind="events"
+          items={homeEvents(data.events)}
+          title={ar ? "فعاليات النادي" : "Club events"}
+          allLabel={ar ? "كل الفعاليات" : "All events"}
+          flip
+        />
+        <HomeNews />
+      </div>
     </>
   );
 }
@@ -69,22 +72,27 @@ export function AboutPage() {
   const ar = lang === "ar";
   const goals = splitRichText(settings[ar ? "goals" : "goals_en"] || "");
 
+  const groups = teamGroups(data.members);
+  const intro = (
+    <>
+      {ar ? "نادٍ طلابي في " : "A student-run club at the "}
+      <a
+        href={collegeUrl[lang]}
+        target="_blank"
+        rel="noopener"
+        className="club-sheen-text font-bold text-primary"
+      >
+        {ar ? "الكلية الجامعية للعلوم التطبيقية" : "University College of Applied Sciences"}
+      </a>
+      {ar
+        ? "، يديره طلبته ويجمع المهتمين بالبرمجة والتصميم والألعاب والوسائط."
+        : " for everyone working in code, design, games and media."}
+    </>
+  );
+
   return (
     <>
-      <Heading ar="من نحن" en="About the club">
-        {ar ? "نادٍ طلابي في " : "A student-run club at the "}
-        <a
-          href={collegeUrl[lang]}
-          target="_blank"
-          rel="noopener"
-          className="club-sheen-text font-bold text-primary"
-        >
-          {ar ? "الكلية الجامعية للعلوم التطبيقية" : "University College of Applied Sciences"}
-        </a>
-        {ar
-          ? "، يديره طلبته ويجمع المهتمين بالبرمجة والتصميم والألعاب والوسائط."
-          : " for everyone working in code, design, games and media."}
-      </Heading>
+      <PageHero title={["من نحن", "About us"]} intro={intro} />
 
       <div className="grid gap-6 sm:grid-cols-2">
         {(["vision", "mission"] as const).map((key, index) => {
@@ -131,9 +139,7 @@ export function AboutPage() {
       </p>
       <div className="grid gap-4 sm:grid-cols-3">
         {committees.map(([key, arabic, english], index) => {
-          const count = data.members.filter(
-            (member) => member.committee === key && member.showOnTeam !== false,
-          ).length;
+          const count = groups.find((group) => group.id === key)?.members.length ?? 0;
           const contents = (
             <>
               <span aria-hidden="true" className="h-1.5 w-12 rounded-full bg-brand-gradient" />
@@ -209,69 +215,15 @@ export function AboutPage() {
 }
 
 export function ListingPage({ kind }: { kind: ContentCollection }) {
-  const { lang, data } = useClub();
-  const ar = lang === "ar";
+  const { data } = useClub();
   if (kind === "events") return <EventsPage />;
   if (kind === "news") return <NewsPage />;
-  const items = data[kind].filter((item) => item.showOnTeam !== false);
+  if (kind === "members") return <TeamPage />;
 
   return (
     <>
       <Heading ar={labels[kind][0]} en={labels[kind][1]} />
-      {kind === "members" ? (
-        <>
-          <h2 className="mb-6 text-2xl font-black">
-            {ar ? "الهيئة الإدارية" : "Administrative board"}
-          </h2>
-          <ContentGrid
-            kind={kind}
-            items={items
-              .filter((item) => item.isFounder || item.committee === "administrative")
-              .sort((a, b) => (a.displayOrder ?? 10000) - (b.displayOrder ?? 10000))}
-          />
-          {committees.map(([key, arabic, english]) => (
-            <section key={key} className="mt-10">
-              <Tabs defaultValue="male" dir={ar ? "rtl" : "ltr"}>
-                <div className="mb-5 flex flex-wrap items-center gap-4">
-                  <h2 className="text-xl font-black text-primary">{ar ? arabic : english}</h2>
-                  <TabsList
-                    aria-label={ar ? `أعضاء لجنة ${arabic}` : `${english} members`}
-                    className="h-auto rounded-full border border-primary/20 bg-card p-1"
-                  >
-                    <TabsTrigger
-                      value="male"
-                      className="rounded-full px-5 py-2 text-primary data-[state=active]:bg-brand-gradient data-[state=active]:text-primary-foreground"
-                    >
-                      {ar ? "الطلاب" : "Male students"}
-                    </TabsTrigger>
-                    <TabsTrigger
-                      value="female"
-                      className="rounded-full px-5 py-2 text-primary data-[state=active]:bg-brand-gradient data-[state=active]:text-primary-foreground"
-                    >
-                      {ar ? "الطالبات" : "Female students"}
-                    </TabsTrigger>
-                  </TabsList>
-                </div>
-                {(["male", "female"] as const).map((gender) => (
-                  <TabsContent key={gender} value={gender}>
-                    <ContentGrid
-                      kind={kind}
-                      items={items.filter(
-                        (item) =>
-                          !item.isFounder &&
-                          item.committee === key &&
-                          memberGender(item) === gender,
-                      )}
-                    />
-                  </TabsContent>
-                ))}
-              </Tabs>
-            </section>
-          ))}
-        </>
-      ) : (
-        <ContentGrid items={items} kind={kind} />
-      )}
+      <ContentGrid items={data[kind].filter((item) => item.showOnTeam !== false)} kind={kind} />
     </>
   );
 }
@@ -287,6 +239,8 @@ export function DetailPage({ kind, id }: { kind: ContentCollection; id: string }
         <ClubLink path={kind}>{ar ? "العودة للقائمة" : "Back to list"}</ClubLink>
       </>
     );
+
+  const photo = contentImageUrls(item)[0];
 
   return (
     <>
@@ -323,11 +277,11 @@ export function DetailPage({ kind, id }: { kind: ContentCollection; id: string }
         <article className="rounded-[2rem] border border-border bg-card p-6 shadow-card sm:p-10">
           <div className="grid grid-cols-[128px_minmax(0,1fr)] items-start gap-4 sm:grid-cols-[184px_minmax(0,1fr)] sm:gap-6 lg:grid-cols-[232px_minmax(0,1fr)]">
             <img
-              src={item.images?.map(safeUrl).find(Boolean) || logo}
+              src={photo || logo}
               alt={local(item, "title", lang)}
               width={450}
               height={600}
-              className={`aspect-[3/4] w-full max-w-[232px] rounded-2xl ${item.images?.some((image) => safeUrl(image)) ? "object-cover object-top" : "object-contain bg-brand-gradient-soft p-4"}`}
+              className={`aspect-[3/4] w-full max-w-[232px] rounded-2xl ${photo ? "image-outline object-cover object-top" : "object-contain bg-brand-gradient-soft p-4"}`}
             />
             <div className="min-w-0">
               <h1 className="break-words text-2xl font-black leading-relaxed sm:text-3xl">
@@ -373,7 +327,7 @@ export function DetailPage({ kind, id }: { kind: ContentCollection; id: string }
                 src={src}
                 alt={local(item, "title", lang)}
                 loading="lazy"
-                className="mt-8 max-h-[70vh] w-full rounded-2xl object-contain"
+                className="image-outline mt-8 max-h-[70vh] w-full rounded-2xl object-contain"
               />
             ))}
         </article>
@@ -400,7 +354,7 @@ export function DetailPage({ kind, id }: { kind: ContentCollection; id: string }
                   width={800}
                   height={600}
                   loading="lazy"
-                  className={`${index === 0 ? "aspect-video sm:col-span-2" : "aspect-video"} w-full rounded-2xl object-cover`}
+                  className={`${index === 0 ? "aspect-video sm:col-span-2" : "aspect-video"} image-outline w-full rounded-2xl object-cover`}
                 />
               ))}
           </div>

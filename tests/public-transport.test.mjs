@@ -1,18 +1,11 @@
-import { readFileSync } from "node:fs";
-import vm from "node:vm";
-import ts from "typescript";
-import { test } from "node:test";
+import { after, test } from "node:test";
 import assert from "node:assert/strict";
+import { createElement as h } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { club, close, hrefs, load, render, renderPage, text } from "./helpers/render.mjs";
+import { compile } from "./helpers/compile.mjs";
 
-function compile(path, context) {
-  const source = readFileSync(path, "utf8").replaceAll("import.meta.env", "({ SSR: true })");
-  const js = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText;
-  const exports = {};
-  vm.runInNewContext(js, { exports, URL, URLSearchParams, AbortSignal, Response, ...context });
-  return exports;
-}
+after(close);
 
 test("public reads use one stable order and propagate cancellation", async () => {
   const controller = new AbortController();
@@ -274,14 +267,22 @@ test("SSR public data survives worker-isolate restarts in the edge cache", async
   assert.equal(stored.size, 1);
 });
 
-test("floating join waits for the real registration capacity", () => {
-  const source = readFileSync("src/components/club/FloatingJoin.tsx", "utf8");
+test("floating join follows the Applications open setting, not the capacity", async () => {
+  const { FloatingJoin } = await load("/src/components/club/FloatingJoin.tsx");
+  const full = { enabled: true, open: true, limit: 100, count: 100, remaining: 0 };
+  const join = async (registrationOpen) => {
+    const client = new QueryClient();
+    client.setQueryData(["club-registration"], full);
+    const markup = await render(
+      h(QueryClientProvider, { client }, h(FloatingJoin, { ar: false })),
+      { lang: "en", settings: { registrationOpen } },
+    );
+    client.clear();
+    return hrefs(markup).includes("/en/join");
+  };
 
-  assert.match(source, /useRegistration\(settings\.registrationOpen === true\)/);
-  assert.match(
-    source,
-    /if \(!settings\.registrationOpen \|\| registration\.open !== true\) return null/,
-  );
+  assert.equal(await join(true), true);
+  assert.equal(await join(false), false);
 });
 
 test("admin article search matches Arabic, English, dates, and ignores Arabic marks", () => {
@@ -327,9 +328,12 @@ test("rich text preserves supported formatting and removes unsafe markup", () =>
   assert.match(richText.richTextHtml(goals[0]), /<strong>/);
 });
 
-test("the footer never renders an application link", () => {
-  const source = readFileSync("src/components/club/SiteFooter.tsx", "utf8");
+test("the footer never renders an application link", async () => {
+  for (const url of ["/en/about", "/about"]) {
+    const markup = await renderPage(url, club({}, { registrationOpen: true }));
+    const footer = markup.match(/<footer[\s\S]*<\/footer>/)[0];
 
-  assert.doesNotMatch(source, /hrefOf\(lang, ["']join["']\)/);
-  assert.doesNotMatch(source, /Apply to join|طلب الانضمام/);
+    assert.ok(!hrefs(footer).some((href) => /\/join\b/.test(href)));
+    assert.doesNotMatch(text(footer), /Apply to join|طلب الانضمام/);
+  }
 });

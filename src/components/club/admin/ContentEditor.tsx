@@ -146,7 +146,6 @@ export function ContentEditor({
         : allowedCommittees[0]?.[0] || "media",
   );
 
-  const [gender, setGender] = useState(item?.gender === "female" ? "female" : "male");
   const [status, setStatus] = useState(item?.status || "upcoming");
   const [publicationStatus, setPublicationStatus] = useState<"draft" | "published">(
     item?.publicationStatus || "draft",
@@ -165,7 +164,11 @@ export function ContentEditor({
 
     if (busy || imagePending) return;
     const checkedPeople = checkPeople(peopleRows, ar);
-    const values = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    const values = Object.fromEntries(
+      [...new FormData(e.currentTarget)].filter(
+        (entry): entry is [string, string] => typeof entry[1] === "string",
+      ),
+    );
     const parsed = contentSchema.safeParse(values);
 
     if (!parsed.success) {
@@ -197,7 +200,6 @@ export function ContentEditor({
       ar,
       values,
       committee,
-      gender: gender === "female" ? "female" : "male",
       status,
       eventRegistration,
     });
@@ -495,25 +497,6 @@ export function ContentEditor({
               </p>
             </label>
           )}
-          <label className="block">
-            <span className="mb-2 block">{ar ? "تصنيف العضو" : "Member group"}</span>
-            <Select dir={ar ? "rtl" : "ltr"} value={gender} onValueChange={setGender}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent dir={ar ? "rtl" : "ltr"}>
-                <SelectGroup>
-                  <SelectItem value="male">{ar ? "الطلاب" : "Male students"}</SelectItem>
-                  <SelectItem value="female">{ar ? "الطالبات" : "Female students"}</SelectItem>
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-            <p className="mt-2 text-xs text-muted-foreground">
-              {ar
-                ? "الأعضاء الحاليون ضمن الطلاب افتراضيًا. الهيئة الإدارية تُعرض دون تقسيم."
-                : "Existing members default to male students. The administrative board remains ungrouped."}
-            </p>
-          </label>
           <label className="block">
             <span className="mb-2 block">{ar ? "اللجنة" : "Committee"}</span>
             <Select

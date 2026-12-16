@@ -1,6 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import assert from "node:assert/strict";
 import { applyMigration, migrate } from "./helpers/migrations.mjs";
+import { actAs, fakeSupabase, one } from "./helpers/supabase-fake.mjs";
 import { before, after, test } from "node:test";
 
 let db, ownerUrl;
@@ -24,12 +25,6 @@ const partnership = (extra = {}) => ({
   ...extra,
 });
 
-async function as(id) {
-  await db.exec("reset role");
-  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [id || ""]);
-  await db.exec("set role " + (id ? "authenticated" : "anon"));
-}
-const one = async (sql, params = []) => (await db.query(sql, params)).rows[0];
 async function upload(by, file) {
   await db.exec("reset role");
   const path = `${by}/${file}.webp`;
@@ -37,14 +32,12 @@ async function upload(by, file) {
     "insert into club_media(name,path,size,mime,created_by) values('photo',$1,10,'image/webp',$2)",
     [path, by],
   );
-  return (await one("select club_private.media_url($1) url", [path])).url;
+  return (await one(db, "select club_private.media_url($1) url", [path])).url;
 }
 
 before(async () => {
   db = new PGlite();
-  await db.exec(
-    `create role anon;create role authenticated;create schema auth;create schema storage;create table auth.users(id uuid primary key,email text);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth,storage to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);alter table storage.objects enable row level security;grant select,insert,delete on storage.objects to authenticated;create function storage.foldername(text) returns text[] language sql as $$select string_to_array($1,'/')$$;`,
-  );
+  await fakeSupabase(db);
   await migrate(db, { before: "partner_columns" });
   for (const [id, role] of [
     [owner, "super_admin"],
@@ -91,6 +84,7 @@ after(async () => db?.close());
 test("every legacy partner keeps identical values, now in typed columns", async () => {
   for (const row of legacy) {
     const now = await one(
+      db,
       "select p.*, club_private.partner_data(p) rebuilt from club_partners p where id=$1",
       [row.id],
     );
@@ -113,12 +107,12 @@ test("every legacy partner keeps identical values, now in typed columns", async 
     assert.equal(now.linkedin_url, d.linkedinUrl ?? null);
   }
   assert.equal(legacy[0].slug, "demo-partnership");
-  assert.equal((await one("select count(*)::int n from club_partner_media")).n, 1);
+  assert.equal((await one(db, "select count(*)::int n from club_partner_media")).n, 1);
 });
 
 test("a save from the live admin (data only) fills the columns", async () => {
   const id = legacy[0].id;
-  await as(partner);
+  await actAs(db, partner);
   await db.query("update club_partners set data=$1 where id=$2", [
     JSON.stringify(
       partnership({ title_en: "Renamed by old admin", websiteUrl: "https://a.example" }),
@@ -126,6 +120,7 @@ test("a save from the live admin (data only) fills the columns", async () => {
     id,
   ]);
   const row = await one(
+    db,
     "select title_en,images,website_url,github_url,slug,updated_by from club_partners where id=$1",
     [id],
   );
@@ -135,25 +130,31 @@ test("a save from the live admin (data only) fills the columns", async () => {
   assert.deepEqual(row.images, []);
   assert.equal(row.slug, "demo-partnership", "slug stays");
   assert.equal(row.updated_by, partner);
-  const links = await one("select count(*)::int n from club_partner_media where partner_id=$1", [
-    id,
-  ]);
+  const links = await one(
+    db,
+    "select count(*)::int n from club_partner_media where partner_id=$1",
+    [id],
+  );
   assert.equal(links.n, 0, "image link follows data");
 
   // Old-admin compatibility view writes go through the same path.
   const viaView = await one(
+    db,
     "insert into club_content(kind,data) values('partners',$1) returning id",
     [JSON.stringify(partnership({ title_en: "Via view" }))],
   );
-  const fromView = await one("select title_en,slug from club_partners where id=$1", [viaView.id]);
+  const fromView = await one(db, "select title_en,slug from club_partners where id=$1", [
+    viaView.id,
+  ]);
   assert.equal(fromView.title_en, "Via view");
   assert.equal(fromView.slug, "via-view");
-  await as(null);
+  await actAs(db, null);
 });
 
 test("a column save keeps data in step and gets a slug", async () => {
-  await as(comms);
+  await actAs(db, comms);
   const created = await one(
+    db,
     `insert into club_partners(title,title_en,description,description_en,partnership_type_en,website_url)
      values('عنوان','New column partner','وصف','Description','Hosting','https://b.example')
      returning id,slug,data`,
@@ -171,13 +172,13 @@ test("a column save keeps data in step and gets a slug", async () => {
   await db.query("update club_partners set linkedin_url='https://l.example' where id=$1", [
     created.id,
   ]);
-  const updated = await one("select data from club_partners where id=$1", [created.id]);
+  const updated = await one(db, "select data from club_partners where id=$1", [created.id]);
   assert.equal(updated.data.linkedinUrl, "https://l.example");
-  await as(null);
+  await actAs(db, null);
 });
 
 test("checks reject bad values in columns and in data", async () => {
-  await as(owner);
+  await actAs(db, owner);
   const id = legacy[1].id;
   await assert.rejects(
     db.query("update club_partners set title_en=' ' where id=$1", [id]),
@@ -211,15 +212,15 @@ test("checks reject bad values in columns and in data", async () => {
       db.query("update club_partners set data=$1 where id=$2", [JSON.stringify(bad), id]),
       /partner columns cannot hold/,
     );
-  const row = await one("select data from club_partners where id=$1", [id]);
+  const row = await one(db, "select data from club_partners where id=$1", [id]);
   assert.deepEqual(row.data, legacy[1].data, "refused saves change nothing");
-  await as(null);
+  await actAs(db, null);
 });
 
 test("partner access stays exactly as today", async () => {
   const id = legacy[1].id;
   for (const who of [owner, editor, partner, comms]) {
-    await as(who);
+    await actAs(db, who);
     const saved = await db.query(
       "update club_partners set partnership_type='نوع' where id=$1 returning id",
       [id],
@@ -227,7 +228,7 @@ test("partner access stays exactly as today", async () => {
     assert.equal(saved.rows.length, 1, `${who} can manage partners`);
   }
   for (const who of [media, events, outsider]) {
-    await as(who);
+    await actAs(db, who);
     for (const sql of [
       "update club_partners set partnership_type='hijack' where id=$1",
       'update club_partners set data=data||\'{"title":"hijack"}\' where id=$1',
@@ -240,8 +241,10 @@ test("partner access stays exactly as today", async () => {
       ),
     );
   }
-  await as(null);
-  const visible = await one("select data,partnership_type from club_partners where id=$1", [id]);
+  await actAs(db, null);
+  const visible = await one(db, "select data,partnership_type from club_partners where id=$1", [
+    id,
+  ]);
   assert.equal(visible.partnership_type, "نوع", "visitors read the columns");
   assert.equal(visible.data.partnershipType, "نوع");
   await assert.rejects(db.query("update club_partners set title='hijack'"));
@@ -251,23 +254,27 @@ test("column saves follow the partner image rules", async () => {
   const id = legacy[1].id;
   const eventsUrl = await upload(events, "00000000-0000-4000-8000-0000000000bb");
   const ownUrl = await upload(partner, "00000000-0000-4000-8000-0000000000cc");
-  await as(partner);
+  await actAs(db, partner);
   await assert.rejects(
     db.query("update club_partners set images=array[$1] where id=$2", [eventsUrl, id]),
     /not available to this committee/,
   );
   await db.query("update club_partners set images=array[$1] where id=$2", [ownUrl, id]);
-  const linked = await one("select count(*)::int n from club_partner_media where partner_id=$1", [
-    id,
-  ]);
+  const linked = await one(
+    db,
+    "select count(*)::int n from club_partner_media where partner_id=$1",
+    [id],
+  );
   assert.equal(linked.n, 1);
-  const row = await one("select data from club_partners where id=$1", [id]);
+  const row = await one(db, "select data from club_partners where id=$1", [id]);
   assert.deepEqual(row.data.images, [ownUrl]);
-  await as(owner);
+  await actAs(db, owner);
   await db.query("update club_partners set images='{}' where id=$1", [id]);
-  const unlinked = await one("select count(*)::int n from club_partner_media where partner_id=$1", [
-    id,
-  ]);
+  const unlinked = await one(
+    db,
+    "select count(*)::int n from club_partner_media where partner_id=$1",
+    [id],
+  );
   assert.equal(unlinked.n, 0, "clearing the column unlinks the image");
-  await as(null);
+  await actAs(db, null);
 });

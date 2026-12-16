@@ -16,13 +16,21 @@ async function headingOnTop(page: Page) {
 }
 
 const pages = [
-  { path: "/contact", lang: "ar", dir: "rtl", heading: "خلّينا على تواصل", action: "راسلنا" },
+  {
+    path: "/contact",
+    lang: "ar",
+    dir: "rtl",
+    heading: "خلّينا على تواصل",
+    action: "راسلنا",
+    name: "إنستغرام",
+  },
   {
     path: "/en/contact",
     lang: "en",
     dir: "ltr",
     heading: "Let’s stay in touch",
     action: "Message us",
+    name: "Instagram",
   },
 ] as const;
 
@@ -35,13 +43,15 @@ for (const p of pages) {
     await expect(page.getByRole("heading", { level: 1, name: p.heading })).toBeVisible();
     await headingOnTop(page);
 
-    const bands = page.locator(".contact-band-link");
-    expect(await bands.count()).toBeGreaterThanOrEqual(3);
+    const rows = page.locator(".contact-row-link");
+    expect(await rows.count()).toBeGreaterThanOrEqual(3);
 
-    const first = bands.first();
-    await expect(first.locator(".contact-band-action")).toContainText(p.action);
-    const name = await first.locator(".contact-band-name").boundingBox();
-    const action = await first.locator(".contact-band-action").boundingBox();
+    const first = rows.first();
+    await expect(first.locator(".contact-row-name")).toHaveText(p.name);
+    await expect(first.locator(".contact-row-action")).toContainText(p.action);
+    await expect(first).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    const name = await first.locator(".contact-row-name").boundingBox();
+    const action = await first.locator(".contact-row-action").boundingBox();
     expect(name && action).toBeTruthy();
     if (p.dir === "rtl") expect(action!.x + action!.width).toBeLessThanOrEqual(name!.x);
     else expect(action!.x).toBeGreaterThanOrEqual(name!.x + name!.width);

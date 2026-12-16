@@ -1,7 +1,9 @@
-import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { after, test } from "node:test";
 import { isUnavailableSection } from "../src/lib/club/model.ts";
+import { club, close, hrefs, renderPage } from "./helpers/render.mjs";
+
+after(close);
 
 const data = {
   members: [{ id: "member-1" }],
@@ -18,16 +20,26 @@ test("team visibility hides populated team routes while remaining visible by def
   assert.equal(isUnavailableSection("news", data, { teamVisible: false }), true);
 });
 
-test("admin, navigation, footer and route loader share the persisted visibility setting", () => {
-  const admin = readFileSync("src/components/club/admin/AdminWorkspace.tsx", "utf8");
-  const site = readFileSync("src/components/club/ClubSite.tsx", "utf8");
-  const footer = readFileSync("src/components/club/SiteFooter.tsx", "utf8");
-  const route = readFileSync("src/lib/club/page-route.ts", "utf8");
+const member = { id: "member-1", slug: "sara", title: "سارة", title_en: "Sara" };
 
-  assert.match(admin, /setTeamVisibility\(nextVisible\)/);
-  assert.match(admin, /إخفاء تبويبة الفريق/);
-  assert.match(admin, /إظهار تبويبة الفريق/);
-  assert.match(site, /isUnavailableSection\(path, data, settings\)/);
-  assert.match(footer, /isUnavailableSection\(path, data, settings\)/);
-  assert.match(route, /isUnavailableSection\(kind, loaded\.data, loaded\.settings\)/);
+const teamLinks = async (settings) => {
+  const markup = await renderPage("/en/about", club({ members: [member] }, settings));
+  const nav = markup.slice(
+    markup.indexOf('aria-label="Main navigation"'),
+    markup.indexOf("</nav>"),
+  );
+  const footer = markup.slice(markup.lastIndexOf("<footer"));
+
+  return {
+    nav: hrefs(nav).includes("/en/team"),
+    footer: hrefs(footer).includes("/en/team"),
+  };
+};
+
+test("navigation and footer link to the team by default", async () => {
+  assert.deepEqual(await teamLinks({}), { nav: true, footer: true });
+});
+
+test("navigation and footer drop the team link when the team is hidden", async () => {
+  assert.deepEqual(await teamLinks({ teamVisible: false }), { nav: false, footer: false });
 });

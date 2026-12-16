@@ -1,25 +1,10 @@
-import { readFileSync } from "node:fs";
-import vm from "node:vm";
-import ts from "typescript";
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { compile } from "./helpers/compile.mjs";
 
 // Issue #50: events and news are read and saved through typed columns, not `data`.
-function compile(context = {}) {
-  const source = readFileSync("src/lib/club/public-api.ts", "utf8").replaceAll(
-    "import.meta.env",
-    "({ SSR: true })",
-  );
-  const js = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText;
-  const exports = {};
-  vm.runInNewContext(js, { exports, URL, URLSearchParams, AbortSignal, Response, ...context });
-  return exports;
-}
-
 const plain = (value) => JSON.parse(JSON.stringify(value));
-const api = compile();
+const api = compile("src/lib/club/public-api.ts");
 
 const eventRow = {
   title: "فعالية",
@@ -162,7 +147,9 @@ test("public reads select columns for events and news, not data", async () => {
       return Response.json([{ id: "n1", slug: "n", ...bare, images: [], featured: true }]);
     return Response.json([]);
   };
-  const { data } = await compile({ fetch: fetcher }).loadPublic(fetcher);
+  const { data } = await compile("src/lib/club/public-api.ts", { fetch: fetcher }).loadPublic(
+    fetcher,
+  );
   for (const table of ["club_events", "club_news"]) {
     const select = calls.find((url) => url.pathname.endsWith(table)).searchParams.get("select");
     assert.ok(!select.split(",").includes("data"), table);
@@ -188,7 +175,9 @@ test("public reads attach each event's partner ids", async () => {
       ]);
     return Response.json([]);
   };
-  const { data } = await compile({ fetch: fetcher }).loadPublic(fetcher);
+  const { data } = await compile("src/lib/club/public-api.ts", { fetch: fetcher }).loadPublic(
+    fetcher,
+  );
   const ids = Object.fromEntries(data.events.map((e) => [e.id, plain(e.partnerIds)]));
   assert.deepEqual(ids, { e1: ["p1", "p2"], e2: [] });
 });

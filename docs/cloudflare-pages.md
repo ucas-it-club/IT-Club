@@ -1,3 +1,5 @@
+> **Stale since 2026-12-14.** Production is a Cloudflare Worker on our own account, served at `ucasit.club`. This Pages guide is not the live setup.
+
 # نشر الموقع على Cloudflare Pages
 
 من Workers & Pages اختاري Create application > Pages > Import an existing Git repository، ثم hala-dalloul/IT-Club.

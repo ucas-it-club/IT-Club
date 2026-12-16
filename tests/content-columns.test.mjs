@@ -1,20 +1,11 @@
-import { readFileSync } from "node:fs";
-import vm from "node:vm";
-import ts from "typescript";
 import { PGlite } from "@electric-sql/pglite";
 import { before, after, test } from "node:test";
 import assert from "node:assert/strict";
 import { migrate } from "./helpers/migrations.mjs";
+import { fakeSupabase, one } from "./helpers/supabase-fake.mjs";
+import { compile } from "./helpers/compile.mjs";
 
-const source = readFileSync("src/lib/club/public-api.ts", "utf8").replaceAll(
-  "import.meta.env",
-  "({ SSR: true })",
-);
-const js = ts.transpileModule(source, {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-}).outputText;
-const api = {};
-vm.runInNewContext(js, { exports: api, URL, URLSearchParams, AbortSignal, Response });
+const api = compile("src/lib/club/public-api.ts");
 
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
@@ -29,7 +20,6 @@ const values = {
     role_en: "Coordinator",
     committee: "administrative",
     isFounder: true,
-    gender: "female",
     displayOrder: 3,
     githubUrl: "https://github.com/example",
     linkedinUrl: "https://www.linkedin.com/in/example",
@@ -90,9 +80,9 @@ test("each kind round-trips through its columns, absent keys still absent", () =
     assert.ok(!("data" in row), kind);
     assert.deepEqual(plain(api.fromColumns(kind, row)), value, kind);
   }
-  const { gender, displayOrder, githubUrl, linkedinUrl, profileEnabled, ...bare } = values.members;
+  const { displayOrder, githubUrl, linkedinUrl, profileEnabled, ...bare } = values.members;
   const row = api.toColumns("members", bare);
-  assert.equal(row.gender, null);
+  assert.ok(!("gender" in row), "saves leave the stored gender alone");
   assert.deepEqual(plain(api.fromColumns("members", row)), bare);
   const { images, ...noImages } = values.partners;
   assert.deepEqual(plain(api.toColumns("partners", noImages).images), []);
@@ -117,13 +107,10 @@ test("settings read keeps '' and drops null, so defaults still apply", () => {
 
 let db;
 const owner = "00000000-0000-4000-8000-000000000001";
-const one = async (sql, params = []) => (await db.query(sql, params)).rows[0];
 
 before(async () => {
   db = new PGlite();
-  await db.exec(
-    `create role anon;create role authenticated;create schema auth;create schema storage;create table auth.users(id uuid primary key,email text);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth,storage to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);alter table storage.objects enable row level security;grant select,insert,delete on storage.objects to authenticated;create function storage.foldername(text) returns text[] language sql as $$select string_to_array($1,'/')$$;`,
-  );
+  await fakeSupabase(db);
   await migrate(db, { before: "drop_content_data" });
   await db.query("insert into auth.users values($1,$2)", [owner, "owner@example.invalid"]);
   await db.query(
@@ -163,13 +150,15 @@ async function write(table, row, id) {
   const sql = id
     ? `update ${table} set ${keys.map((k, i) => `${k}=$${i + 1}`).join(",")} where id=$${keys.length + 1} returning id`
     : `insert into ${table}(${keys.join(",")}) values(${keys.map((_, i) => `$${i + 1}`).join(",")}) returning id`;
-  return (await one(sql, id ? [...params, id] : params)).id;
+  return (await one(db, sql, id ? [...params, id] : params)).id;
 }
 
 test("a column save leaves data exactly as the old data save did", async () => {
   for (const kind of ["members", "partners", "achievements"]) {
     const id = await write(tables[kind], columnsOf(kind, values[kind]));
-    const saved = await one(`select data, to_jsonb(t) r from ${tables[kind]} t where id=$1`, [id]);
+    const saved = await one(db, `select data, to_jsonb(t) r from ${tables[kind]} t where id=$1`, [
+      id,
+    ]);
     assert.deepEqual(saved.data, values[kind], kind);
     const loaded =
       kind === "members"
@@ -180,7 +169,7 @@ test("a column save leaves data exactly as the old data save did", async () => {
     const edited = { ...values[kind] };
     delete edited[kind === "achievements" ? "evidenceUrl" : "linkedinUrl"];
     await write(tables[kind], columnsOf(kind, edited), id);
-    const after = await one(`select data from ${tables[kind]} where id=$1`, [id]);
+    const after = await one(db, `select data from ${tables[kind]} where id=$1`, [id]);
     assert.deepEqual(after.data, edited, kind);
   }
 
@@ -195,7 +184,10 @@ test("a column save leaves data exactly as the old data save did", async () => {
   };
   await upsert({ teamVisible: true, vision: "قديم" });
   await upsert(values.settings);
-  const settings = await one("select data, to_jsonb(t) r from club_settings t where id='public'");
+  const settings = await one(
+    db,
+    "select data, to_jsonb(t) r from club_settings t where id='public'",
+  );
   assert.deepEqual(settings.data, values.settings);
   assert.deepEqual(plain(api.fromColumns("settings", settings.r)), values.settings);
 });

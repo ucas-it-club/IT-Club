@@ -490,8 +490,10 @@
   font-weight: 700;
   color: var(--muted-foreground);
 }
-.bh-rail-event.is-link:hover {
-  color: var(--primary);
+@media (hover: hover) {
+  .bh-rail-event.is-link:hover {
+    color: var(--primary);
+  }
 }
 @media (min-width: 1024px) {
   .bh[data-variant="split"] .bh-stage {

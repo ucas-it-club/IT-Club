@@ -1,6 +1,10 @@
 # A privacy notice, not a consent gate
 
-The site stores a theme cookie, a random visit id and a dismissal flag. It runs no analytics or third-party tracking, so GDPR and ePrivacy need no consent here. An accept button would cost every visitor a tap and buy nothing. `PrivacyNotice` says what is stored and links to `PrivacyPage`. It mounts after hydration and is fixed-position, so it causes no layout shift. `PrivacyPage` lists only what the code sets. Add a row there when the code adds storage.
+Status: accepted
+
+Today the site stores a theme cookie, a random visit id and a dismissal flag. The only third-party counting is GoatCounter on the unlisted `/ask` page, without cookies or identifiers. Nothing here needs consent, and an accept button would cost every visitor a tap and buy nothing. `PrivacyNotice` says what is stored and links to `PrivacyPage`. It mounts after hydration and is fixed-position, so it causes no layout shift. `PrivacyPage` lists only what the code sets. Add a row there when the code adds storage.
+
+Revisit this ADR when real analytics arrives (Cloudflare Web Analytics, PostHog or a self-hosted tool). A cookieless tool likely needs no gate. A tool that sets cookies or identifies visitors would.
 
 ## Consequences
 

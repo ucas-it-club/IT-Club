@@ -13,6 +13,13 @@ export type ContentCollection = (typeof collections)[number];
 
 export type Lang = "ar" | "en";
 
+export type Pair = readonly [ar: string, en: string];
+
+export const inLang =
+  (lang: Lang) =>
+  ([a, e]: Pair) =>
+    lang === "ar" ? a : e;
+
 export const collegeUrl: Record<Lang, string> = {
   ar: "https://www.ucas.edu.ps/",
   en: "https://en.ucas.edu.ps/",
@@ -41,7 +48,6 @@ export type Content = {
   profileEnabled?: boolean;
   showOnTeam?: boolean;
   committee?: string;
-  gender?: "male" | "female";
   isFounder?: boolean;
   displayOrder?: number;
   memberStatus?: MemberStatus;
@@ -211,6 +217,8 @@ export type Settings = {
   linkedin: string;
   github: string;
 };
+
+export const applicationsOpen = (settings: Settings) => settings.registrationOpen === true;
 
 export const emptySettings: Settings = {
   teamVisible: true,
@@ -456,15 +464,10 @@ export function findItem(
   return undefined;
 }
 
-export function memberGender(item: Content): "male" | "female" {
-  return item.gender === "female" ? "female" : "male";
-}
-
 export const contentSchema = z
   .object({
     driveImageUrls: z.array(z.string().url().max(500)).max(20).optional(),
     displayOrder: z.number().int().min(1).max(9999).optional(),
-    gender: z.enum(["male", "female"]).optional(),
     title: text,
     title_en: text,
     description: z

@@ -1,5 +1,7 @@
 # Errors are captured out of band, around h3
 
+Status: accepted
+
 h3 turns a throw inside a handler into an ordinary 500 response (`{"unhandled":true,"message":"HTTPError"}`). A try/catch never sees it, and the logged error has no stack or cause. `error-capture.ts` wraps `console.error`, so every layer's logged error is recorded, h3's internal logging included. It expands each error into message, stack and full cause chain before logging. `server.ts` takes the last captured error to render the error page. `vite.config.ts` points TanStack Start's server entry at `src/server.ts` for this wrapper.
 
 ## Consequences

@@ -180,7 +180,6 @@ const columnKeys = {
     "role_en",
     "committee",
     "isFounder",
-    "gender",
     "displayOrder",
     "githubUrl",
     "linkedinUrl",

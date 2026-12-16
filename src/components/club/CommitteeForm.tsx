@@ -1,18 +1,22 @@
 import { useRef, useState, type FormEvent } from "react";
+import { Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
   ArrowRight,
-  Check,
   Clapperboard,
+  Facebook,
   Handshake,
+  Instagram,
   Zap,
   type LucideIcon,
 } from "lucide-react";
 import { BrandButton } from "./BrandButton";
+import { brandButtonClass } from "./brand-button-styles";
 import { useClub } from "./club-context";
 import { DialCodeSelect } from "./DialCodeSelect";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -22,8 +26,16 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { aboutStep, committees, type Pair, type Question } from "@/lib/club/committee-forms";
-import { applicationSchema, majors, majorEnglishLabels } from "@/lib/club/model";
-import { useRegistration } from "@/lib/club/registration";
+import {
+  applicationSchema,
+  applicationsOpen,
+  inLang,
+  majors,
+  majorEnglishLabels,
+  safeUrl,
+  type Lang,
+} from "@/lib/club/model";
+import { hrefOf } from "@/lib/club/paths";
 import { submissionError, submitApplication } from "@/lib/club/sheets";
 import { cn } from "@/lib/utils";
 import { ZodError } from "zod";
@@ -73,10 +85,55 @@ const icons: Record<string, LucideIcon> = {
 };
 const chooseTitle: Pair = ["أي لجنة تريد الانضمام إليها؟", "Which committee do you want to join?"];
 
+const closedCard =
+  "mx-auto mt-6 max-w-3xl rounded-[2rem] border border-border bg-card p-8 text-center shadow-card sm:mt-8 sm:p-12";
+
+function JoinClosed({ lang }: { lang: Lang }) {
+  const { settings } = useClub();
+  const t = inLang(lang);
+  const follow = [
+    [safeUrl(settings.instagram), Instagram, ["إنستغرام", "Instagram"]],
+    [safeUrl(settings.facebook), Facebook, ["فيسبوك", "Facebook"]],
+  ] as const;
+
+  return (
+    <section className={closedCard}>
+      <h1 className="text-balance text-3xl font-extrabold">
+        {t(["الانضمام إلى النادي", "Joining the club"])}
+      </h1>
+      <p className="mx-auto mt-3 max-w-prose text-pretty leading-7 text-muted-foreground">
+        {t([
+          "باب الانضمام مغلق حاليًا. استخدم الروابط أدناه لتعرف متى يُفتح من جديد.",
+          "Applications are closed right now. Use the links below to hear when they open again.",
+        ])}
+      </p>
+      <div className="mt-6 flex flex-wrap justify-center gap-3">
+        {follow.map(
+          ([href, Icon, name]) =>
+            href && (
+              <a
+                key={href}
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={brandButtonClass("primary")}
+              >
+                <Icon className="size-4" aria-hidden /> {t(name)}
+              </a>
+            ),
+        )}
+        <Link to={hrefOf(lang, "contact")} className={brandButtonClass("outline")}>
+          {t(["تواصل معنا", "Contact us"])}
+        </Link>
+      </div>
+    </section>
+  );
+}
+
 export function CommitteeForm() {
-  const { lang } = useClub();
+  const { lang, settings } = useClub();
   const ar = lang === "ar";
-  const t = ([a, en]: Pair) => (ar ? a : en);
+  const t = inLang(lang);
   const [cid, setCid] = useState<string | null>(null);
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState<Record<string, string[]>>({});
@@ -87,10 +144,10 @@ export function CommitteeForm() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const [refused, setRefused] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const requestId = useRef<string | undefined>(undefined);
-  const registration = useRegistration();
 
   const committee = committees.find((c) => c.id === cid);
   const panelsOf = (c: (typeof committees)[number]): Panel[] =>
@@ -241,7 +298,7 @@ export function CommitteeForm() {
             })()
           : submissionError(err, ar),
       );
-      if (err instanceof Error && err.message === "JOIN_CLOSED") registration.markClosed();
+      if (err instanceof Error && err.message === "JOIN_CLOSED") setRefused(true);
     } finally {
       setBusy(false);
     }
@@ -459,19 +516,7 @@ export function CommitteeForm() {
       </div>
     );
 
-  if (registration.open !== true)
-    return (
-      <p role="status" className={cn(card, "p-8 text-center font-bold text-primary")}>
-        {registration.failed
-          ? t([
-              "استقبال الطلبات غير متاح حالياً. حاول لاحقاً.",
-              "Applications are currently unavailable. Please try later.",
-            ])
-          : registration.loading
-            ? t(["جارٍ التحقق من استقبال الطلبات…", "Checking registration availability…"])
-            : t(["تم وقف استقبال الأعضاء الجدد", "New membership applications are closed."])}
-      </p>
-    );
+  if (!applicationsOpen(settings) || refused) return <JoinClosed lang={lang} />;
 
   const panels: Panel[] = [
     { id: "about", scope: "", ...aboutStep },
@@ -524,49 +569,54 @@ export function CommitteeForm() {
       </header>
 
       <div data-step="choose" hidden={step !== 0} className={panelClass}>
-        <div
-          role="radiogroup"
+        <RadioGroup
+          value={cid ?? ""}
+          onValueChange={(id) => {
+            setCid(id);
+            setError("");
+          }}
+          dir={ar ? "rtl" : "ltr"}
           aria-label={t(chooseTitle)}
-          className="flex flex-wrap justify-center gap-4 sm:col-span-2"
+          className="grid-cols-1 gap-2 sm:col-span-2 sm:grid-cols-3 sm:gap-3"
         >
           {committees.map((c) => {
             const Icon = icons[c.id] ?? Handshake;
             const on = c.id === cid;
+            const id = `committee-${c.id}`;
             return (
-              <button
+              <label
                 key={c.id}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                onClick={() => {
-                  setCid(c.id);
-                  setError("");
-                }}
                 className={cn(
-                  "relative flex min-w-[11.5rem] max-w-[14rem] flex-1 basis-[11.5rem] flex-col items-center gap-3 rounded-2xl border-2 p-5 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "relative flex cursor-pointer items-center gap-3 rounded-2xl border-2 px-3 py-2.5 text-start transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring sm:flex-col sm:gap-1.5 sm:px-4 sm:py-3 sm:text-center",
                   on
                     ? "border-primary bg-primary/10"
                     : "border-border bg-background hover-gradient-outline",
                 )}
               >
-                <span className="grid size-11 place-items-center rounded-xl bg-primary/15 text-primary">
-                  <Icon className="size-6" aria-hidden />
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary">
+                  <Icon className="size-5" aria-hidden />
                 </span>
-                <span className="text-xl font-extrabold">{t(c.name)}</span>
-                <span className="text-sm text-muted-foreground">{t(c.blurb)}</span>
-                <span
-                  aria-hidden
-                  className={cn(
-                    "absolute end-4 top-4 grid size-6 place-items-center rounded-full bg-primary text-primary-foreground transition-opacity",
-                    on ? "opacity-100" : "opacity-0",
-                  )}
-                >
-                  <Check className="size-4" />
+                <span className="min-w-0 flex-1">
+                  <span id={`${id}-name`} className="block font-extrabold sm:text-lg">
+                    {t(c.name)}
+                  </span>
+                  <span
+                    id={`${id}-blurb`}
+                    className="line-clamp-1 text-sm text-muted-foreground sm:mt-0.5 sm:line-clamp-2"
+                  >
+                    {t(c.blurb)}
+                  </span>
                 </span>
-              </button>
+                <RadioGroupItem
+                  value={c.id}
+                  aria-labelledby={`${id}-name`}
+                  aria-describedby={`${id}-blurb`}
+                  className="size-5 shrink-0 focus-visible:ring-0 sm:absolute sm:end-3 sm:top-3"
+                />
+              </label>
             );
           })}
-        </div>
+        </RadioGroup>
         <p className="text-center text-sm text-muted-foreground sm:col-span-2">
           {t([
             "تستطيع الرجوع وتغيير اللجنة في أي وقت.",

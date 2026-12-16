@@ -11,7 +11,7 @@
   },
   "src/components/club/ClubSite.tsx": {
     "local/no-comments": {
-      "count": 11
+      "count": 10
     }
   },
   "src/lib/club/seo.ts": {
@@ -30,11 +30,6 @@
     }
   },
   "tests/article-columns.test.mjs": {
-    "local/no-comments": {
-      "count": 1
-    }
-  },
-  "tests/ask-page.test.mjs": {
     "local/no-comments": {
       "count": 1
     }

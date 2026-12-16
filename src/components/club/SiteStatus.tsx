@@ -1,15 +1,12 @@
 import { useEffect, useState } from "react";
-import { useLocation } from "@tanstack/react-router";
 import { dateParts, eventDisplayStatus } from "@/lib/club/event-timing";
 import { collegeUrl, local } from "@/lib/club/model";
-import { pageOf } from "@/lib/club/paths";
 import ucasIcon from "@/assets/ucas-college-icon.webp";
 import { useClub } from "./club-context";
 
 export function SiteStatus() {
   const { lang, data, visitorCount } = useClub();
   const ar = lang === "ar";
-  const home = pageOf(useLocation().pathname) === "";
   const [now, setNow] = useState<Date | null>(null);
 
   useEffect(() => {
@@ -63,7 +60,7 @@ export function SiteStatus() {
   ];
 
   return (
-    <dl className="club-status" data-home={home || undefined} dir={ar ? "rtl" : "ltr"}>
+    <dl className="club-status" dir={ar ? "rtl" : "ltr"}>
       <div className="club-status-college">
         <dt>{ar ? "الكلية" : "College"}</dt>
         <dd>

@@ -43,6 +43,10 @@ _Avoid_: user, volunteer, team member (the Team page is a view of Members, not a
 One of the three standing groups every active Member belongs to: Activities, Relations, Media.
 _Avoid_: team, department
 
+**Board**:
+The Members who run the club: its officers and the Committee leads. Arabic: "الهيئة الإدارية". Not a Committee. A Board Member is listed under the Board on the Team page, not again under a Committee.
+_Avoid_: administrative committee, founders
+
 **Development team**:
 A small hand-picked group drawn from Members of the Committees. Not a Committee; nobody applies to it.
 _Avoid_: development committee
@@ -58,3 +62,7 @@ _Avoid_: application, signup sheet
 **Contribution**:
 One piece of work a person did for one Event: organizing, presenting, design, media coverage or coordination. Each person row on an Event is a Contribution (outside presenters included). Recorded and approved by admins, never by the Member. Only rows with "show on Event page" turned on (presenters and organizers) are public, on the Event page; hours, details, proof and approver stay admin-only.
 _Avoid_: achievement (an Achievement is a club-level result shown on the site)
+
+**Applications open**:
+Whether the club is taking Committee applications right now, as set by an admin. Public pages trust this setting.
+_Avoid_: registration open/closed (a registration is an Event registration)

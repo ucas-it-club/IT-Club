@@ -1,0 +1,244 @@
+/* Team page: a pinned strip of groups, each group's
+   Members on their own tiles, and an invitation to join. All of it sits on the site's own
+   animated background: no bands of its own. */
+
+.team {
+  --team-strip-h: 3.5rem;
+}
+
+.team-join {
+  text-align: center;
+}
+.team-join p {
+  max-width: 32rem;
+  margin-inline: auto;
+  color: var(--muted-foreground);
+  line-height: 1.9;
+}
+
+/* A pill like the header's, not a band: it needs a ground only because the tiles scroll
+   beneath it once pinned. */
+.team-strip {
+  position: sticky;
+  top: var(--header-offset);
+  z-index: 30;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--background);
+}
+.team-strip ul {
+  display: flex;
+  padding-inline: 0.5rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.team-strip a {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: var(--team-strip-h);
+  padding-inline: 0.875rem;
+  font-size: 0.875rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.team-strip a span {
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+/* The groups answer a hover like the header's tabs; the line sits under the label here. */
+.club-site .team-strip .club-nav-link::after {
+  bottom: 0.875rem;
+}
+.team-strip a:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -4px;
+}
+
+.team-group {
+  display: grid;
+  gap: 1.5rem;
+  padding-block: clamp(2.5rem, 6vw, 4rem);
+  /* Room for header and strip even while the header is away: a jump upward brings it back. */
+  scroll-margin-top: calc(var(--header-h) + var(--team-strip-h));
+}
+.team-group + .team-group {
+  border-top: 1px solid var(--border);
+}
+.club-site .team-side h2 {
+  margin: 0;
+  padding: 0;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 900;
+}
+.team-side p {
+  margin-top: 0.5rem;
+  color: var(--muted-foreground);
+  line-height: 1.8;
+}
+.team-side .team-count {
+  color: var(--primary);
+  font-weight: 800;
+}
+
+.team-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.team-grid li {
+  display: grid;
+}
+/* A tile follows the theme: a gridded sheet with the Member standing on its foot, as a
+   cut-out photo or a muted silhouette, and the name marked across the chest. */
+.team-card {
+  --sheet: var(--card);
+  border-start-end-radius: 24px;
+  border-end-start-radius: 24px;
+  --grid: color-mix(in oklab, var(--foreground) 7%, transparent);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background-color: var(--sheet);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-position: center top;
+  background-size: 24px 24px;
+  color: var(--foreground);
+  text-align: center;
+}
+.team-silhouette,
+.team-cutout {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: bottom;
+}
+.team-silhouette {
+  fill: color-mix(in oklab, var(--foreground) 20%, var(--sheet));
+  -webkit-mask-image: linear-gradient(#000 68%, transparent 94%);
+  mask-image: linear-gradient(#000 68%, transparent 94%);
+}
+.team-cutout {
+  object-fit: contain;
+  object-position: bottom;
+}
+.club-site a.team-card:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+}
+.team-mark {
+  position: absolute;
+  inset-block-start: 0.625rem;
+  inset-inline-end: 0.625rem;
+  z-index: 1;
+  width: auto;
+  height: 1.5rem;
+  filter: brightness(0) drop-shadow(0 1px 2px rgb(0 0 0 / 0.45));
+  opacity: 0.5;
+}
+.dark .team-mark {
+  filter: brightness(0) invert(1) drop-shadow(0 1px 2px rgb(0 0 0 / 0.6));
+  opacity: 0.6;
+}
+.team-card-text {
+  position: relative;
+  width: 100%;
+  padding: 0 0.625rem 0.75rem;
+}
+/* Each line is exactly as tall as its marker (Cairo's own height plus 1px above and below),
+   so the strokes meet with no gap. The extra class outranks the site's heading spacing. */
+.club-site .team-card .team-card-text h3 {
+  margin: 0;
+  padding: 0;
+  font-size: clamp(0.9375rem, 1.6vw, 1.0625rem);
+  font-weight: 800;
+  line-height: 2;
+}
+.team-role {
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 2.04;
+}
+/* A marker stroke behind each line, see-through so it never cuts the figure behind it.
+   Over a photo it is denser: a light shirt would wash out the name. */
+.team-card-text :is(h3, p) span {
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  padding: 1px 0.375rem;
+  background: color-mix(in oklab, var(--sheet) var(--marker, 60%), transparent);
+}
+.team-card:has(.team-cutout) {
+  --marker: 85%;
+}
+
+.team-join {
+  padding-block: clamp(3rem, 8vw, 5rem);
+}
+.club-site .team-join h2 {
+  margin: 0;
+  font-size: clamp(1.625rem, 4vw, 2.5rem);
+  font-weight: 900;
+}
+.team-join p {
+  margin-bottom: 1.5rem;
+}
+
+@media (min-width: 640px) {
+  .team-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+/* Wide screens: the group's name stays beside its tiles while they scroll. */
+@media (min-width: 1024px) {
+  .team-group {
+    grid-template-columns: 15rem minmax(0, 1fr);
+    gap: 2.5rem;
+  }
+  .team-side {
+    position: sticky;
+    top: calc(var(--header-offset) + var(--team-strip-h) + 1.5rem);
+    align-self: start;
+  }
+}
+@media (min-width: 1280px) {
+  .team-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .team-card,
+  .team-silhouette,
+  .team-cutout {
+    transition:
+      border-color 300ms ease,
+      scale 600ms var(--ease-out);
+  }
+  a.team-card:hover {
+    border-color: var(--primary);
+  }
+  a.team-card:hover :is(.team-silhouette, .team-cutout) {
+    scale: 1.05;
+  }
+}
+
+/* The strip and group names glide when --header-offset changes (club.css). */
+@media (prefers-reduced-motion: no-preference) {
+  .team-strip,
+  .team-side {
+    transition: top 300ms var(--ease-out);
+  }
+}

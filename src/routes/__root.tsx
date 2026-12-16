@@ -82,7 +82,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: ({ matches, loaderData }) => {
     const lang = langOf(matches.at(-1)?.pathname ?? "/");
     const missing = matches.some((routeMatch) => routeMatch.status === "notFound");
-    const rootData = loaderData as unknown as { contact: Contact } | undefined;
     const page = missing ? "missing" : "home";
 
     return {
@@ -98,7 +97,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           path: "/",
           noindex: missing,
         }),
-        ldJson(organizationLd(lang, rootData?.contact ?? { profiles: [] })),
+        ldJson(organizationLd(lang, loaderData?.contact ?? { profiles: [] })),
       ],
       links: [
         {
