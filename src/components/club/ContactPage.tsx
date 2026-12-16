@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import { ArrowUpLeft, ArrowUpRight, Facebook, Instagram, Linkedin, Mail } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useClub } from "./club-context";
+import { PageHero } from "./PageHero";
 import { hrefOf } from "@/lib/club/paths";
 import { rememberFeedbackSource } from "@/lib/club/feedback";
 import { inLang, type Pair } from "@/lib/club/model";
@@ -64,9 +65,15 @@ export function ContactPage() {
 
   return (
     <section className="contact" aria-labelledby="contact-heading">
-      <header className="contact-head">
-        <h1 id="contact-heading">{ar ? "خلّينا على تواصل" : "Let’s stay in touch"}</h1>
-      </header>
+      <PageHero
+        title={["تواصل معنا", "Contact us"]}
+        titleId="contact-heading"
+        current={
+          <header className="contact-head">
+            <h1 id="contact-heading">{ar ? "خلّينا على تواصل" : "Let’s stay in touch"}</h1>
+          </header>
+        }
+      />
       <ul className="contact-rows">
         {rows.map(({ key, name, Icon, href, action, note }) => (
           <li key={key} className={`contact-row contact-row-${key}`}>

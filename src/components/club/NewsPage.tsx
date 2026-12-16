@@ -6,6 +6,7 @@ import { useClub } from "./club-context";
 import { ClubLink } from "./ClubContent";
 import { ContentImage } from "./ContentImage";
 import { HomeStories, topNews } from "./HomeNews";
+import { PageHero } from "./PageHero";
 
 const inlineLink = "py-3 font-bold text-primary underline underline-offset-4";
 
@@ -38,9 +39,16 @@ export function NewsPage() {
 
   return (
     <section className="ev-chronicle" aria-labelledby="nw-heading">
-      <header className="ev-head">
-        <h1 id="nw-heading">{ar ? "الأخبار" : "News"}</h1>
-      </header>
+      <PageHero
+        title={["الأخبار", "News"]}
+        titleId="nw-heading"
+        intro={ar ? "آخر ما يجري في النادي." : "The latest from the club."}
+        current={
+          <header className="ev-head">
+            <h1 id="nw-heading">{ar ? "الأخبار" : "News"}</h1>
+          </header>
+        }
+      />
       {news.length === 0 && (
         <p className="mx-auto mt-6 max-w-2xl px-4 text-center text-lg leading-loose text-muted-foreground">
           {ar ? "لا توجد أخبار بعد. يمكنك مشاهدة " : "No news yet. See our "}

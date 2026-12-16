@@ -34,6 +34,7 @@ import { ClubLink, ContentGrid, Empty, Heading, linkClass } from "./ClubContent"
 import { EventsPage } from "./EventsPage";
 import { NewsPage } from "./NewsPage";
 import { TeamPage } from "./TeamPage";
+import { PageHero } from "./PageHero";
 import { teamGroups } from "@/lib/club/team";
 import { ContentImage } from "./ContentImage";
 import { CountUp } from "./CountUp";
@@ -71,23 +72,34 @@ export function AboutPage() {
   const goals = splitRichText(settings[ar ? "goals" : "goals_en"] || "");
 
   const groups = teamGroups(data.members);
+  const intro = (
+    <>
+      {ar ? "نادٍ طلابي في " : "A student-run club at the "}
+      <a
+        href={collegeUrl[lang]}
+        target="_blank"
+        rel="noopener"
+        className="club-sheen-text font-bold text-primary"
+      >
+        {ar ? "الكلية الجامعية للعلوم التطبيقية" : "University College of Applied Sciences"}
+      </a>
+      {ar
+        ? "، يديره طلبته ويجمع المهتمين بالبرمجة والتصميم والألعاب والوسائط."
+        : " for everyone working in code, design, games and media."}
+    </>
+  );
 
   return (
     <>
-      <Heading ar="من نحن" en="About the club">
-        {ar ? "نادٍ طلابي في " : "A student-run club at the "}
-        <a
-          href={collegeUrl[lang]}
-          target="_blank"
-          rel="noopener"
-          className="club-sheen-text font-bold text-primary"
-        >
-          {ar ? "الكلية الجامعية للعلوم التطبيقية" : "University College of Applied Sciences"}
-        </a>
-        {ar
-          ? "، يديره طلبته ويجمع المهتمين بالبرمجة والتصميم والألعاب والوسائط."
-          : " for everyone working in code, design, games and media."}
-      </Heading>
+      <PageHero
+        title={["من نحن", "About us"]}
+        intro={intro}
+        current={
+          <Heading ar="من نحن" en="About the club">
+            {intro}
+          </Heading>
+        }
+      />
 
       <div className="grid gap-6 sm:grid-cols-2">
         {(["vision", "mission"] as const).map((key, index) => {
