@@ -1,20 +1,15 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { createElement as h } from "react";
-import { flipFrom, pastEdge } from "../src/lib/club/card-slide.ts";
+import { inStage, pastEdge } from "../src/lib/club/card-slide.ts";
 import { club, close, load, render } from "./helpers/render.mjs";
 
 after(close);
 
-test("a card that stays animates from its old box to its new one", () => {
-  const was = { left: 100, top: 50, width: 400, height: 225 };
-  const now = { left: 600, top: 50, width: 200, height: 112.5 };
-  assert.equal(flipFrom(was, now), "translate(-500px, 0px) scale(2, 2)");
-});
-
-test("a card that has not moved gets no offset", () => {
-  const box = { left: 10, top: 20, width: 300, height: 200 };
-  assert.equal(flipFrom(box, box), "translate(0px, 0px) scale(1, 1)");
+test("a card's box is measured from the stage, and its height is left to its image", () => {
+  const stage = { left: 100, top: 50, width: 1080, height: 400 };
+  const card = { left: 830, top: 250, width: 350, height: 197 };
+  assert.deepEqual(inStage(card, stage), { left: "730px", top: "200px", width: "350px" });
 });
 
 test("a card enters and leaves across the stage's own edges, not the screen's", () => {
@@ -41,6 +36,7 @@ test("home stories animate in the page, not with a view transition", async () =>
 
   assert.doesNotMatch(markup, /view-transition/);
   const stage = markup.match(/class="hs-stage[^"]*">([\s\S]*?)<\/div><button/)[1];
+  assert.equal(stage.match(/<time/g).length, 1, "only the big card is captioned");
   assert.deepEqual([...stage.matchAll(/data-key="([^"]+)"/g)].map(([, key]) => key).sort(), [
     "a",
     "b",

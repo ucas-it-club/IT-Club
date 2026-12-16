@@ -6,8 +6,8 @@ import { storyEvents } from "@/lib/club/story-slider";
 import { useClub } from "./club-context";
 import { ClubLink } from "./ClubContent";
 import { ContentImage } from "./ContentImage";
+import { HomeStories } from "./HomeNews";
 import { PageHero } from "./PageHero";
-import { StoryArea } from "./StoryArea";
 
 function useEvents() {
   const { lang, data } = useClub();
@@ -56,7 +56,7 @@ export function EventsPage() {
   return (
     <section className="ev-chronicle" aria-labelledby="ev-heading">
       <Head ar={ar} />
-      <StoryArea kind="events" items={story} title={ar ? "أبرز الفعاليات" : "Top events"} flip />
+      <HomeStories kind="events" items={story} title={ar ? "أبرز الفعاليات" : "Top events"} flip />
       {years.map(({ year, months }) => (
         <div key={year} className="nw-year" role="group" aria-label={year}>
           <p className="nw-year-num" aria-hidden="true">

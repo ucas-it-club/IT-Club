@@ -5,9 +5,8 @@ import { itemPage } from "@/lib/club/paths";
 import { useClub } from "./club-context";
 import { ClubLink } from "./ClubContent";
 import { ContentImage } from "./ContentImage";
-import { topNews } from "./HomeNews";
+import { HomeStories, topNews } from "./HomeNews";
 import { PageHero } from "./PageHero";
-import { StoryArea } from "./StoryArea";
 
 const inlineLink = "py-3 font-bold text-primary underline underline-offset-4";
 
@@ -62,7 +61,11 @@ export function NewsPage() {
           .
         </p>
       )}
-      <StoryArea kind="news" items={topNews(data.news)} title={ar ? "أبرز الأخبار" : "Top news"} />
+      <HomeStories
+        kind="news"
+        items={topNews(data.news)}
+        title={ar ? "أبرز الأخبار" : "Top news"}
+      />
 
       {years.map(({ year, months }) => (
         <div key={year} className="nw-year" role="group" aria-label={year}>

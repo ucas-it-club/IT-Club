@@ -99,7 +99,12 @@
   --brand-green: oklch(0.73 0.17 136.1);
   --brand-gray: oklch(0.675 0.004 247.9);
   --brand-teal: oklch(0.62 0.15 190);
-  --brand-gradient: linear-gradient(100deg, var(--brand-blue) 0%, var(--brand-teal) 50%, var(--brand-green) 100%);
+  --brand-gradient: linear-gradient(
+    100deg,
+    var(--brand-blue) 0%,
+    var(--brand-teal) 50%,
+    var(--brand-green) 100%
+  );
   --brand-gradient-text: linear-gradient(
     100deg,
     color-mix(in oklab, var(--brand-blue) 60%, var(--foreground)) 0%,
@@ -362,6 +367,14 @@
 }
 .hs-stage[data-sliding] {
   overflow-x: clip;
+}
+/* A card changing size carries no title; it fades in once the card has landed. */
+.hs-caption {
+  transition: opacity 0.3s;
+}
+[data-hs-resizing] .hs-caption {
+  opacity: 0;
+  transition: none;
 }
 .hs-btn {
   display: inline-grid;

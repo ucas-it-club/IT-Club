@@ -6,8 +6,12 @@ const timing: KeyframeAnimationOptions = {
   easing: "cubic-bezier(0.65, 0, 0.35, 1)",
 };
 
-export function flipFrom(was: Box, now: Box) {
-  return `translate(${was.left - now.left}px, ${was.top - now.top}px) scale(${was.width / now.width}, ${was.height / now.height})`;
+export function inStage(box: Box, stage: Box) {
+  return {
+    left: `${box.left - stage.left}px`,
+    top: `${box.top - stage.top}px`,
+    width: `${box.width}px`,
+  };
 }
 
 export function pastEdge(
@@ -25,6 +29,14 @@ const shown = (el: HTMLElement) => el.getClientRects().length > 0;
 export function slideCards(stage: HTMLElement, update: () => void, from: Side) {
   const cards = () =>
     [...stage.children].filter((el): el is HTMLElement => !!(el as HTMLElement).dataset["key"]);
+  const settle = () => {
+    stage.style.height = "";
+    for (const el of cards()) {
+      el.style.cssText = "";
+      delete el.dataset["hsResizing"];
+    }
+  };
+  const stageWas = stage.getBoundingClientRect();
   const before = new Map<string, { box: DOMRect; copy: HTMLElement }>();
 
   for (const el of cards()) {
@@ -35,22 +47,26 @@ export function slideCards(stage: HTMLElement, update: () => void, from: Side) {
     });
   }
   for (const el of cards()) el.getAnimations().forEach((a) => a.cancel());
+  settle();
 
   update();
 
   const stageBox = stage.getBoundingClientRect();
+  const placed = cards()
+    .filter(shown)
+    .map((el) => ({ el, now: el.getBoundingClientRect() }));
   const done: Promise<unknown>[] = [];
   const to = from === "left" ? "right" : "left";
 
-  for (const el of cards()) {
-    if (!shown(el)) continue;
+  stage.style.height = `${stageBox.height}px`;
+  for (const { el, now } of placed) {
+    const at = inStage(now, stageBox);
     const was = before.get(el.dataset["key"]!);
-    const now = el.getBoundingClientRect();
+
+    Object.assign(el.style, { position: "absolute", ...at });
+    if (was && was.box.width !== now.width) el.dataset["hsResizing"] = "";
     const frames = was
-      ? [
-          { transformOrigin: "0 0", transform: flipFrom(was.box, now) },
-          { transformOrigin: "0 0", transform: "none" },
-        ]
+      ? [inStage(was.box, stageWas), at]
       : [{ transform: pastEdge(from, now, stageBox) }, { transform: "none" }];
     done.push(el.animate(frames, timing).finished);
   }
@@ -64,9 +80,7 @@ export function slideCards(stage: HTMLElement, update: () => void, from: Side) {
     copy.setAttribute("aria-hidden", "true");
     Object.assign(copy.style, {
       position: "absolute",
-      left: `${box.left - stageBox.left}px`,
-      top: `${box.top - stageBox.top}px`,
-      width: `${box.width}px`,
+      ...inStage(box, stageBox),
       height: `${box.height}px`,
       pointerEvents: "none",
     });
@@ -81,9 +95,11 @@ export function slideCards(stage: HTMLElement, update: () => void, from: Side) {
   stage.dataset["sliding"] = "";
   void Promise.allSettled(done).then(() => {
     if (
-      !stage.querySelector(":scope > [data-hs-leaving]") &&
-      !cards().some((el) => el.getAnimations().length)
+      stage.querySelector(":scope > [data-hs-leaving]") ||
+      cards().some((el) => el.getAnimations().length)
     )
-      delete stage.dataset["sliding"];
+      return;
+    delete stage.dataset["sliding"];
+    settle();
   });
 }
