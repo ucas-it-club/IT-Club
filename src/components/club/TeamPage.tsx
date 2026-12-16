@@ -15,7 +15,7 @@ import {
 import { contentImageUrls } from "@/lib/club/google-drive";
 import { hrefOf } from "@/lib/club/paths";
 import { memberCount, teamGroups, type TeamGroup } from "@/lib/club/team";
-import { FollowLink } from "./BracketHero";
+import { FollowLink } from "./FollowLink";
 import { brandButtonClass } from "./brand-button-styles";
 import { useClub } from "./club-context";
 import { Empty } from "./ClubContent";
@@ -65,36 +65,33 @@ function MemberCard({ member, group, lang }: { member: Content; group: TeamGroup
   );
 }
 
+const joinText = {
+  open: {
+    title: ["باب الانضمام مفتوح", "Applications are open"],
+    body: ["اختر لجنتك وانضم إلينا.", "Pick your committee and join us."],
+  },
+  follow: {
+    title: ["باب الانضمام مغلق حاليًا", "Applications are closed right now"],
+    body: ["تابعنا لتعرف متى يُفتح من جديد.", "Follow us to hear when they open again."],
+  },
+  contact: {
+    title: ["باب الانضمام مغلق حاليًا", "Applications are closed right now"],
+    body: ["تواصل معنا لتعرف متى يُفتح من جديد.", "Contact us to ask when they open again."],
+  },
+} as const;
+
 function JoinBlock() {
   const { lang, settings } = useClub();
   const ar = lang === "ar";
   const instagram = safeUrl(settings.instagram);
   const open = applicationsOpen(settings);
+  const copy = joinText[open ? "open" : instagram ? "follow" : "contact"];
+  const text = inLang(lang);
 
   return (
     <section className="team-join" aria-labelledby="team-join">
-      <h2 id="team-join">
-        {open
-          ? ar
-            ? "باب الانضمام مفتوح"
-            : "Applications are open"
-          : ar
-            ? "باب الانضمام مغلق حاليًا"
-            : "Applications are closed right now"}
-      </h2>
-      <p>
-        {open
-          ? ar
-            ? "اختر لجنتك وانضم إلينا."
-            : "Pick your committee and join us."
-          : instagram
-            ? ar
-              ? "تابعنا لتعرف متى يُفتح من جديد."
-              : "Follow us to hear when they open again."
-            : ar
-              ? "تواصل معنا لتعرف متى يُفتح من جديد."
-              : "Contact us to ask when they open again."}
-      </p>
+      <h2 id="team-join">{text(copy.title)}</h2>
+      <p>{text(copy.body)}</p>
       {open ? (
         <Link to={hrefOf(lang, "join")} className={brandButtonClass("primary", "lg")}>
           {ar ? "انضم إلى النادي" : "Join the club"}

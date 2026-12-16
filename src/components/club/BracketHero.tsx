@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearch } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, ChevronDown, Instagram } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown } from "lucide-react";
 import { brandButtonClass } from "./brand-button-styles";
 import { useClub } from "./club-context";
 import { hrefOf } from "@/lib/club/paths";
@@ -14,6 +14,7 @@ import dotBottom from "@/assets/logo/dot-bottom.webp";
 import { HeroOpening } from "./HeroOpening";
 import { weakDevice } from "@/lib/club/device";
 import { CountUp } from "./CountUp";
+import { FollowLink } from "./FollowLink";
 import { buildScrub, hugShift } from "./hero-story";
 
 type Mode = "pending" | "live" | "static";
@@ -66,22 +67,6 @@ function Arm({ side }: { side: "left" | "right" }) {
         decoding="async"
       />
     </div>
-  );
-}
-
-export function FollowLink({ instagram, lang }: { instagram: string | undefined; lang: Lang }) {
-  const ar = lang === "ar";
-  const className = brandButtonClass("primary", "lg");
-
-  return instagram ? (
-    <a href={instagram} target="_blank" rel="noopener noreferrer" className={className}>
-      <Instagram size={20} aria-hidden="true" />
-      {ar ? "تابعنا على إنستغرام" : "Follow us on Instagram"}
-    </a>
-  ) : (
-    <Link to={hrefOf(lang, "contact")} className={className}>
-      {ar ? "تواصل معنا" : "Contact us"}
-    </Link>
   );
 }
 
