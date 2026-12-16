@@ -26,8 +26,8 @@ function MemberCard({ member, group, lang }: { member: Content; group: TeamGroup
         <img src={photo} alt="" loading="lazy" width={480} height={600} className="team-cutout" />
       ) : (
         <svg viewBox="0 0 80 100" className="team-silhouette" aria-hidden="true">
-          <circle cx="40" cy="30" r="17" />
-          <path d="M6 100c0-28 15-48 34-48s34 20 34 48z" />
+          <circle cx="40" cy="29" r="13" />
+          <path d="M17 100V68c0-15 10-24 23-24s23 9 23 24v32z" />
         </svg>
       )}
       <div className="team-card-text">

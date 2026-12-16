@@ -148,6 +148,8 @@
 }
 .team-silhouette {
   fill: color-mix(in oklab, var(--foreground) 20%, var(--sheet));
+  -webkit-mask-image: linear-gradient(#000 68%, transparent 94%);
+  mask-image: linear-gradient(#000 68%, transparent 94%);
 }
 .team-cutout {
   object-fit: contain;
