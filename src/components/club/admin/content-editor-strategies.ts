@@ -19,7 +19,6 @@ export type ContentEditorContext = {
   ar: boolean;
   values: Record<string, string>;
   committee: string;
-  gender: "male" | "female";
   status: string;
   eventRegistration: EventRegistration;
 };
@@ -92,14 +91,13 @@ const strategies: Record<ContentCollection, ContentEditorStrategy> = {
   members: {
     member: true,
     fields: fields.members,
-    buildData: ({ values, committee, gender, ar }) => {
+    buildData: ({ values, committee, ar }) => {
       const data: Partial<Content> = {
         role: values["role"] || "",
         role_en: values["role_en"] || "",
         profileEnabled: values["profileEnabled"] === "on",
         showOnTeam: values["showOnTeam"] === "on",
         committee,
-        gender,
         isFounder: committee === "administrative",
         memberStatus: memberStatuses.find((s) => s === values["memberStatus"]) ?? "active",
       };

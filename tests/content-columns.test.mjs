@@ -20,7 +20,6 @@ const values = {
     role_en: "Coordinator",
     committee: "administrative",
     isFounder: true,
-    gender: "female",
     displayOrder: 3,
     githubUrl: "https://github.com/example",
     linkedinUrl: "https://www.linkedin.com/in/example",
@@ -81,9 +80,9 @@ test("each kind round-trips through its columns, absent keys still absent", () =
     assert.ok(!("data" in row), kind);
     assert.deepEqual(plain(api.fromColumns(kind, row)), value, kind);
   }
-  const { gender, displayOrder, githubUrl, linkedinUrl, profileEnabled, ...bare } = values.members;
+  const { displayOrder, githubUrl, linkedinUrl, profileEnabled, ...bare } = values.members;
   const row = api.toColumns("members", bare);
-  assert.equal(row.gender, null);
+  assert.ok(!("gender" in row), "saves leave the stored gender alone");
   assert.deepEqual(plain(api.fromColumns("members", row)), bare);
   const { images, ...noImages } = values.partners;
   assert.deepEqual(plain(api.toColumns("partners", noImages).images), []);

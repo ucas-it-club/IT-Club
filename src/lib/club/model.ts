@@ -48,7 +48,6 @@ export type Content = {
   profileEnabled?: boolean;
   showOnTeam?: boolean;
   committee?: string;
-  gender?: "male" | "female";
   isFounder?: boolean;
   displayOrder?: number;
   memberStatus?: MemberStatus;
@@ -469,7 +468,6 @@ export const contentSchema = z
   .object({
     driveImageUrls: z.array(z.string().url().max(500)).max(20).optional(),
     displayOrder: z.number().int().min(1).max(9999).optional(),
-    gender: z.enum(["male", "female"]).optional(),
     title: text,
     title_en: text,
     description: z
