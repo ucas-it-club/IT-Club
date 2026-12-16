@@ -21,7 +21,7 @@ Take the ideas. Do not copy their code, text or design.
 | Topic | Decision |
 | --- | --- |
 | Members in a Committee | One mixed list. No male and female tabs. |
-| Card without a photo | Our own style: name, role, small club logo in a corner. |
+| Member card | Gridded sheet in the theme's colours (light or dark). The Member stands on its foot: a cut-out photo (transparent background) or, until then, a muted silhouette. Name and role at the foot, each line marked with a highlight, clear of the face. Plain one-colour club logo with a slight shadow in a corner. No other decoration for now; grid texture and extras are for later. |
 | Card tap | Whole card opens the member page. No plus button. |
 | Hero | Heading in our site's style and brand, with the brackets. |
 | Group strip | Pinned, with counts. |
@@ -40,7 +40,7 @@ Take the ideas. Do not copy their code, text or design.
 - **Who:** a UCAS student on a phone who wants to see who is in the club and whether they are like them.
 - **Visual world:** the site's own (navy bands, big Cairo type, hairlines, green for links and counts, no gradient text). Member tiles are the one exception to "no cards".
 - **Order:** hero, pinned strip, Board, the three Committees, closing block tied to Applications open.
-- **Card:** built from data in the page, so Arabic and English both work and a new member needs no design work. A photo can fill the same frame later.
+- **Card:** built from data in the page, so Arabic and English both work and a new member needs no design work. A cut-out photo replaces the silhouette.
 - **Motion:** top bar hide, strip, one quiet reveal, hover zoom on desktop only. None of it under reduced motion. No GSAP scene, shader or custom cursor.
 - **Untouched:** member detail page, admin, database (unless an open question below changes that).
 

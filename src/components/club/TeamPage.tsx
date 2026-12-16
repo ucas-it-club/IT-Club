@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { Link } from "@tanstack/react-router";
-import { UserRound } from "lucide-react";
 import logo from "@/assets/ucas-logo.webp";
 import bracketLeft from "@/assets/logo/bracket-left.webp";
 import bracketRight from "@/assets/logo/bracket-right.webp";
@@ -22,23 +21,26 @@ function MemberCard({ member, group, lang }: { member: Content; group: TeamGroup
   const profile = member.profileEnabled !== false;
   const content = (
     <>
+      <img src={logo} alt="" width={28} height={36} className="team-mark" />
       {photo ? (
-        <img src={photo} alt="" loading="lazy" width={480} height={600} className="team-photo" />
+        <img src={photo} alt="" loading="lazy" width={480} height={600} className="team-cutout" />
       ) : (
-        <>
-          <img src={logo} alt="" width={28} height={36} className="team-mark" />
-          <div className="team-figure" aria-hidden="true">
-            <span className="team-avatar">
-              <UserRound strokeWidth={1.5} />
-            </span>
-          </div>
-        </>
+        <svg viewBox="0 0 80 100" className="team-silhouette" aria-hidden="true">
+          <circle cx="40" cy="30" r="17" />
+          <path d="M6 100c0-28 15-48 34-48s34 20 34 48z" />
+        </svg>
       )}
       <div className="team-card-text">
-        <h3>{name}</h3>
-        <span className="team-role">{role}</span>
+        <h3>
+          <span>{name}</span>
+        </h3>
+        <p className="team-role">
+          <span>{role}</span>
+        </p>
         {!profile && (
-          <span className="team-role">{ar ? "الصفحة غير متاحة" : "Profile unavailable"}</span>
+          <p className="team-role">
+            <span>{ar ? "الصفحة غير متاحة" : "Profile unavailable"}</span>
+          </p>
         )}
         {profile && <span className="sr-only">{ar ? "، فتح الصفحة" : ", open profile"}</span>}
       </div>

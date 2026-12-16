@@ -72,7 +72,7 @@ test("a Member without a photo gets a person placeholder, a Member with one gets
   ];
   const markup = main(await page("/en/team", {}, list));
 
-  assert.equal(markup.match(/class="team-avatar"/g).length, 1);
+  assert.equal(markup.match(/class="team-silhouette"/g).length, 1);
   assert.match(markup, /src="https:\/\/example.com\/p.jpg"/);
 });
 
