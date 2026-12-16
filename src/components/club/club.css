@@ -525,14 +525,6 @@ html.js .club-reveal.is-shown {
 }
 /* A phone keeps the four cells on one row, tighter. */
 @media (max-width: 767.98px) {
-  /* A phone shows the strip on the home page only: on forms and other pages the screen is
-     too short to give it up. */
-  .club-site:has(.club-status:not([data-home])) {
-    --status-h: 0px;
-  }
-  .club-status:not([data-home]) {
-    visibility: hidden;
-  }
   .club-status {
     margin-inline: 1.25rem;
     border-radius: 0 0 1.25rem 1.25rem;

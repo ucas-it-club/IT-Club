@@ -259,7 +259,7 @@ function Shell({ children }: { children: ReactNode }) {
       <a href="#club-main" className="sr-only focus:not-sr-only">
         {lang === "ar" ? "انتقل للمحتوى" : "Skip to content"}
       </a>
-      <SiteHeader status={!isAdmin} />
+      <SiteHeader status={page === ""} />
       <main
         id="club-main"
         tabIndex={-1}
