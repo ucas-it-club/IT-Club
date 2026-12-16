@@ -50,7 +50,7 @@ Take the ideas. Do not copy their code, text or design.
 - No Member has a photo. `PRODUCT.md` still says 36 Members and 1 photo.
 - The Board holds the officers and the Committee leads.
 - All 11 media Members have the role "public relations committee member". This is a data error for an admin to fix.
-- The top bar hide already exists behind `?motion=1` (`ClubSite.tsx`, `motion-proto.css`).
+- Before the build, the top bar hide existed only behind `?motion=1`. It is now on for all public pages.
 
 ## Audit and critique of the current page (Impeccable 4.13.16)
 

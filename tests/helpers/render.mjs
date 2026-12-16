@@ -47,7 +47,9 @@ async function html(url, element) {
       history: createMemoryHistory({ initialEntries: [url] }),
     });
     await router.load();
-    const { prelude } = await prerenderToNodeStream(h(RouterProvider, { router }));
+    const { prelude } = await prerenderToNodeStream(h(RouterProvider, { router }), {
+      progressiveChunkSize: Infinity,
+    });
     for await (const chunk of prelude) markup += chunk;
     return new Response("");
   })(new Request(`http://localhost${url}`));

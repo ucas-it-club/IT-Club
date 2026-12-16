@@ -54,6 +54,7 @@ test("a Member tile is one link to the profile, named by what it shows", async (
   assert.deepEqual(profiles, ["/en/team/sara-ahmad", "/en/team/omar"]);
   assert.deepEqual(tags(markup, "h3"), ["Person sara", "Person omar", "Person lina"]);
   assert.doesNotMatch(markup, /aria-label="View /);
+  assert.equal(text(markup).match(/open profile/g).length, 2);
   assert.match(text(markup), /Profile unavailable/);
 });
 
@@ -62,6 +63,17 @@ test("a Member without a slug is linked by id, in Arabic without the language pr
 
   assert.ok(links.includes("/team/sara-ahmad"));
   assert.ok(links.includes("/team/omar"));
+});
+
+test("a Member without a photo gets a person placeholder, a Member with one gets the photo", async () => {
+  const list = [
+    member("none", { committee: "media" }),
+    member("photo", { committee: "media", images: ["https://example.com/p.jpg"] }),
+  ];
+  const markup = main(await page("/en/team", {}, list));
+
+  assert.equal(markup.match(/class="team-avatar"/g).length, 1);
+  assert.match(markup, /src="https:\/\/example.com\/p.jpg"/);
 });
 
 test("the page ends by inviting the visitor to join while applications are open", async () => {

@@ -1,9 +1,10 @@
 import { useEffect } from "react";
 import { Link } from "@tanstack/react-router";
+import { UserRound } from "lucide-react";
 import logo from "@/assets/ucas-logo.webp";
 import bracketLeft from "@/assets/logo/bracket-left.webp";
 import bracketRight from "@/assets/logo/bracket-right.webp";
-import { applicationsOpen, safeUrl, type Content, type Lang } from "@/lib/club/model";
+import { applicationsOpen, local, safeUrl, type Content, type Lang } from "@/lib/club/model";
 import { hrefOf } from "@/lib/club/paths";
 import { memberCount, teamGroups, teamGroupText, type TeamGroupId } from "@/lib/club/team";
 import { FollowLink } from "./BracketHero";
@@ -14,8 +15,8 @@ import { Reveal } from "./Reveal";
 
 function MemberCard({ member, group, lang }: { member: Content; group: TeamGroupId; lang: Lang }) {
   const ar = lang === "ar";
-  const name = ar ? member.title : member.title_en || member.title;
-  const typed = group === "board" ? (ar ? member.role : member.role_en || member.role) : "";
+  const name = local(member, "title", lang);
+  const typed = group === "board" ? local(member, "role", lang) : "";
   const role = typed || teamGroupText[group].role[ar ? 0 : 1];
   const photo = member.images?.map(safeUrl).find(Boolean);
   const profile = member.profileEnabled !== false;
@@ -24,15 +25,23 @@ function MemberCard({ member, group, lang }: { member: Content; group: TeamGroup
       {photo ? (
         <img src={photo} alt="" loading="lazy" width={480} height={600} className="team-photo" />
       ) : (
-        <img src={logo} alt="" width={28} height={36} className="team-mark" />
+        <>
+          <img src={logo} alt="" width={28} height={36} className="team-mark" />
+          <div className="team-figure" aria-hidden="true">
+            <span className="team-avatar">
+              <UserRound strokeWidth={1.5} />
+            </span>
+          </div>
+        </>
       )}
-      <span className="team-card-text">
+      <div className="team-card-text">
         <h3>{name}</h3>
         <span className="team-role">{role}</span>
         {!profile && (
           <span className="team-role">{ar ? "الصفحة غير متاحة" : "Profile unavailable"}</span>
         )}
-      </span>
+        {profile && <span className="sr-only">{ar ? "، فتح الصفحة" : ", open profile"}</span>}
+      </div>
     </>
   );
 
@@ -108,8 +117,8 @@ export function TeamPage() {
         {total > 0 && (
           <p>
             {ar
-              ? `${memberCount(total, lang)} في الهيئة الإدارية ولجان النادي.`
-              : `${memberCount(total, lang)} in the Board and the club's committees.`}
+              ? `${memberCount(total, lang)} في فريق النادي.`
+              : `${memberCount(total, lang)} on the club team.`}
           </p>
         )}
       </header>

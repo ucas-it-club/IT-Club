@@ -465,10 +465,6 @@ export function findItem(
   return undefined;
 }
 
-export function memberGender(item: Content): "male" | "female" {
-  return item.gender === "female" ? "female" : "male";
-}
-
 export const contentSchema = z
   .object({
     driveImageUrls: z.array(z.string().url().max(500)).max(20).optional(),
