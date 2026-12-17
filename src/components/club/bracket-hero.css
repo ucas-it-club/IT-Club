@@ -744,6 +744,52 @@
   }
 }
 
+/* Latin capitals sit high in the line box: drop the English name onto the brackets' centre.
+   `top`, not a transform, because GSAP owns this element's transform. */
+.bh-name[dir="ltr"] {
+  position: relative;
+  top: 0.29em;
+}
+
+/* The Latin name stays on one line between the brackets; only the Arabic stacks. */
+@media (max-width: 767.98px) {
+  .bh-name[dir="ltr"] {
+    flex-wrap: nowrap;
+    width: max-content;
+    font-size: clamp(1.5rem, 8.2vw, 3rem);
+  }
+}
+/* Phones: the hero is the name between bigger brackets and nothing else. What the panels
+   say is carried by the sections of HomePhone below it. */
+@media (max-width: 639.98px) {
+  .bh {
+    --arm: 15vw;
+  }
+  .bh-name {
+    font-size: 9.5vw;
+  }
+  .bh[data-mode] .bh-stage {
+    min-height: 0;
+    align-content: start;
+    padding-block: 0.5rem 2.5rem;
+    padding-inline: 1rem;
+  }
+  /* The Arabic name takes two lines and already leaves room below the brackets. */
+  html[dir="rtl"] .bh[data-mode] .bh-stage {
+    padding-bottom: 1.5rem;
+  }
+  /* The compact layout's divider would cross the first line of the section below. */
+  .bh[data-mode="static"] .bh-row::after {
+    display: none;
+  }
+  .bh[data-mode] .bh-row {
+    min-height: 0;
+  }
+  .bh[data-mode] :is(.bh-who, .bh-numbers, .bh-join, .bh-cue) {
+    display: none;
+  }
+}
+
 /* Scrubbed layers get their own compositor layer so scrolling doesn't repaint them. */
 .bh[data-mode="live"] :is(.bh-arm, .bh-word, .bh-who .bh-title, .bh-who .bh-text, .bh-who .bh-majors li, .bh-numbers .bh-facts > div, .bh-numbers .bh-reg, .bh-motto span, .bh-actions) {
   will-change: transform;

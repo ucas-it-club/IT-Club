@@ -41,6 +41,7 @@ import { CountUp } from "./CountUp";
 import { EventDetail } from "./EventDetail";
 import { NewsDetail } from "./NewsDetail";
 import { HomeNews, HomeStories } from "./HomeNews";
+import { HomePhone, HomePhoneClosing } from "./HomePhone";
 import { Reveal } from "./Reveal";
 import { RichText } from "./RichText";
 import { useClub } from "./club-context";
@@ -52,8 +53,9 @@ export function HomePage() {
   return (
     <>
       <BracketHero />
+      <HomePhone />
 
-      <div className="mt-16 space-y-16">
+      <div className="mt-16 space-y-16 max-sm:hidden">
         <HomeStories
           kind="events"
           items={storyEvents(data.events).story}
@@ -63,6 +65,7 @@ export function HomePage() {
         />
         <HomeNews />
       </div>
+      <HomePhoneClosing />
     </>
   );
 }

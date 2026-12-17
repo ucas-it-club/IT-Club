@@ -6,7 +6,7 @@ import { useClub } from "./club-context";
 import { hrefOf } from "@/lib/club/paths";
 import { applicationsOpen, local, safeUrl, type Lang } from "@/lib/club/model";
 import { contentImageUrls } from "@/lib/club/google-drive";
-import { dateParts, eventDisplayStatus } from "@/lib/club/event-timing";
+import { dateParts, nextEvent } from "@/lib/club/event-timing";
 import bracketLeft from "@/assets/logo/bracket-left.webp";
 import bracketRight from "@/assets/logo/bracket-right.webp";
 import dotTop from "@/assets/logo/dot-top.webp";
@@ -24,10 +24,7 @@ const committeeIds = ["administrative", "activities", "relations", "media"];
 function useFacts() {
   const { lang, data, settings } = useClub();
   const ar = lang === "ar";
-  const now = new Date();
-  const next = data.events
-    .filter((item) => eventDisplayStatus(item, now) === "upcoming")
-    .sort((a, b) => (a.date || "").localeCompare(b.date || ""))[0];
+  const next = nextEvent(data.events);
 
   return {
     ar,
@@ -474,7 +471,7 @@ export function BracketHero() {
           <div className="bh-row">
             <Arm side="left" />
             <h1 className="bh-name" dir={ar ? "rtl" : "ltr"}>
-              {(ar ? ["النادي", "التكنولوجي"] : ["UCAS", "IT", "Club"]).map((word) => (
+              {(ar ? ["النادي", "التكنولوجي"] : ["UCAS", "IT", "CLUB"]).map((word) => (
                 <span key={word} className="bh-mask">
                   <span className="bh-word">{word}</span>
                 </span>

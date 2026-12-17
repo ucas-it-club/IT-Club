@@ -19,7 +19,15 @@ import { PageHero } from "./PageHero";
 import { Empty } from "./ClubContent";
 import { Reveal } from "./Reveal";
 
-function MemberCard({ member, group, lang }: { member: Content; group: TeamGroup; lang: Lang }) {
+export function MemberCard({
+  member,
+  group,
+  lang,
+}: {
+  member: Content;
+  group: TeamGroup;
+  lang: Lang;
+}) {
   const ar = lang === "ar";
   const name = local(member, "title", lang);
   const typed = group.id === "board" ? local(member, "role", lang) : "";
