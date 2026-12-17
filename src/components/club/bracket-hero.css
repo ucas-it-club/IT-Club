@@ -143,6 +143,13 @@
    takes a moment after hydration, and the finished hero would flash in that gap. */
 .js .bh:not([data-ready]) :is(.bh-arm, .bh-name) {
   opacity: 0;
+  /* On a slow connection, show them anyway; the entrance is then skipped. */
+  animation: bh-late 300ms ease 2s forwards;
+}
+@keyframes bh-late {
+  to {
+    opacity: 1;
+  }
 }
 .bh[data-mode="pending"] .bh-panel {
   display: none;

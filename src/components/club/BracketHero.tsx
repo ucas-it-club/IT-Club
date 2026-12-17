@@ -227,10 +227,11 @@ export function BracketHero() {
       q<HTMLElement>("[data-count]").forEach((el) => {
         el.textContent = Number(el.dataset["count"]).toLocaleString("en-US");
       });
+      const unseen = getComputedStyle(node.querySelector(".bh-name")!).opacity === "0";
       const ctx = gsap.context((self) => {
         const intro = gsap.timeline({ defaults: { ease: "expo.out" } });
 
-        if (!opening && window.scrollY < 40) {
+        if (!opening && unseen && window.scrollY < 40) {
           const row = node.querySelector<HTMLElement>(".bh-row")!.getBoundingClientRect();
           const cx = row.left + row.width / 2;
           const cy = row.top + row.height / 2;

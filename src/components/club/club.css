@@ -219,10 +219,9 @@
 
 /* ---------- Scroll reveal ---------- */
 
-/* Visible by default: if the observer never runs, nothing is hidden. The
-   shifted state is only applied once the component has mounted and marked
-   itself, so a no-JS document reads normally. */
-.club-reveal {
+/* Visible by default: server-rendered content reads before JavaScript arrives.
+   The component adds is-waiting once mounted, and only to what is off screen. */
+.club-reveal.is-shown {
   transition:
     opacity var(--dur-enter) var(--ease-out),
     transform var(--dur-enter) var(--ease-out);
@@ -230,11 +229,11 @@
      together, so nothing waits more than a quarter of a second. */
   transition-delay: calc(min(var(--i, 0), 8) * var(--stagger));
 }
-html.js .club-reveal:not(.is-shown) {
+.club-reveal.is-waiting:not(.is-shown) {
   opacity: 0;
   transform: translateY(18px);
 }
-html.js .club-reveal.is-shown {
+.club-reveal.is-shown {
   opacity: 1;
   transform: none;
 }
@@ -294,7 +293,7 @@ html.js .club-reveal.is-shown {
   .club-rule::after {
     transition: none;
   }
-  html.js .club-reveal:not(.is-shown) {
+  .club-reveal.is-waiting:not(.is-shown) {
     opacity: 1;
     transform: none;
   }
