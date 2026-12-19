@@ -40,7 +40,8 @@ const credits = [
   ["https://github.com/Abdalrahman-py", "عبدالرحمن الشيخ خليل", "Abdalrahman Elshaikh Khalil"],
 ] as const;
 
-const item = "club-sheen-text inline-flex min-h-10 items-center gap-2 text-muted-foreground";
+const item =
+  "club-sheen-text inline-flex min-h-10 lg:min-h-8 items-center gap-2 text-muted-foreground";
 const caption = "text-sm font-bold text-muted-foreground";
 const figure = "mt-2 w-fit text-3xl font-black tabular-nums text-primary";
 
@@ -54,9 +55,9 @@ function Segment({
   children: React.ReactNode;
 }) {
   return (
-    <div className={`px-4 py-8 ${className}`}>
+    <div className={`px-4 py-6 ${className}`}>
       <h2 className="club-rule is-shown text-base font-black">{title}</h2>
-      <div className="mt-5">{children}</div>
+      <div className="mt-3">{children}</div>
     </div>
   );
 }
@@ -94,7 +95,7 @@ export function SiteFooter() {
           title={ar ? "الفعالية القادمة" : "Next event"}
           className="border-t border-border lg:border-t-0"
         >
-          <div className="rounded-3xl border border-border bg-card p-5 shadow-card">
+          <div className="rounded-3xl border border-border bg-card p-4 shadow-card">
             <p className="flex items-start gap-3 text-lg font-extrabold">
               <CalendarDays size={22} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
               {next ? (
@@ -115,7 +116,7 @@ export function SiteFooter() {
             {hasEvents && (
               <Link
                 to={hrefOf(lang, "events")}
-                className={brandButtonClass("outline", "sm", "mt-4 min-h-11")}
+                className={brandButtonClass("outline", "sm", "mt-3 min-h-11")}
               >
                 {ar ? "كل الفعاليات" : "All events"}
               </Link>
@@ -124,13 +125,13 @@ export function SiteFooter() {
         </Segment>
 
         <dl className="grid grid-cols-2 border-t border-border lg:grid-cols-1 lg:border-t-0">
-          <div className="px-4 py-8">
+          <div className="px-4 py-6">
             <dt className={caption}>{ar ? "الوقت في غزة" : "Time in Gaza"}</dt>
             <dd className={figure} dir="ltr">
               <GazaTime seconds={false} />
             </dd>
           </div>
-          <div className="border-s border-border px-4 py-8 lg:border-s-0 lg:border-t">
+          <div className="border-s border-border px-4 py-6 lg:border-s-0 lg:border-t">
             <dt className={caption}>{ar ? "زوار الموقع" : "Site visitors"}</dt>
             <dd className={figure}>
               {visitorCount === null ? "—" : visitorCount.toLocaleString("en-US")}
@@ -199,7 +200,7 @@ export function SiteFooter() {
         </div>
       </div>
 
-      <Reveal className="mx-auto max-w-6xl border-t border-border px-4 py-8">
+      <Reveal className="mx-auto max-w-6xl border-t border-border px-4 py-4">
         <div className="footer-name">
           <p dir="ltr">UCAS IT CLUB</p>
         </div>
@@ -207,7 +208,7 @@ export function SiteFooter() {
 
       <div className="border-t border-border">
         <div
-          className={`mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-5 ${caption}`}
+          className={`mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 ${caption}`}
         >
           <p>© {new Date().getFullYear()} UCAS IT CLUB</p>
           <p>
