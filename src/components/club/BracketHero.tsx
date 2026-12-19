@@ -472,7 +472,7 @@ export function BracketHero() {
           <div className="bh-row">
             <Arm side="left" />
             <h1 className="bh-name" dir={ar ? "rtl" : "ltr"}>
-              {(ar ? ["النادي", "التكنولوجي"] : ["UCAS", "IT", "Club"]).map((word) => (
+              {(ar ? ["النادي", "التكنولوجي"] : ["UCAS", "IT", "CLUB"]).map((word) => (
                 <span key={word} className="bh-mask">
                   <span className="bh-word">{word}</span>
                 </span>
