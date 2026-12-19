@@ -425,7 +425,9 @@ export const robotsTxt = () =>
 
 /** Public ownership tokens supplied by the site's search-console accounts. */
 export function verificationMeta(): Meta[] {
-  const google = import.meta.env.VITE_GOOGLE_SITE_VERIFICATION?.trim();
+  const google =
+    import.meta.env.VITE_GOOGLE_SITE_VERIFICATION?.trim() ||
+    "O_EsVpeH61tU4Db8FcyIfO5GpXHRsJZT8cO1al1s9d0";
   const bing = import.meta.env.VITE_BING_SITE_VERIFICATION?.trim();
   return [
     ...(google ? [{ name: "google-site-verification", content: google }] : []),

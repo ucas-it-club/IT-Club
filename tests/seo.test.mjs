@@ -128,8 +128,12 @@ test("the site entity has one root URL across languages and reciprocal page alte
   }
 });
 
-test("verification tags are emitted only for configured ownership tokens", () => {
-  assert.equal(api.verificationMeta().length, 0);
+test("verification tags use the club's Google token unless the build overrides it", () => {
+  assert.equal(api.verificationMeta().length, 1);
+  assert.equal(
+    value(api.verificationMeta(), "google-site-verification"),
+    "O_EsVpeH61tU4Db8FcyIfO5GpXHRsJZT8cO1al1s9d0",
+  );
   const configured = loadSeo({
     VITE_GOOGLE_SITE_VERIFICATION: " google-token ",
     VITE_BING_SITE_VERIFICATION: "bing-token",

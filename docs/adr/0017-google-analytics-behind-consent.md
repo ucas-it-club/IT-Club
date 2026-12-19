@@ -14,3 +14,4 @@ The club wants marketing numbers: where visitors come from, which pages they rea
 - Route changes in this single-page app are counted by GA4 enhanced measurement ("page changes based on browser history events", on by default). Do not add manual `page_view` events, or pages count twice.
 - Google signals and ad personalisation are off in the `config` call, so visits are not linked to Google accounts.
 - Visitors who dismissed the old notice see the new banner once, because the old `ucas-privacy-seen` key no longer counts as an answer.
+- The Search Console ownership token (`google-site-verification` meta tag, URL-prefix property for `https://ucasit.club/`) is public for the same reason and also lives in the code, in `verificationMeta` in `seo.ts`. `VITE_GOOGLE_SITE_VERIFICATION` overrides it. Do not use Search Console's "Google Analytics" verification: GA loads only after consent, so Google cannot see it.
