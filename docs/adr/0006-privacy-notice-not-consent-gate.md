@@ -1,6 +1,6 @@
 # A privacy notice, not a consent gate
 
-Status: accepted
+Status: superseded by 0017
 
 Today the site stores a theme cookie, a random visit id and a dismissal flag. The only third-party counting is GoatCounter on the unlisted `/ask` page, without cookies or identifiers. Nothing here needs consent, and an accept button would cost every visitor a tap and buy nothing. `PrivacyNotice` says what is stored and links to `PrivacyPage`. It mounts after hydration and is fixed-position, so it causes no layout shift. `PrivacyPage` lists only what the code sets. Add a row there when the code adds storage.
 

@@ -1,26 +1,20 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { X } from "lucide-react";
 import { hrefOf } from "@/lib/club/paths";
-
-const KEY = "ucas-privacy-seen";
+import { readConsent, setConsent, startAnalytics, type Consent } from "@/lib/club/analytics";
 
 export function PrivacyNotice({ ar }: { ar: boolean }) {
   const [show, setShow] = useState(false);
   useEffect(() => {
-    try {
-      if (!localStorage.getItem(KEY)) setShow(true);
-    } catch {}
+    if (readConsent()) startAnalytics();
+    else setShow(true);
   }, []);
 
   if (!show) return null;
 
-  const dismiss = () => {
+  const choose = (choice: Consent) => {
     setShow(false);
-
-    try {
-      localStorage.setItem(KEY, "1");
-    } catch {}
+    setConsent(choice);
   };
 
   return (
@@ -30,11 +24,11 @@ export function PrivacyNotice({ ar }: { ar: boolean }) {
       className="club-notice fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur-md shadow-card"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      <div className="mx-auto flex max-w-4xl items-center gap-3 px-4 py-2.5 text-xs sm:gap-5 sm:py-3.5 sm:text-sm">
-        <p className="flex-1 leading-relaxed text-muted-foreground">
+      <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 text-xs sm:flex-nowrap sm:gap-5 sm:py-3.5 sm:text-sm">
+        <p className="flex-1 basis-full leading-relaxed text-muted-foreground sm:basis-auto">
           {ar
-            ? "نحفظ تفضيل المظهر فقط، ورقم زيارة عشوائي لعدّ الزيارات. لا نستخدم أي تتبّع إعلاني أو تحليلات خارجية."
-            : "We store only your theme preference, plus a random visit id used to count visits. No advertising trackers and no third-party analytics."}{" "}
+            ? "نودّ استخدام Google Analytics لنعرف كيف يصل الناس إلى الموقع. لا إعلانات ولا بيع للبيانات، ولن يعمل إلا إذا وافقت."
+            : "We'd like to use Google Analytics to learn how people find the site. No ads and no data sales, and it runs only if you agree."}{" "}
           <Link
             to={hrefOf(ar ? "ar" : "en", "privacy")}
             className="font-bold text-primary underline underline-offset-4"
@@ -42,14 +36,22 @@ export function PrivacyNotice({ ar }: { ar: boolean }) {
             {ar ? "التفاصيل" : "Read more"}
           </Link>
         </p>
-        <button
-          type="button"
-          onClick={dismiss}
-          className="club-action inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-brand-gradient px-4 text-sm sm:px-5 font-bold text-white shadow-card transition-transform hover:-translate-y-0.5"
-        >
-          <X size={15} aria-hidden="true" />
-          {ar ? "حسنًا" : "Got it"}
-        </button>
+        <div className="flex shrink-0 gap-2">
+          <button
+            type="button"
+            onClick={() => choose("denied")}
+            className="club-action inline-flex min-h-11 items-center justify-center rounded-full border border-border px-4 text-sm font-bold text-foreground transition-transform hover:-translate-y-0.5 sm:px-5"
+          >
+            {ar ? "لا، شكرًا" : "No thanks"}
+          </button>
+          <button
+            type="button"
+            onClick={() => choose("granted")}
+            className="club-action inline-flex min-h-11 items-center justify-center rounded-full bg-brand-gradient px-4 text-sm font-bold text-white shadow-card transition-transform hover:-translate-y-0.5 sm:px-5"
+          >
+            {ar ? "موافق" : "Allow"}
+          </button>
+        </div>
       </div>
     </div>
   );

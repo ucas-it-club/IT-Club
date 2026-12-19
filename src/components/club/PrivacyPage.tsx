@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { readConsent, setConsent, type Consent } from "@/lib/club/analytics";
 import { useClub } from "./club-context";
 
 const rows: [string, string, string, string, string, string][] = [
@@ -18,12 +20,20 @@ const rows: [string, string, string, string, string, string][] = [
     "الجلسة",
   ],
   [
-    "ucas-privacy-seen",
+    "ucas-analytics",
     "تخزين محلي",
     "localStorage",
-    "أنك أغلقت إشعار الخصوصية، حتى لا يظهر مجددًا.",
-    "That you dismissed the privacy notice, so it does not return.",
+    "هل وافقت على Google Analytics أم رفضته، حتى لا يعود السؤال.",
+    "Whether you allowed or declined Google Analytics, so we do not ask again.",
     "دائم",
+  ],
+  [
+    "_ga, _ga_*",
+    "كوكي من Google",
+    "Google cookie",
+    "رقم عشوائي يميّز زيارتك عن غيرها في Google Analytics. يُضبط فقط إذا وافقت.",
+    "A random id that tells your visits apart in Google Analytics. Set only if you allow analytics.",
+    "سنتان",
   ],
 ];
 
@@ -31,6 +41,13 @@ export function PrivacyPage() {
   const { lang, settings } = useClub();
   const ar = lang === "ar";
   const email = settings.email?.trim();
+  const [consent, setChoice] = useState<Consent | null>(null);
+  useEffect(() => setChoice(readConsent()), []);
+
+  const change = (choice: Consent) => {
+    setConsent(choice);
+    location.reload();
+  };
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -40,9 +57,42 @@ export function PrivacyPage() {
 
       <p className="mt-6 text-lg leading-relaxed text-muted-foreground">
         {ar
-          ? "هذا الموقع لا يستخدم إعلانات ولا تتبّعًا ولا تحليلات خارجية. لا نبيع بياناتك ولا نشاركها مع أي جهة تسويقية، ولا نحتاج موافقتك على الكوكيز لأن ما نحفظه هو تفضيلاتك أنت فقط. الاستثناء الوحيد صفحة فعالية غير معلنة تعدّ الزيارات والضغطات عبر GoatCounter بلا كوكيز ولا أي هوية."
-          : "This site runs no advertising, no trackers and no third-party analytics. We do not sell or share your data, and we do not ask for cookie consent because everything stored is your own preference. The one exception is an unlisted event page that counts visits and taps through GoatCounter, with no cookies and no identifiers."}
+          ? "هذا الموقع لا يعرض إعلانات، ولا نبيع بياناتك ولا نشاركها مع أي جهة تسويقية. نستخدم Google Analytics لنعرف كيف يصل الناس إلى الموقع وأي الصفحات تفيدهم، لكنه لا يعمل إلا إذا وافقت. صفحة فعالية غير معلنة تعدّ أيضًا الزيارات والضغطات عبر GoatCounter بلا كوكيز ولا أي هوية."
+          : "This site shows no ads, and we do not sell or share your data with any marketing party. We use Google Analytics to learn how people find the site and which pages help them, but it runs only if you allow it. An unlisted event page also counts visits and taps through GoatCounter, with no cookies and no identifiers."}
       </p>
+
+      <h2 className="mt-12 text-2xl font-black">Google Analytics</h2>
+      <p className="mt-4 leading-relaxed text-muted-foreground">
+        {ar
+          ? "إذا وافقت، يرسل متصفحك إلى Google الصفحات التي تزورها، ومن أين جئت، ونوع جهازك ومتصفحك، ومدينتك التقريبية. لا يحفظ Google Analytics عنوان IP كاملًا. أوقفنا إشارات Google والإعلانات المخصّصة، فلا تُربط زيارتك بحسابك في Google. نقرأ الأرقام مجمّعة فقط."
+          : "If you allow it, your browser sends Google the pages you visit, where you came from, your device and browser type, and your rough city. Google Analytics does not store your full IP address. We turned off Google signals and ad personalisation, so your visit is not linked to your Google account. We only read the totals."}
+      </p>
+      {consent && (
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          <span className="text-sm text-muted-foreground">
+            {consent === "granted"
+              ? ar
+                ? "اخترت: مسموح."
+                : "Your choice: allowed."
+              : ar
+                ? "اخترت: غير مسموح."
+                : "Your choice: declined."}
+          </span>
+          <button
+            type="button"
+            onClick={() => change(consent === "granted" ? "denied" : "granted")}
+            className="club-action inline-flex min-h-11 items-center justify-center rounded-full border border-border px-5 text-sm font-bold text-foreground transition-transform hover:-translate-y-0.5"
+          >
+            {consent === "granted"
+              ? ar
+                ? "أوقف التحليلات"
+                : "Turn analytics off"
+              : ar
+                ? "اسمح بالتحليلات"
+                : "Allow analytics"}
+          </button>
+        </div>
+      )}
 
       <h2 className="mt-12 text-2xl font-black">{ar ? "ما الذي يُحفظ" : "What is stored"}</h2>
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
@@ -61,7 +111,9 @@ export function PrivacyPage() {
                     ? "kept for the session"
                     : keep === "سنة"
                       ? "kept a year"
-                      : "kept until cleared"}
+                      : keep === "سنتان"
+                        ? "kept two years"
+                        : "kept until cleared"}
               </span>
             </div>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
