@@ -15,15 +15,15 @@ var d=document.documentElement;
 if(location.pathname==='/ask'||location.pathname==='/ask/'){d.classList.add('boot-seen');return}
 try{if(sessionStorage.getItem('ucas-boot')){d.classList.add('boot-seen');return}}catch(e){}
 var p=location.pathname;if(p==='/'||p==='/en'||p==='/en/'){d.classList.add('hero-opening');window.__bootWaitHero=true}
-var ring=document.getElementById('boot-ring'),shown=0,app=false,loaded=false,fonts=false,forced=false,left=false;
+var ring=document.getElementById('boot-ring'),shown=0,app=false,loaded=false,fonts=false,forced=false,left=false,began=performance.now();
 function leave(){if(left)return;left=true;d.classList.add('booted');try{sessionStorage.setItem('ucas-boot','1')}catch(e){}}
 function images(){
 var list=document.images,total=0,ready=0;
 for(var i=0;i<list.length;i++){var img=list[i];if(img.loading==='lazy')continue;total++;if(img.complete)ready++}
 return total?ready/total:1}
 function real(){
-if(forced)return 100;
 var parsed=document.readyState!=='loading';
+if(forced||(parsed&&(app||!window.__bootWaitHero)))return 100;
 return (parsed?15:0)+(parsed?30*images():0)+(loaded&&fonts?20:0)+(app?35:0)}
 function load(){loaded=true;if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){fonts=true});else fonts=true}
 if(document.readyState==='complete')load();else window.addEventListener('load',load);
@@ -31,7 +31,7 @@ function tick(){
 var target=real();
 shown+=(target-shown)*0.15;
 if(ring)ring.style.strokeDashoffset=100-shown;
-if(target>=100&&shown>99.4){if(ring)ring.style.strokeDashoffset=0;setTimeout(leave,220);return}
+if(target>=100&&shown>99.4){if(ring)ring.style.strokeDashoffset=0;setTimeout(leave,Math.max(220,began+1400-performance.now()));return}
 requestAnimationFrame(tick)}
 window.__bootDone=function(){app=true};
 setTimeout(function(){forced=true},8000);

@@ -527,6 +527,7 @@ export function CommitteeForm() {
 
   return (
     <form
+      method="post"
       ref={form}
       noValidate
       onSubmit={submit}
