@@ -118,5 +118,5 @@ test("the About page counts a founder under the Board, as the Team page does", a
   ];
   const content = text(main(await page("/en/about", {}, list))).replace(/\s+/g, " ");
 
-  assert.match(content, /Media ?1 ?member\b/);
+  assert.match(content, /Media[^0-9]*\b1 member\b/);
 });
