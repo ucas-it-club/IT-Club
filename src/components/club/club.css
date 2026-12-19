@@ -229,7 +229,7 @@
      together, so nothing waits more than a quarter of a second. */
   transition-delay: calc(min(var(--i, 0), 8) * var(--stagger));
 }
-.club-reveal.is-waiting:not(.is-shown) {
+.club-reveal.is-waiting {
   opacity: 0;
   transform: translateY(18px);
 }
@@ -293,7 +293,7 @@
   .club-rule::after {
     transition: none;
   }
-  .club-reveal.is-waiting:not(.is-shown) {
+  .club-reveal.is-waiting {
     opacity: 1;
     transform: none;
   }

@@ -28,23 +28,22 @@ export function Reveal({
     () => true,
   );
   const fromServer = useRef(hydrating);
-  const [shown, setShown] = useState(false);
-  const [waiting, setWaiting] = useState(false);
+  const [state, setState] = useState<"idle" | "waiting" | "shown">("idle");
   useLayoutEffect(() => {
     const node = ref.current;
 
     if (!node) return;
 
     if (fromServer.current && node.getBoundingClientRect().top < window.innerHeight) {
-      setShown(true);
+      setState("shown");
       return;
     }
-    setWaiting(true);
+    setState("waiting");
 
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry?.isIntersecting) {
-          setShown(true);
+          setState("shown");
           observer.disconnect();
         }
       },
@@ -59,7 +58,7 @@ export function Reveal({
   return (
     <Tag
       ref={ref}
-      className={`club-reveal ${waiting ? "is-waiting" : ""} ${shown ? "is-shown" : ""} ${className}`}
+      className={`club-reveal is-${state} ${className}`}
       style={index ? ({ "--i": index } as CSSProperties) : undefined}
     >
       {children}
