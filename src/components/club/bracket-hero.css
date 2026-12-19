@@ -25,6 +25,8 @@
      out so the stage stays centred on the visible page. */
   width: calc(100vw - var(--sbw, 0px));
   margin-inline: calc(50% - 50vw + var(--sbw, 0px) / 2);
+  /* Room for the status strip, which hangs below the header out of flow. */
+  padding-block-start: var(--status-h, 0px);
   overflow-x: clip;
 }
 /* Until BracketHero sets --sbw, 100vw is a scrollbar too wide: never scroll sideways. */
@@ -143,6 +145,13 @@
    takes a moment after hydration, and the finished hero would flash in that gap. */
 .js .bh:not([data-ready]) :is(.bh-arm, .bh-name) {
   opacity: 0;
+  /* On a slow connection, show them anyway; the entrance is then skipped. */
+  animation: bh-late 300ms ease 2s forwards;
+}
+@keyframes bh-late {
+  to {
+    opacity: 1;
+  }
 }
 .bh[data-mode="pending"] .bh-panel {
   display: none;
@@ -741,6 +750,52 @@
   }
   .bh[data-mode="static"] .bh-actions {
     margin-top: 1rem;
+  }
+}
+
+/* Latin capitals sit high in the line box: drop the English name onto the brackets' centre.
+   `top`, not a transform, because GSAP owns this element's transform. */
+.bh-name[dir="ltr"] {
+  position: relative;
+  top: 0.29em;
+}
+
+/* The Latin name stays on one line between the brackets; only the Arabic stacks. */
+@media (max-width: 767.98px) {
+  .bh-name[dir="ltr"] {
+    flex-wrap: nowrap;
+    width: max-content;
+    font-size: clamp(1.5rem, 8.2vw, 3rem);
+  }
+}
+/* Phones: the hero is the name between bigger brackets and nothing else. What the panels
+   say is carried by the sections of HomePhone below it. */
+@media (max-width: 639.98px) {
+  .bh {
+    --arm: 15vw;
+  }
+  .bh-name {
+    font-size: 9.5vw;
+  }
+  .bh[data-mode] .bh-stage {
+    min-height: 0;
+    align-content: start;
+    padding-block: 0.5rem 2.5rem;
+    padding-inline: 1rem;
+  }
+  /* The Arabic name takes two lines and already leaves room below the brackets. */
+  html[dir="rtl"] .bh[data-mode] .bh-stage {
+    padding-bottom: 1.5rem;
+  }
+  /* The compact layout's divider would cross the first line of the section below. */
+  .bh[data-mode="static"] .bh-row::after {
+    display: none;
+  }
+  .bh[data-mode] .bh-row {
+    min-height: 0;
+  }
+  .bh[data-mode] :is(.bh-who, .bh-numbers, .bh-join, .bh-cue) {
+    display: none;
   }
 }
 

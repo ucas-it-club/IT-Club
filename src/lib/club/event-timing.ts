@@ -75,6 +75,12 @@ export function eventDisplayStatus(event: Content, now = new Date()) {
   return eventHasEnded(event, now) ? "past" : event.status;
 }
 
+export const byDate = (a: Content, b: Content) => (a.date || "").localeCompare(b.date || "");
+
+export function nextEvent(events: Content[], now = new Date()) {
+  return events.filter((event) => eventDisplayStatus(event, now) === "upcoming").sort(byDate)[0];
+}
+
 export function eventRegistrationIsAvailable(event: Content, now = new Date()) {
   return (
     event.status === "upcoming" &&
