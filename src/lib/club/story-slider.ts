@@ -9,8 +9,7 @@ export function storyEvents(events: Content[], now = new Date()) {
     .filter((e) => eventHasEnded(e, now))
     .sort(byDate)
     .reverse();
-  if (live.length) return { story: live, archive: past };
-  return { story: past.slice(0, 1), archive: past.slice(1) };
+  return { story: [...live, ...past.slice(0, Math.max(0, 3 - live.length))], archive: past };
 }
 
 export function storyMark(event: Content, now = new Date()) {
