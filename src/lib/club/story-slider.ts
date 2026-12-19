@@ -1,7 +1,5 @@
-import { eventDisplayStatus, eventHasEnded } from "./event-timing";
+import { byDate, eventDisplayStatus, eventHasEnded } from "./event-timing";
 import type { Content } from "./model";
-
-const byDate = (a: Content, b: Content) => (a.date || "").localeCompare(b.date || "");
 
 const storyCards = 3;
 
