@@ -11,7 +11,8 @@ import {
 } from "@/lib/club/model";
 import { contentImageUrls } from "@/lib/club/google-drive";
 import { hrefOf } from "@/lib/club/paths";
-import { memberCount, teamGroups, type TeamGroup } from "@/lib/club/team";
+import { countOf, nouns } from "@/lib/club/count";
+import { teamGroups, type TeamGroup } from "@/lib/club/team";
 import { FollowLink } from "./FollowLink";
 import { brandButtonClass } from "./brand-button-styles";
 import { useClub } from "./club-context";
@@ -119,8 +120,8 @@ export function TeamPage() {
         intro={
           total > 0 &&
           (ar
-            ? `${memberCount(total, lang)} في فريق النادي.`
-            : `${memberCount(total, lang)} on the club team.`)
+            ? `${countOf(total, lang, nouns.member)} في فريق النادي.`
+            : `${countOf(total, lang, nouns.member)} on the club team.`)
         }
       />
 
@@ -150,7 +151,7 @@ export function TeamPage() {
               <div className="team-side">
                 <h2 id={`team-${group.id}`}>{text(group.name)}</h2>
                 {text(group.purpose) && <p>{text(group.purpose)}</p>}
-                <p className="team-count">{memberCount(group.members.length, lang)}</p>
+                <p className="team-count">{countOf(group.members.length, lang, nouns.member)}</p>
               </div>
               <ul className="team-grid">
                 {group.members.map((member, index) => (
