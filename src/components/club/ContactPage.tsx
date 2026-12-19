@@ -1,5 +1,15 @@
 import type { ComponentType } from "react";
-import { ArrowUpLeft, ArrowUpRight, Facebook, Instagram, Linkedin, Mail } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpLeft,
+  ArrowUpRight,
+  Facebook,
+  Instagram,
+  Linkedin,
+  Mail,
+  MessageSquareWarning,
+} from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useClub } from "./club-context";
 import { PageHero } from "./PageHero";
@@ -49,6 +59,8 @@ export function ContactPage() {
   const t = inLang(lang);
   const email = settings.email?.trim();
   const Arrow = ar ? ArrowUpLeft : ArrowUpRight;
+  const Inward = ar ? ArrowLeft : ArrowRight;
+  const toFeedback = { to: hrefOf(lang, "feedback"), onClick: rememberFeedbackSource };
   const rows: Channel[] = email
     ? [
         ...channels,
@@ -93,14 +105,25 @@ export function ContactPage() {
           </li>
         ))}
       </ul>
-      <p className="contact-feedback">
-        {ar
-          ? "مشكلة في الموقع أو فكرة لتحسينه؟ "
-          : "Something wrong on the site, or an idea to improve it? "}
-        <Link to={hrefOf(lang, "feedback")} onClick={rememberFeedbackSource}>
-          {ar ? "أرسل ملاحظة على الموقع" : "Send site feedback"}
-        </Link>
-      </p>
+      <ul className="contact-rows contact-rows-site">
+        <li className="contact-row contact-row-feedback">
+          <Link {...toFeedback} className="contact-row-link">
+            <MessageSquareWarning size={28} aria-hidden />
+            <span className="contact-row-text">
+              <span className="contact-row-name">
+                {ar ? "ملاحظات على الموقع" : "Site feedback"}
+              </span>
+              <span className="contact-row-note">
+                {ar ? "مشكلة في الموقع أو فكرة لتحسينه" : "A problem on the site, or an idea"}
+              </span>
+            </span>
+            <span className="contact-row-action">
+              {ar ? "أرسل ملاحظة" : "Send feedback"}
+              <Inward size={18} aria-hidden />
+            </span>
+          </Link>
+        </li>
+      </ul>
     </section>
   );
 }
