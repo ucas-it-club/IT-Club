@@ -1,3 +1,4 @@
+import { mediaTitle } from "@/lib/club/admin-sections";
 import { useCallback, useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ContentEditor } from "./ContentEditor";
@@ -54,7 +55,7 @@ export function NewsWorkspace({ standalone = false }: { standalone?: boolean }) 
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-black">{ar ? "لوحة لجنة الإعلام" : "Media committee"}</h1>
+          <h1 className="text-2xl font-black">{mediaTitle[ar ? 0 : 1]}</h1>
           <p className="text-muted-foreground">
             {ar
               ? "إدارة الأخبار من المسودة حتى النشر، بصلاحيات لجنة الإعلام."
