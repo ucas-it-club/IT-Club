@@ -454,7 +454,12 @@ html.js .club-reveal.is-shown {
 .hero-opening .club-status {
   opacity: 0;
 }
+/* Hangs below the header out of flow, so folding it never changes the page height:
+   a height change moved the scroll position, which flipped the fold back and forth. */
 .club-status {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline: 0.75rem;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   height: var(--status-h);
@@ -468,19 +473,26 @@ html.js .club-reveal.is-shown {
   background: var(--background);
   overflow: hidden;
   transition:
-    height 300ms ease,
     opacity 300ms ease,
+    translate 300ms ease,
     visibility 300ms;
 }
-/* Scrolled down: the strip folds away and the space it held goes back to the page. */
-[data-status-away] .club-site:has(.club-status),
-.club-site:has(.club-status):has(.club-mobile-nav[data-state="open"]) {
-  --status-h: 0px;
+@media (min-width: 640px) {
+  .club-status {
+    inset-inline: 1rem;
+  }
 }
+/* Scrolled down: the strip folds up under the navbar. */
 [data-status-away] .club-status,
 .club-site:has(.club-mobile-nav[data-state="open"]) .club-status {
   opacity: 0;
+  translate: 0 -0.5rem;
   visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .club-status {
+    transition: none;
+  }
 }
 .club-status > div {
   display: flex;

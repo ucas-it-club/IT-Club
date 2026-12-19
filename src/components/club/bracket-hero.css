@@ -25,6 +25,8 @@
      out so the stage stays centred on the visible page. */
   width: calc(100vw - var(--sbw, 0px));
   margin-inline: calc(50% - 50vw + var(--sbw, 0px) / 2);
+  /* Room for the status strip, which hangs below the header out of flow. */
+  padding-block-start: var(--status-h, 0px);
   overflow-x: clip;
 }
 /* Until BracketHero sets --sbw, 100vw is a scrollbar too wide: never scroll sideways. */
