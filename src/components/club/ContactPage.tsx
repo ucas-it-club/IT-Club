@@ -15,16 +15,19 @@ import { useClub } from "./club-context";
 import { PageHero } from "./PageHero";
 import { hrefOf } from "@/lib/club/paths";
 import { rememberFeedbackSource } from "@/lib/club/feedback";
-import { inLang, type Pair } from "@/lib/club/model";
+import { inLang, type Lang, type Pair } from "@/lib/club/model";
 
-type Channel = {
+type Icon = ComponentType<{ size?: number; "aria-hidden"?: boolean }>;
+
+type Row = {
   key: string;
   name: Pair | string;
-  Icon: ComponentType<{ size?: number; "aria-hidden"?: boolean }>;
-  href: string;
+  Icon: Icon;
   action: Pair;
   note: Pair;
 };
+
+type Channel = Row & { href: string };
 
 const channels: Channel[] = [
   {
@@ -53,14 +56,41 @@ const channels: Channel[] = [
   },
 ];
 
+const feedback: Row = {
+  key: "feedback",
+  name: ["ملاحظات على الموقع", "Site feedback"],
+  Icon: MessageSquareWarning,
+  action: ["أرسل ملاحظة", "Send feedback"],
+  note: ["مشكلة في الموقع أو فكرة لتحسينه", "A problem on the site, or an idea"],
+};
+
+function RowContent({ row, Arrow, lang }: { row: Row; Arrow: Icon; lang: Lang }) {
+  const t = inLang(lang);
+  return (
+    <>
+      <row.Icon size={28} aria-hidden />
+      <span className="contact-row-text">
+        {typeof row.name === "string" ? (
+          <span className="contact-row-name" dir="ltr">
+            {row.name}
+          </span>
+        ) : (
+          <span className="contact-row-name">{t(row.name)}</span>
+        )}
+        <span className="contact-row-note">{t(row.note)}</span>
+      </span>
+      <span className="contact-row-action">
+        {t(row.action)}
+        <Arrow size={18} aria-hidden />
+      </span>
+    </>
+  );
+}
+
 export function ContactPage() {
   const { lang, settings } = useClub();
   const ar = lang === "ar";
-  const t = inLang(lang);
   const email = settings.email?.trim();
-  const Arrow = ar ? ArrowUpLeft : ArrowUpRight;
-  const Inward = ar ? ArrowLeft : ArrowRight;
-  const toFeedback = { to: hrefOf(lang, "feedback"), onClick: rememberFeedbackSource };
   const rows: Channel[] = email
     ? [
         ...channels,
@@ -79,48 +109,28 @@ export function ContactPage() {
     <section className="contact" aria-labelledby="contact-heading">
       <PageHero title={["تواصل معنا", "Contact us"]} titleId="contact-heading" />
       <ul className="contact-rows">
-        {rows.map(({ key, name, Icon, href, action, note }) => (
-          <li key={key} className={`contact-row contact-row-${key}`}>
+        {rows.map((row) => (
+          <li key={row.key} className={`contact-row contact-row-${row.key}`}>
             <a
-              href={href}
-              {...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+              href={row.href}
+              {...(row.href.startsWith("http")
+                ? { target: "_blank", rel: "noopener noreferrer" }
+                : {})}
               className="contact-row-link"
             >
-              <Icon size={28} aria-hidden />
-              <span className="contact-row-text">
-                {typeof name === "string" ? (
-                  <span className="contact-row-name" dir="ltr">
-                    {name}
-                  </span>
-                ) : (
-                  <span className="contact-row-name">{t(name)}</span>
-                )}
-                <span className="contact-row-note">{t(note)}</span>
-              </span>
-              <span className="contact-row-action">
-                {t(action)}
-                <Arrow size={18} aria-hidden />
-              </span>
+              <RowContent row={row} Arrow={ar ? ArrowUpLeft : ArrowUpRight} lang={lang} />
             </a>
           </li>
         ))}
       </ul>
       <ul className="contact-rows contact-rows-site">
         <li className="contact-row contact-row-feedback">
-          <Link {...toFeedback} className="contact-row-link">
-            <MessageSquareWarning size={28} aria-hidden />
-            <span className="contact-row-text">
-              <span className="contact-row-name">
-                {ar ? "ملاحظات على الموقع" : "Site feedback"}
-              </span>
-              <span className="contact-row-note">
-                {ar ? "مشكلة في الموقع أو فكرة لتحسينه" : "A problem on the site, or an idea"}
-              </span>
-            </span>
-            <span className="contact-row-action">
-              {ar ? "أرسل ملاحظة" : "Send feedback"}
-              <Inward size={18} aria-hidden />
-            </span>
+          <Link
+            to={hrefOf(lang, "feedback")}
+            onClick={rememberFeedbackSource}
+            className="contact-row-link"
+          >
+            <RowContent row={feedback} Arrow={ar ? ArrowLeft : ArrowRight} lang={lang} />
           </Link>
         </li>
       </ul>
