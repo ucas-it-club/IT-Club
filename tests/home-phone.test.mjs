@@ -46,6 +46,19 @@ test("the timeline keeps the newest pictured event of each month", async () => {
   assert.doesNotMatch(markup, /bare|July|older/);
 });
 
+test("the events row shows each past event once", async () => {
+  const past = ["a", "b"].map((id, index) => ({
+    id,
+    date: `2020-0${index + 1}-01`,
+    title: id,
+    titleEn: id,
+    driveImageUrls: ["https://drive.google.com/file/d/abcdefghij/view"],
+  }));
+  const markup = await top({ events: past }, {});
+
+  assert.equal(markup.match(/w-\[82%\]/g)?.length, 2);
+});
+
 test("a hidden team has no board and no team link", async () => {
   const shown = await top({ members: [member] }, { teamVisible: true });
   const hidden = await top({ members: [member] }, { teamVisible: false });

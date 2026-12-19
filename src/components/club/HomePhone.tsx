@@ -82,7 +82,7 @@ export function HomePhone() {
   const { lang, data, settings } = useClub();
   const ar = lang === "ar";
   const { story, archive } = storyEvents(data.events);
-  const events = pictured([...story, ...archive]);
+  const events = pictured([...story.filter((event) => !archive.includes(event)), ...archive]);
   const next = nextEvent(data.events);
   const groups = isUnavailableSection("members", data, settings) ? [] : teamGroups(data.members);
   const board = groups.find((group) => group.id === "board");
