@@ -78,7 +78,7 @@ const joinText = {
   },
 } as const;
 
-function JoinBlock() {
+export function JoinBlock() {
   const { lang, settings } = useClub();
   const ar = lang === "ar";
   const instagram = safeUrl(settings.instagram);
