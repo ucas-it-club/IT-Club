@@ -274,11 +274,9 @@
    tints toward white so muted text on it keeps 4.5:1. */
 :root {
   --panel: color-mix(in oklab, white 65%, transparent);
-  --panel-hover: white;
 }
 .dark {
   --panel: color-mix(in oklch, var(--foreground) 5%, transparent);
-  --panel-hover: color-mix(in oklch, var(--foreground) 9%, transparent);
 }
 @utility club-panel {
   background: var(--panel);
