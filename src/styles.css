@@ -270,6 +270,21 @@
   }
 }
 
+/* The club card: see-through, with one pair of opposite corners rounded further. */
+@utility club-panel {
+  background: color-mix(in oklch, var(--foreground) 5%, transparent);
+  border-radius: 0.5rem;
+  border-start-end-radius: 2rem;
+  border-end-start-radius: 2rem;
+}
+
+/* The same shape for what sits inside a club panel: photos and chips. */
+@utility club-shape {
+  border-radius: 0.25rem;
+  border-start-end-radius: 1rem;
+  border-end-start-radius: 1rem;
+}
+
 @utility shadow-card {
   box-shadow:
     0 1px 2px oklch(0.283 0.068 254.4 / 4%),

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { CalendarDays, UserRound } from "lucide-react";
 import { local, type Content, type Lang } from "@/lib/club/model";
 import { contentImageUrls } from "@/lib/club/google-drive";
@@ -21,10 +22,12 @@ export function NewsDetail({
   news,
   lang,
   previewImage,
+  back,
 }: {
   news: Content;
   lang: Lang;
   previewImage?: string;
+  back?: ReactNode;
 }) {
   const ar = lang === "ar";
   const title = local(news, "title", lang);
@@ -32,73 +35,66 @@ export function NewsDetail({
   const cover = validImages[0];
 
   return (
-    <article className="overflow-hidden rounded-[2rem] border border-border bg-card p-5 shadow-card sm:p-8 lg:p-10">
-      <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-10">
-        <figure className="image-outline overflow-hidden rounded-[11px] bg-muted sm:rounded-3xl lg:col-start-2 lg:row-start-1">
-          {cover ? (
-            <img
-              src={cover}
-              alt={title}
-              width={1200}
-              height={675}
-              className="aspect-video w-full object-cover"
-            />
-          ) : (
-            <>
-              <ContentImage alt={title} lang={lang} className="aspect-video w-full object-cover" />
-              <figcaption className="px-4 py-3 text-xs leading-relaxed text-muted-foreground">
-                {ar
-                  ? "صورة تعريفية للنادي — تُضاف صورة الخبر عند توفرها."
-                  : "Club illustration — the news image will be added when available."}
-              </figcaption>
-            </>
+    <article className="club-panel mx-auto max-w-3xl p-4 sm:p-8">
+      <header className="px-1 sm:px-2">
+        {back}
+        <h1 className="mt-3 text-balance text-2xl font-black leading-relaxed text-primary sm:text-3xl sm:leading-relaxed">
+          {title}
+        </h1>
+        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-bold text-muted-foreground">
+          {news.date && (
+            <time dateTime={news.date} className="flex items-center gap-2">
+              <CalendarDays className="size-4 text-primary" aria-hidden="true" />
+              {formattedNewsDate(news.date, lang)}
+            </time>
           )}
-        </figure>
+          <p className="flex items-center gap-2">
+            <UserRound className="size-4 text-primary" aria-hidden="true" />
+            <span>{ar ? "بواسطة" : "By"}</span>
+            <ClubLink path="about" className="text-primary underline underline-offset-4">
+              {siteName[lang]}
+            </ClubLink>
+          </p>
+        </div>
+      </header>
 
-        <header className="lg:col-start-1 lg:row-start-1">
-          <h1 className="text-xl font-black text-primary sm:text-3xl">{title}</h1>
-
-          <div className="mt-6 flex flex-wrap gap-x-5 gap-y-3 text-sm font-bold text-muted-foreground">
-            {news.date && (
-              <time dateTime={news.date} className="flex items-center gap-2">
-                <CalendarDays className="size-4 text-primary" aria-hidden="true" />
-                {formattedNewsDate(news.date, lang)}
-              </time>
-            )}
-            <p className="flex items-center gap-2">
-              <UserRound className="size-4 text-primary" aria-hidden="true" />
-              <span>{ar ? "بواسطة" : "By"}</span>
-              <ClubLink path="about" className="text-primary underline underline-offset-4">
-                {siteName[lang]}
-              </ClubLink>
-            </p>
-          </div>
-        </header>
-      </div>
+      {/* News covers often carry text, so they keep their own shape. */}
+      <figure className="club-shape image-outline mt-6 overflow-hidden bg-muted">
+        {cover ? (
+          <img src={cover} alt={title} width={1200} height={675} className="h-auto w-full" />
+        ) : (
+          <>
+            <ContentImage alt={title} lang={lang} className="aspect-video w-full object-cover" />
+            <figcaption className="px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+              {ar
+                ? "صورة تعريفية للنادي — تُضاف صورة الخبر عند توفرها."
+                : "Club illustration — the news image will be added when available."}
+            </figcaption>
+          </>
+        )}
+      </figure>
 
       <RichText
         value={local(news, "description", lang)}
-        className="mt-8 border-t border-border pt-7 text-base leading-loose text-foreground lg:columns-2 lg:gap-12 lg:[column-fill:balance] [&_h2]:break-after-avoid-column [&_h2]:break-inside-avoid-column [&_h3]:break-after-avoid-column [&_h3]:break-inside-avoid-column"
+        className="mt-6 px-1 text-base leading-loose text-foreground sm:px-2 sm:text-[1.0625rem] sm:leading-loose"
       />
 
       {validImages.length > 1 && (
         <section
-          className="mt-10 border-t border-border pt-8"
+          className="mt-8 grid gap-3 sm:grid-cols-2"
           aria-label={ar ? "صور الخبر" : "News photos"}
         >
-          <div className="grid gap-4 sm:grid-cols-2">
-            {validImages.slice(1).map((url, index) => (
-              <img
-                key={url}
-                src={url}
-                alt={`${title} — ${index + 2}`}
-                width={800}
-                height={450}
-                loading="lazy"
-                className="image-outline aspect-video w-full rounded-2xl object-cover"
-              />
-            ))}
-          </div>
+          {validImages.slice(1).map((url, index) => (
+            <img
+              key={url}
+              src={url}
+              alt={`${title} — ${index + 2}`}
+              width={800}
+              height={450}
+              loading="lazy"
+              className="club-shape image-outline aspect-video w-full object-cover"
+            />
+          ))}
         </section>
       )}
     </article>

@@ -30,6 +30,14 @@ test("a news page shows its headline, date, author, body and photos", async () =
   );
 });
 
+test("a news page has one way back, a link in place of breadcrumbs", async () => {
+  const markup = await renderPage("/en/news/1", club({ news: [news] }));
+
+  assert.doesNotMatch(markup, /aria-label="Breadcrumb"/);
+  assert.doesNotMatch(text(markup), /Back to list/);
+  assert.match(markup, /<article[^>]*>[\s\S]*?<a[^>]*href="\/en\/news"[\s\S]*?<h1/);
+});
+
 test("a news page reads in Arabic at the Arabic address", async () => {
   const page = text(await renderPage("/news/1", club({ news: [news] })));
 

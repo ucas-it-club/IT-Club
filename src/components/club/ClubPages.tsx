@@ -1,4 +1,4 @@
-import { CalendarDays, ExternalLink, Users, Github, Linkedin } from "lucide-react";
+import { ArrowLeft, CalendarDays, ExternalLink, Users, Github, Linkedin } from "lucide-react";
 import { HeroSection } from "@/components/ui/hero-section-4";
 import logo from "@/assets/ucas-logo.webp";
 import {
@@ -88,38 +88,54 @@ export function DetailPage({ kind, id }: { kind: ContentCollection; id: string }
     );
 
   const photo = contentImageUrls(item)[0];
+  // News has its own back link inside the card, in place of the breadcrumbs.
+  const crumbs = kind !== "news";
+  const back = (
+    <ClubLink
+      path={kind}
+      className="club-action group -ms-2 inline-flex min-h-11 items-center gap-2 rounded-full px-2 text-sm font-bold text-primary"
+    >
+      <ArrowLeft
+        className="size-4 transition-transform group-hover:-translate-x-0.5 motion-reduce:transition-none rtl:-scale-x-100 rtl:group-hover:translate-x-0.5"
+        aria-hidden="true"
+      />
+      {labels[kind][ar ? 0 : 1]}
+    </ClubLink>
+  );
 
   return (
     <>
-      <nav
-        aria-label={ar ? "مسار التنقل" : "Breadcrumb"}
-        className="mb-6 text-sm text-muted-foreground"
-      >
-        <ol className="flex flex-wrap items-center gap-2">
-          <li>
-            <ClubLink path="" className="club-sheen-text">
-              {siteName[lang]}
-            </ClubLink>
-          </li>
-          <li aria-hidden="true">/</li>
-          <li>
-            <ClubLink path={kind} className="club-sheen-text">
-              {labels[kind][ar ? 0 : 1]}
-            </ClubLink>
-          </li>
-          <li aria-hidden="true">/</li>
-          <li aria-current="page" className="text-foreground">
-            {local(item, "title", lang)}
-          </li>
-        </ol>
-      </nav>
+      {crumbs && (
+        <nav
+          aria-label={ar ? "مسار التنقل" : "Breadcrumb"}
+          className="mb-6 text-sm text-muted-foreground"
+        >
+          <ol className="flex flex-wrap items-center gap-2">
+            <li>
+              <ClubLink path="" className="club-sheen-text">
+                {siteName[lang]}
+              </ClubLink>
+            </li>
+            <li aria-hidden="true">/</li>
+            <li>
+              <ClubLink path={kind} className="club-sheen-text">
+                {labels[kind][ar ? 0 : 1]}
+              </ClubLink>
+            </li>
+            <li aria-hidden="true">/</li>
+            <li aria-current="page" className="text-foreground">
+              {local(item, "title", lang)}
+            </li>
+          </ol>
+        </nav>
+      )}
       {kind !== "events" && kind !== "news" && kind !== "members" && (
         <Heading ar={item.title} en={item.title_en} />
       )}
       {kind === "events" ? (
         <EventDetail event={item} lang={lang} />
       ) : kind === "news" ? (
-        <NewsDetail news={item} lang={lang} />
+        <NewsDetail news={item} lang={lang} back={back} />
       ) : kind === "members" ? (
         <article className="rounded-[2rem] border border-border bg-card p-6 shadow-card sm:p-10">
           <div className="grid grid-cols-[128px_minmax(0,1fr)] items-start gap-4 sm:grid-cols-[184px_minmax(0,1fr)] sm:gap-6 lg:grid-cols-[232px_minmax(0,1fr)]">
@@ -229,9 +245,11 @@ export function DetailPage({ kind, id }: { kind: ContentCollection; id: string }
           </div>
         </article>
       )}
-      <div className="mt-8">
-        <ClubLink path={kind}>{ar ? "العودة للقائمة" : "Back to list"}</ClubLink>
-      </div>
+      {crumbs && (
+        <div className="mt-8">
+          <ClubLink path={kind}>{ar ? "العودة للقائمة" : "Back to list"}</ClubLink>
+        </div>
+      )}
     </>
   );
 }
