@@ -9,7 +9,14 @@ import { NewsWorkspace } from "./NewsWorkspace";
 import { AchievementWorkspace } from "./AchievementWorkspace";
 import { FeedbackWorkspace } from "./FeedbackWorkspace";
 import { ContributionsWorkspace } from "./ContributionsWorkspace";
-import { canManageMember, canManageNews } from "@/lib/club/admin-access";
+import {
+  canManageMember,
+  canManageNews,
+  canManageAllMembers,
+  canManageEventSheets,
+  isSuperAdmin,
+} from "@/lib/club/admin-access";
+import type { AdminSections } from "@/lib/club/admin-sections";
 import { loadAdminDateOrder, sortAdminContentByDate, storeAdminDateOrder } from "./content-order";
 import { useCallback, useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
@@ -56,13 +63,20 @@ import {
 } from "lucide-react";
 import { ContentEditor } from "./ContentEditor";
 
-export function AdminWorkspace({ role, user }: { role: string; user: User }) {
+export function AdminWorkspace({
+  role,
+  user,
+  sections,
+}: {
+  role: string;
+  user: User;
+  sections: AdminSections;
+}) {
   const { lang, data, settings } = useClub();
   const ar = lang === "ar";
   const queryClient = useQueryClient();
-  const partnershipsOnly = role === "partnerships_editor";
-  const communications = role === "communications_editor";
-  const eventsOnly = role === "events_editor";
+  const { tabs, title, label, stats } = sections;
+  const locale = ar ? 0 : 1;
 
   async function deleteContent(kind: ContentCollection, id: string) {
     await removeContent(kind, id);
@@ -73,9 +87,7 @@ export function AdminWorkspace({ role, user }: { role: string; user: User }) {
     );
   }
 
-  const [tab, setTab] = useState(
-    eventsOnly ? "events" : communications ? "news" : partnershipsOnly ? "partners" : "dashboard",
-  );
+  const [tab, setTab] = useState<string>(tabs[0][0]);
   const [memberSearch, setMemberSearch] = useState("");
   const [skillFilter, setSkillFilter] = useState<{ skill: string; level: SkillLevel }>({
     skill: "",
@@ -86,7 +98,7 @@ export function AdminWorkspace({ role, user }: { role: string; user: User }) {
     queryFn: loadMemberSkills,
     enabled: tab === "members",
   });
-  const [articleSearch, setArticleSearch] = useState({ events: "", news: "" });
+  const [eventSearch, setEventSearch] = useState("");
   const memberRecords = useQuery({
     queryKey: memberRecordsKey,
     queryFn: loadMemberRecords,
@@ -110,15 +122,12 @@ export function AdminWorkspace({ role, user }: { role: string; user: User }) {
       if (aBoard !== bBoard) return aBoard ? -1 : 1;
       return aBoard ? (a.displayOrder ?? 10000) - (b.displayOrder ?? 10000) : 0;
     });
-  const [dateOrder, setDateOrder] = useState({ events: false, news: false });
+  const [byDate, setByDate] = useState(false);
   useEffect(() => {
-    setDateOrder(loadAdminDateOrder());
+    setByDate(loadAdminDateOrder().events);
   }, []);
-  const eventItems = sortAdminContentByDate(data.events, dateOrder.events).filter((item) =>
-    matchesArticleSearch(item, articleSearch.events),
-  );
-  const newsItems = sortAdminContentByDate(data.news, dateOrder.news).filter((item) =>
-    matchesArticleSearch(item, articleSearch.news),
+  const eventItems = sortAdminContentByDate(data.events, byDate).filter((item) =>
+    matchesArticleSearch(item, eventSearch),
   );
 
   const activeCollection = isCollection(tab) ? tab : null;
@@ -160,91 +169,13 @@ export function AdminWorkspace({ role, user }: { role: string; user: User }) {
     }
   }
 
-  const tabs = eventsOnly
-    ? [
-        ["events", ar ? "الفعاليات" : "Events"],
-        ["contributions", ar ? "المساهمات" : "Contributions"],
-        ["members", ar ? "أعضاء لجنة الأنشطة" : "Activities members"],
-        ["achievements", ar ? "إنجازات النادي" : "Achievements"],
-        ["media", ar ? "صور الفعاليات" : "Event media"],
-      ]
-    : communications
-      ? [
-          ["news", ar ? "الأخبار" : "News"],
-          ["partners", ar ? "الشراكات" : "Partnerships"],
-          ["members", ar ? "أعضاء العلاقات العامة والإعلام" : "Communications members"],
-          ["achievements", ar ? "إنجازات النادي" : "Achievements"],
-          ["media", ar ? "مكتبة الصور" : "Media library"],
-        ]
-      : partnershipsOnly
-        ? [
-            ["partners", ar ? "الشراكات" : "Partnerships"],
-            ["achievements", ar ? "إنجازات النادي" : "Achievements"],
-            ["media", ar ? "صور الشراكات" : "Partnership media"],
-          ]
-        : [
-            ["dashboard", ar ? "نظرة عامة" : "Overview"],
-            ["achievements", ar ? "إنجازات النادي" : "Achievements"],
-            ["media", ar ? "مكتبة الصور" : "Media library"],
-            ...collections
-              .filter((x) => x !== "news" || canManageNews(role))
-              .map((x) => [x, labels[x][ar ? 0 : 1]]),
-            ...(role === "editor" || role === "super_admin"
-              ? [["contributions", ar ? "المساهمات" : "Contributions"]]
-              : []),
-            ["joinRequests", ar ? "طلبات الانضمام" : "Applications"],
-            ["contactMessages", ar ? "الرسائل" : "Messages"],
-            ["feedback", ar ? "ملاحظات الموقع" : "Site feedback"],
-            ...(role === "super_admin"
-              ? [
-                  ["settings", ar ? "إعدادات الموقع" : "Site settings"],
-                  ["admins", ar ? "المحررون" : "Editors"],
-                ]
-              : []),
-          ];
-
   return (
     <div className="club-admin-workspace">
       <div className="club-admin-banner mb-5 flex flex-wrap items-center justify-between gap-4 rounded-[2rem] bg-brand-gradient p-6 text-white sm:p-8">
         <div>
-          <h1 className="text-3xl font-black">
-            {eventsOnly
-              ? ar
-                ? "لجنة الفعاليات"
-                : "Events committee"
-              : communications
-                ? ar
-                  ? "العلاقات العامة والإعلام"
-                  : "Public relations and media"
-                : partnershipsOnly
-                  ? ar
-                    ? "لوحة لجنة الشراكات"
-                    : "Partnerships committee"
-                  : ar
-                    ? "لوحة إدارة النادي"
-                    : "Club administration"}
-          </h1>
+          <h1 className="text-3xl font-black">{title[locale]}</h1>
           <p className="mt-2 break-all text-sm text-white/85">
-            {user.email} ·{" "}
-            {role === "super_admin"
-              ? ar
-                ? "مدير عام"
-                : "Super admin"
-              : eventsOnly
-                ? ar
-                  ? "لجنة الفعاليات"
-                  : "Events committee"
-                : communications
-                  ? ar
-                    ? "العلاقات العامة والإعلام"
-                    : "Public relations and media"
-                  : partnershipsOnly
-                    ? ar
-                      ? "لجنة الشراكات"
-                      : "Partnerships committee"
-                    : ar
-                      ? "محرر"
-                      : "Editor"}
+            {user.email} · {label[locale]}
           </p>
         </div>
         <BrandButton
@@ -261,18 +192,32 @@ export function AdminWorkspace({ role, user }: { role: string; user: User }) {
       </div>
       <div className="club-admin-stats mb-5 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
         {[
-          { count: data.members.length, label: ar ? "أعضاء الفريق" : "Team members", Icon: Users },
-          { count: data.events.length, label: ar ? "الفعاليات" : "Events", Icon: CalendarDays },
-          { count: data.news.length, label: ar ? "الأخبار" : "News", Icon: Newspaper },
-          { count: data.partners.length, label: ar ? "الشراكات" : "Partners", Icon: Handshake },
+          {
+            key: "members" as const,
+            count: data.members.length,
+            label: ar ? "أعضاء الفريق" : "Team members",
+            Icon: Users,
+          },
+          {
+            key: "events" as const,
+            count: data.events.length,
+            label: ar ? "الفعاليات" : "Events",
+            Icon: CalendarDays,
+          },
+          {
+            key: "news" as const,
+            count: data.news.length,
+            label: ar ? "الأخبار" : "News",
+            Icon: Newspaper,
+          },
+          {
+            key: "partners" as const,
+            count: data.partners.length,
+            label: ar ? "الشراكات" : "Partners",
+            Icon: Handshake,
+          },
         ]
-          .filter((item) =>
-            eventsOnly
-              ? item.Icon === CalendarDays
-              : communications
-                ? item.Icon === Handshake || item.Icon === Newspaper
-                : !partnershipsOnly || item.Icon === Handshake,
-          )
+          .filter((item) => stats.includes(item.key))
           .map(({ count, label, Icon }) => (
             <div key={label} className="rounded-3xl border border-border bg-card p-5 sm:p-6">
               <span className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-secondary text-primary">
@@ -287,7 +232,7 @@ export function AdminWorkspace({ role, user }: { role: string; user: User }) {
         aria-label={ar ? "أقسام الإدارة" : "Administration sections"}
         className="club-admin-nav mb-5 flex flex-wrap gap-2"
       >
-        {tabs.map(([key, label]) => (
+        {tabs.map(([key, names]) => (
           <BrandButton
             key={key}
             size="sm"
@@ -295,13 +240,13 @@ export function AdminWorkspace({ role, user }: { role: string; user: User }) {
             aria-pressed={tab === key}
             onClick={() => {
               if (!confirmDiscard()) return;
-              setTab(key!);
+              setTab(key);
               setEditing(undefined);
               setDirty(false);
               setNotice("");
             }}
           >
-            {label}
+            {names[locale]}
           </BrandButton>
         ))}
       </nav>
@@ -316,81 +261,51 @@ export function AdminWorkspace({ role, user }: { role: string; user: User }) {
             {ar ? "فتح شيت نتائج تسجيل الفعاليات" : "Open event registration results sheet"}
           </a>
         )}
-        {activeCollection === "events" &&
-          (() => {
-            const kind = activeCollection;
-            const isNews = false;
-            const byDate = dateOrder[kind];
-            return (
-              <section
-                aria-label={
-                  isNews
-                    ? ar
-                      ? "ترتيب الأخبار"
-                      : "News ordering"
-                    : ar
-                      ? "ترتيب الفعاليات"
-                      : "Event ordering"
-                }
-                className="mb-6 rounded-2xl border border-border bg-card p-5"
+        {activeCollection === "events" && (
+          <section
+            aria-label={ar ? "ترتيب الفعاليات" : "Event ordering"}
+            className="mb-6 rounded-2xl border border-border bg-card p-5"
+          >
+            <h2 className="mb-3 font-bold">
+              {ar ? "ترتيب الفعاليات في لوحة الإدارة" : "Event ordering in the admin panel"}
+            </h2>
+            <div className="flex flex-wrap items-center gap-3">
+              <BrandButton
+                variant={byDate ? "primary" : "outline"}
+                className={cn("w-full sm:w-auto", byDate && "border-2 border-transparent")}
+                type="button"
+                role="switch"
+                aria-checked={byDate}
+                onClick={() => {
+                  const enabled = !byDate;
+                  setByDate(enabled);
+                  storeAdminDateOrder("events", enabled);
+                }}
               >
-                <h2 className="mb-3 font-bold">
-                  {isNews
-                    ? ar
-                      ? "ترتيب الأخبار في لوحة الإدارة"
-                      : "News ordering in the admin panel"
-                    : ar
-                      ? "ترتيب الفعاليات في لوحة الإدارة"
-                      : "Event ordering in the admin panel"}
-                </h2>
-                <div className="flex flex-wrap items-center gap-3">
-                  <BrandButton
-                    variant={byDate ? "primary" : "outline"}
-                    className={cn("w-full sm:w-auto", byDate && "border-2 border-transparent")}
-                    type="button"
-                    role="switch"
-                    aria-checked={byDate}
-                    onClick={() => {
-                      const enabled = !byDate;
-                      setDateOrder((prev) => ({ ...prev, [kind]: enabled }));
-                      storeAdminDateOrder(kind, enabled);
-                    }}
-                  >
-                    {isNews
-                      ? ar
-                        ? "الترتيب حسب تاريخ الخبر"
-                        : "Sort by news date"
-                      : ar
-                        ? "الترتيب حسب موعد الفعالية"
-                        : "Sort by event date"}
-                    <span className="min-w-16 rounded-full bg-background/20 px-2 py-0.5 text-center text-xs">
-                      {byDate ? (ar ? "مفعّل" : "On") : ar ? "متوقف" : "Off"}
-                    </span>
-                  </BrandButton>
-                  {data[kind].some((item) => !item.createdAt) && (
-                    <p role="status" className="text-sm text-muted-foreground">
-                      {ar
-                        ? "يلزم تحديث قاعدة البيانات لحفظ تاريخ الإضافة؛ يُستخدم آخر تعديل مؤقتًا."
-                        : "Apply the database migration to track creation dates; using last update temporarily."}
-                    </p>
-                  )}
-                  <span className="min-h-5 basis-full text-sm text-muted-foreground sm:min-w-48 sm:basis-auto">
-                    {byDate
-                      ? isNews
-                        ? ar
-                          ? "تاريخ الخبر: الأحدث أولًا"
-                          : "News date: newest first"
-                        : ar
-                          ? "موعد الفعالية: الأحدث أولًا"
-                          : "Event date: newest first"
-                      : ar
-                        ? "تاريخ الإضافة: الأحدث أولًا"
-                        : "Date added: newest first"}
-                  </span>
-                </div>
-              </section>
-            );
-          })()}
+                {ar ? "الترتيب حسب موعد الفعالية" : "Sort by event date"}
+                <span className="min-w-16 rounded-full bg-background/20 px-2 py-0.5 text-center text-xs">
+                  {byDate ? (ar ? "مفعّل" : "On") : ar ? "متوقف" : "Off"}
+                </span>
+              </BrandButton>
+              {data.events.some((item) => !item.createdAt) && (
+                <p role="status" className="text-sm text-muted-foreground">
+                  {ar
+                    ? "يلزم تحديث قاعدة البيانات لحفظ تاريخ الإضافة؛ يُستخدم آخر تعديل مؤقتًا."
+                    : "Apply the database migration to track creation dates; using last update temporarily."}
+                </p>
+              )}
+              <span className="min-h-5 basis-full text-sm text-muted-foreground sm:min-w-48 sm:basis-auto">
+                {byDate
+                  ? ar
+                    ? "موعد الفعالية: الأحدث أولًا"
+                    : "Event date: newest first"
+                  : ar
+                    ? "تاريخ الإضافة: الأحدث أولًا"
+                    : "Date added: newest first"}
+              </span>
+            </div>
+          </section>
+        )}
 
         {notice && (
           <p role="status" className="mb-6 rounded-2xl bg-brand-gradient-soft p-4">
@@ -411,7 +326,7 @@ export function AdminWorkspace({ role, user }: { role: string; user: User }) {
             </p>
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
               {collections
-                .filter((kind) => kind !== "news" || canManageNews(role))
+                .filter((kind) => tabs.some(([key]) => key === kind))
                 .map((kind) => (
                   <button
                     key={kind}
@@ -448,7 +363,7 @@ export function AdminWorkspace({ role, user }: { role: string; user: User }) {
               </p>
             ) : (
               <ContentEditor
-                manageEventSheets={role === "super_admin" || eventsOnly}
+                manageEventSheets={canManageEventSheets(role)}
                 memberRole={role}
                 key={tab + (editing?.id || "new")}
                 kind={activeCollection}
@@ -474,43 +389,42 @@ export function AdminWorkspace({ role, user }: { role: string; user: User }) {
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-2xl font-black">{labels[activeCollection][ar ? 0 : 1]}</h2>
                 <div className="flex flex-wrap gap-2">
-                  {activeCollection === "members" &&
-                    (role === "editor" || role === "super_admin") && (
-                      <BrandButton
-                        size="sm"
-                        variant={teamVisible ? "outline" : "primary"}
-                        disabled={teamVisibilityBusy}
-                        aria-pressed={teamVisible}
-                        onClick={() => {
-                          const nextVisible = !teamVisible;
-                          setTeamVisibilityBusy(true);
-                          void run(async () => {
-                            try {
-                              await setTeamVisibility(nextVisible);
-                              queryClient.setQueryData<Awaited<ReturnType<typeof loadPublic>>>(
-                                clubPublicKey,
-                                (old) =>
-                                  old && {
-                                    ...old,
-                                    settings: { ...settings, teamVisible: nextVisible },
-                                  },
-                              );
-                            } finally {
-                              setTeamVisibilityBusy(false);
-                            }
-                          });
-                        }}
-                      >
-                        {teamVisible ? <EyeOff size={18} /> : <Eye size={18} />}
-                        {teamVisible
-                          ? ar
-                            ? "إخفاء تبويبة الفريق"
-                            : "Hide team tab"
-                          : ar
-                            ? "إظهار تبويبة الفريق"
-                            : "Show team tab"}
-                      </BrandButton>
-                    )}
+                  {activeCollection === "members" && canManageAllMembers(role) && (
+                    <BrandButton
+                      size="sm"
+                      variant={teamVisible ? "outline" : "primary"}
+                      disabled={teamVisibilityBusy}
+                      aria-pressed={teamVisible}
+                      onClick={() => {
+                        const nextVisible = !teamVisible;
+                        setTeamVisibilityBusy(true);
+                        void run(async () => {
+                          try {
+                            await setTeamVisibility(nextVisible);
+                            queryClient.setQueryData<Awaited<ReturnType<typeof loadPublic>>>(
+                              clubPublicKey,
+                              (old) =>
+                                old && {
+                                  ...old,
+                                  settings: { ...settings, teamVisible: nextVisible },
+                                },
+                            );
+                          } finally {
+                            setTeamVisibilityBusy(false);
+                          }
+                        });
+                      }}
+                    >
+                      {teamVisible ? <EyeOff size={18} /> : <Eye size={18} />}
+                      {teamVisible
+                        ? ar
+                          ? "إخفاء تبويبة الفريق"
+                          : "Hide team tab"
+                        : ar
+                          ? "إظهار تبويبة الفريق"
+                          : "Show team tab"}
+                    </BrandButton>
+                  )}
                   <BrandButton
                     size="sm"
                     onClick={() => {
@@ -598,49 +512,37 @@ export function AdminWorkspace({ role, user }: { role: string; user: User }) {
                   </label>
                 </div>
               )}
-              {activeCollection === "members" && (role === "editor" || role === "super_admin") && (
+              {activeCollection === "members" && canManageAllMembers(role) && (
                 <SkillListEditor ar={ar} />
               )}
               {activeCollection === "members" && <MemberImport ar={ar} role={role} />}
               {activeCollection === "events" && (
                 <label className="mb-6 block">
                   <span className="mb-2 block text-sm font-bold">
-                    {activeCollection === "events"
-                      ? ar
-                        ? "البحث في الفعاليات"
-                        : "Search events"
-                      : ar
-                        ? "البحث في الأخبار"
-                        : "Search news"}
+                    {ar ? "البحث في الفعاليات" : "Search events"}
                   </span>
                   <Input
                     type="search"
-                    value={articleSearch[activeCollection]}
-                    onChange={(event) =>
-                      setArticleSearch((current) => ({
-                        ...current,
-                        [activeCollection]: event.target.value,
-                      }))
-                    }
+                    value={eventSearch}
+                    onChange={(event) => setEventSearch(event.target.value)}
                     placeholder={
                       ar
                         ? "ابحث بالعنوان أو الوصف أو التاريخ"
                         : "Search by title, description, or date"
                     }
                   />
-                  {(activeCollection === "events" ? eventItems : newsItems).length === 0 &&
-                    data[activeCollection].length > 0 && (
-                      <p role="status" className="mt-2 text-sm text-muted-foreground">
-                        {ar ? "لا توجد نتائج مطابقة للبحث." : "No items match your search."}
-                      </p>
-                    )}
+                  {eventItems.length === 0 && data[activeCollection].length > 0 && (
+                    <p role="status" className="mt-2 text-sm text-muted-foreground">
+                      {ar ? "لا توجد نتائج مطابقة للبحث." : "No items match your search."}
+                    </p>
+                  )}
                 </label>
               )}
               {activeCollection === "members" ? (
                 <MemberTable
                   ar={ar}
                   members={memberItems}
-                  canDelete={role === "super_admin"}
+                  canDelete={isSuperAdmin(role)}
                   onEdit={setEditing}
                   onDelete={(id) => run(() => deleteContent("members", id))}
                 />
@@ -685,7 +587,7 @@ export function AdminWorkspace({ role, user }: { role: string; user: User }) {
           ))}
         {tab === "feedback" && <FeedbackWorkspace ar={ar} />}
         {tab === "contributions" && <ContributionsWorkspace ar={ar} />}
-        {tab === "joinRequests" && <RegistrationAdmin canEdit={role === "super_admin"} />}
+        {tab === "joinRequests" && <RegistrationAdmin canEdit={isSuperAdmin(role)} />}
         {tab === "contactMessages" && (
           <section className="rounded-3xl border border-border bg-card p-6 space-y-4">
             <h2 className="text-2xl font-bold">{ar ? "رسائل التواصل" : "Contact messages"}</h2>
@@ -704,7 +606,7 @@ export function AdminWorkspace({ role, user }: { role: string; user: User }) {
             </a>
           </section>
         )}
-        {tab === "settings" && role === "super_admin" && (
+        {tab === "settings" && isSuperAdmin(role) && (
           <SettingsEditor
             key={tab}
             initial={settings}
@@ -712,7 +614,7 @@ export function AdminWorkspace({ role, user }: { role: string; user: User }) {
             onSave={(value) => run(() => saveSettings(value))}
           />
         )}
-        {tab === "admins" && role === "super_admin" && (
+        {tab === "admins" && isSuperAdmin(role) && (
           <AdminUsersEditor
             ar={ar}
             currentUserId={user.id}

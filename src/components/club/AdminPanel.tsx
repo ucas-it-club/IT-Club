@@ -1,3 +1,4 @@
+import { adminSections } from "@/lib/club/admin-sections";
 import { NewsWorkspace } from "./admin/NewsWorkspace";
 import { useEffect, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
@@ -147,16 +148,8 @@ export function AdminPanel() {
       </form>
     );
 
-  if (
-    ![
-      "editor",
-      "super_admin",
-      "media_editor",
-      "partnerships_editor",
-      "communications_editor",
-      "events_editor",
-    ].includes(role)
-  )
+  const sections = adminSections(role);
+  if (!sections)
     return (
       <div>
         <p role="alert">
@@ -170,6 +163,6 @@ export function AdminPanel() {
       </div>
     );
 
-  if (role === "media_editor") return <NewsWorkspace key={user.id} standalone />;
-  return <AdminWorkspace key={user.id + role} role={role} user={user} />;
+  if (sections.standalone) return <NewsWorkspace key={user.id} standalone />;
+  return <AdminWorkspace key={user.id + role} role={role} user={user} sections={sections} />;
 }

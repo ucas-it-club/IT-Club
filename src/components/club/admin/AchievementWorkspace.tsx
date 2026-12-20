@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { canManageMember } from "@/lib/club/admin-access";
 import { Download, Pencil, Plus, Trophy } from "lucide-react";
 import { BrandButton } from "../BrandButton";
 import { DeleteButton } from "./DeleteButton";
@@ -92,9 +93,7 @@ const requirementLabels: Record<AchievementType, [string, string][]> = {
 };
 
 function canManage(role: string, committee: AchievementCommittee) {
-  if (role === "editor" || role === "super_admin") return true;
-  if (role === "communications_editor") return committee === "media" || committee === "relations";
-  return role === "events_editor" && committee === "activities";
+  return canManageMember(role, { committee });
 }
 
 function emptyAchievement(role: string): Achievement {
