@@ -13,8 +13,6 @@ test.beforeEach(async ({ page }) => {
 
 async function picker(page: Page, path: string) {
   await page.goto(path);
-  // The server render reads live settings, out of page.route's reach. Ask the app to refetch
-  // until the mock answers: that also proves React has hydrated before any key or click.
   await expect(async () => {
     const refetch = page.waitForResponse("**/rest/v1/club_settings*", { timeout: 1000 });
     await page.evaluate(() => window.dispatchEvent(new Event("club-data-changed")));
