@@ -6,7 +6,7 @@ import { SheetsError, submissionError } from "@/lib/club/sheets";
 import { MediaLibrary } from "../MediaLibrary";
 import { ContentEditorImageUpload } from "../ContentEditorImageUpload";
 import { checkPeople, EventPeopleEditor, initialPeopleRows } from "./EventPeopleEditor";
-import { canManageMember } from "@/lib/club/admin-access";
+import { canManageAllMembers, canManageMember, isSuperAdmin } from "@/lib/club/admin-access";
 import { useEffect, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useClub, clubPublicKey } from "../club-context";
@@ -512,7 +512,7 @@ export function ContentEditor({
               </SelectTrigger>
               <SelectContent dir={ar ? "rtl" : "ltr"}>
                 <SelectGroup>
-                  {(memberRole === "editor" || memberRole === "super_admin") && (
+                  {canManageAllMembers(memberRole) && (
                     <SelectItem value="administrative">
                       {ar ? "الهيئة الإدارية" : "Administrative board"}
                     </SelectItem>
@@ -599,9 +599,7 @@ export function ContentEditor({
             </label>
           </div>
           <MemberSkillsFields ar={ar} memberId={item?.id ?? ""} />
-          {memberRole === "super_admin" && (
-            <MemberPrivateFields ar={ar} memberId={item?.id ?? ""} />
-          )}
+          {isSuperAdmin(memberRole) && <MemberPrivateFields ar={ar} memberId={item?.id ?? ""} />}
         </>
       )}
       {targetStrategy.event && (

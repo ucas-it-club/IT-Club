@@ -59,6 +59,50 @@ for (const [role, title, label, sections, stats] of cases) {
   });
 }
 
+const names = {
+  super_admin: [
+    "لوحة إدارة النادي",
+    "Super admin",
+    "نظرة عامة|إنجازات النادي|مكتبة الصور|الفريق|الفعاليات|الأخبار|الشراكات|المساهمات|طلبات الانضمام|الرسائل|ملاحظات الموقع|إعدادات الموقع|المحررون",
+    "Overview|Achievements|Media library|Team|Events|News|Partners|Contributions|Applications|Messages|Site feedback|Site settings|Editors",
+  ],
+  editor: [
+    "لوحة إدارة النادي",
+    "Editor",
+    "نظرة عامة|إنجازات النادي|مكتبة الصور|الفريق|الفعاليات|الشراكات|المساهمات|طلبات الانضمام|الرسائل|ملاحظات الموقع",
+    "Overview|Achievements|Media library|Team|Events|Partners|Contributions|Applications|Messages|Site feedback",
+  ],
+  events_editor: [
+    "لجنة الفعاليات",
+    "Events committee",
+    "الفعاليات|المساهمات|أعضاء لجنة الأنشطة|إنجازات النادي|صور الفعاليات",
+    "Events|Contributions|Activities members|Achievements|Event media",
+  ],
+  communications_editor: [
+    "العلاقات العامة والإعلام",
+    "Public relations and media",
+    "الأخبار|الشراكات|أعضاء العلاقات العامة والإعلام|إنجازات النادي|مكتبة الصور",
+    "News|Partnerships|Communications members|Achievements|Media library",
+  ],
+  partnerships_editor: [
+    "لوحة لجنة الشراكات",
+    "Partnerships committee",
+    "الشراكات|إنجازات النادي|صور الشراكات",
+    "Partnerships|Achievements|Partnership media",
+  ],
+  media_editor: ["لوحة لجنة الإعلام", "Media committee", "الأخبار", "News"],
+};
+
+for (const [role, [title, label, arabic, english]] of Object.entries(names)) {
+  test(role + " keeps its Arabic title, English label and tab names", () => {
+    const config = adminSections(role);
+    assert.equal(config.title[0], title);
+    assert.equal(config.label[1], label);
+    assert.equal(config.tabs.map(([, name]) => name[0]).join("|"), arabic);
+    assert.equal(config.tabs.map(([, name]) => name[1]).join("|"), english);
+  });
+}
+
 test("unknown and inherited names grant no workspace", () => {
   for (const role of ["", "guest", "__proto__", "constructor"])
     assert.equal(adminSections(role), null);

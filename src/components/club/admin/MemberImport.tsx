@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { BrandButton } from "../BrandButton";
-import { canManageMember } from "@/lib/club/admin-access";
+import { canManageMember, isSuperAdmin } from "@/lib/club/admin-access";
 import {
   checkImport,
   importColumns,
@@ -18,7 +18,7 @@ export function MemberImport({ ar, role }: { ar: boolean; role: string }) {
   const [rows, setRows] = useState<ImportRow[]>([]);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const superAdmin = role === "super_admin";
+  const superAdmin = isSuperAdmin(role);
   const valid = rows.filter((row) => row.errors.length === 0);
 
   async function preview(file: File) {
