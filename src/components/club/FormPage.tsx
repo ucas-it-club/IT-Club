@@ -159,8 +159,8 @@ export function FormPage({ slug }: { slug: string }) {
   };
 
   return (
-    <section className="mx-auto max-w-2xl py-8 sm:py-12" aria-labelledby="form-heading">
-      <h1 id="form-heading" className="text-3xl font-black sm:text-4xl">
+    <section className="club-panel mx-auto max-w-2xl p-5 sm:p-8" aria-labelledby="form-heading">
+      <h1 id="form-heading" className="text-2xl font-black text-primary sm:text-3xl">
         {pick(form.title, form.title_en)}
       </h1>
       {form.description && (
@@ -169,16 +169,13 @@ export function FormPage({ slug }: { slug: string }) {
         </p>
       )}
       {form.state !== "open" ? (
-        <p role="status" className="mt-8 rounded-2xl border border-border bg-card p-6">
+        <p role="status" className="club-shape mt-8 bg-background/60 p-6">
           {pick(form.closed_message, form.closed_message_en) ||
             (ar ? "هذا النموذج لا يستقبل ردودًا الآن." : "This form is not taking responses.")}
         </p>
       ) : thanks !== undefined ? (
         <SuccessPulse on>
-          <p
-            role="status"
-            className="mt-8 rounded-2xl border border-border bg-card p-6 text-lg font-bold"
-          >
+          <p role="status" className="club-shape mt-8 bg-background/60 p-6 text-lg font-bold">
             {thanks || (ar ? "وصلنا ردك، شكرًا لك!" : "Got it, thank you!")}
           </p>
         </SuccessPulse>

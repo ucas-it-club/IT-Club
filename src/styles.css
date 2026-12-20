@@ -270,19 +270,34 @@
   }
 }
 
-/* The club card: see-through, with one pair of opposite corners rounded further. */
+/* The club card: see-through, with one pair of opposite corners rounded further. Light mode
+   tints toward white so muted text on it keeps 4.5:1. */
+:root {
+  --panel: color-mix(in oklab, white 65%, transparent);
+  --panel-hover: white;
+}
+.dark {
+  --panel: color-mix(in oklch, var(--foreground) 5%, transparent);
+  --panel-hover: color-mix(in oklch, var(--foreground) 9%, transparent);
+}
 @utility club-panel {
-  background: color-mix(in oklch, var(--foreground) 5%, transparent);
+  background: var(--panel);
   border-radius: 0.5rem;
   border-start-end-radius: 1.5rem;
   border-end-start-radius: 1.5rem;
 }
 
-/* The same shape for what sits inside a club panel: photos and chips. */
+/* The same shape for what sits inside a club panel: photos, rows and chips. On phones the
+   panel pads 1rem, so the big inner corner is the outer corner minus that padding. */
 @utility club-shape {
-  border-radius: 0.375rem;
-  border-start-end-radius: 1rem;
-  border-end-start-radius: 1rem;
+  border-radius: 0.125rem;
+  border-start-end-radius: 0.5rem;
+  border-end-start-radius: 0.5rem;
+  @variant sm {
+    border-radius: 0.375rem;
+    border-start-end-radius: 1rem;
+    border-end-start-radius: 1rem;
+  }
 }
 
 @utility shadow-card {
@@ -306,6 +321,11 @@
 
 .animate-stage-in {
   animation: stage-in var(--dur-enter) var(--ease-out) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-stage-in {
+    animation: none;
+  }
 }
 
 /* Motion tokens: one easing and one set of durations for the whole site.

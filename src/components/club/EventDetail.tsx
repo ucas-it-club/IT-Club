@@ -9,12 +9,6 @@ import {
   type Lang,
 } from "@/lib/club/model";
 import { itemPage } from "@/lib/club/paths";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
 import { contentImageUrls } from "@/lib/club/google-drive";
 import {
   eventDisplayStatus,
@@ -27,7 +21,7 @@ import { BrandButton } from "./BrandButton";
 import { ContentImage } from "./ContentImage";
 import { EventRegistrationForm } from "./EventRegistrationForm";
 import { RichText } from "./RichText";
-import { ClubLink } from "./ClubContent";
+import { ClubLink, panelPage } from "./ClubContent";
 import { useClub } from "./club-context";
 
 function localizedEventField(
@@ -45,7 +39,7 @@ function localizedEventField(
       : "";
 }
 
-function formattedEventDate(date: string | undefined, lang: Lang) {
+export function formattedEventDate(date: string | undefined, lang: Lang) {
   if (!date) return "";
   const parsed = new Date(`${date}T00:00:00`);
   if (Number.isNaN(parsed.getTime())) return date;
@@ -64,15 +58,15 @@ function EventFact({
 }: {
   icon: typeof CalendarDays;
   label: string;
-  value: ReactNode;
+  value: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-border bg-background/60 p-4">
-      <dt className="flex items-center gap-2 text-sm font-bold text-muted-foreground">
-        <Icon className="size-4 text-primary" aria-hidden="true" />
+    <div>
+      <dt className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
+        <Icon className="size-3.5 text-primary" aria-hidden="true" />
         {label}
       </dt>
-      <dd className="mt-2 font-extrabold text-foreground">{value}</dd>
+      <dd className="mt-1 text-sm font-extrabold text-foreground">{value}</dd>
     </div>
   );
 }
@@ -88,8 +82,8 @@ function useMember(person: EventPerson) {
   return { photo: member && contentImageUrls(member)[0], profile };
 }
 
-function PersonAvatar({ photo, large }: { photo?: string | undefined; large?: boolean }) {
-  const size = large ? "size-12" : "size-9";
+function PersonAvatar({ photo }: { photo?: string | undefined }) {
+  const size = "size-12";
 
   return photo ? (
     <img
@@ -98,13 +92,13 @@ function PersonAvatar({ photo, large }: { photo?: string | undefined; large?: bo
       width={96}
       height={96}
       loading="lazy"
-      className={`${size} image-outline shrink-0 rounded-2xl object-cover object-top`}
+      className={`${size} club-shape image-outline shrink-0 object-cover object-top`}
     />
   ) : (
     <span
-      className={`${size} flex shrink-0 items-center justify-center rounded-2xl bg-card text-primary shadow-sm`}
+      className={`${size} club-shape flex shrink-0 items-center justify-center bg-card text-primary`}
     >
-      <UserRound className={large ? "size-6" : "size-5"} aria-hidden="true" />
+      <UserRound className="size-6" aria-hidden="true" />
     </span>
   );
 }
@@ -136,36 +130,33 @@ function PersonLinks({ person }: { person: EventPerson }) {
   );
 }
 
-function PresenterItem({
-  person,
-  index,
-  lang,
-}: {
-  person: EventPerson;
-  index: number;
-  lang: Lang;
-}) {
+function Presenter({ person, lang }: { person: EventPerson; lang: Lang }) {
   const { photo, profile } = useMember(person);
-  const name = personField(person, "name", lang);
+  const ar = lang === "ar";
+  const name = personField(person, "name", lang) || (ar ? "سيُعلن عنه قريبًا" : "To be announced");
 
   return (
-    <AccordionItem value={String(index)} className="border-border/60 last:border-b-0">
-      <AccordionTrigger className="gap-3 py-3 text-start text-base font-black text-primary hover:no-underline">
-        <span className="flex min-w-0 items-center gap-3">
-          <PersonAvatar photo={photo} />
-          <span className="min-w-0 break-words">{name}</span>
-        </span>
-      </AccordionTrigger>
-      <AccordionContent className="ps-12">
-        <p className="leading-relaxed text-muted-foreground">{personField(person, "bio", lang)}</p>
+    <li className="club-shape flex items-start gap-3 bg-background/60 p-4">
+      <PersonAvatar photo={photo} />
+      <div className="min-w-0">
+        <p className="break-words text-lg font-black">{name}</p>
+        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+          {personField(person, "bio", lang) ||
+            (ar
+              ? "ستُضاف نبذة عن مقدم الفعالية عند توفرها."
+              : "A short presenter bio will be added when available.")}
+        </p>
         {profile && (
-          <ClubLink path={profile} className="mt-2 inline-block font-bold text-primary underline">
-            {lang === "ar" ? "الملف الشخصي" : "Profile"}
+          <ClubLink
+            path={profile}
+            className="mt-1 inline-flex min-h-11 items-center text-sm font-bold text-primary underline underline-offset-4"
+          >
+            {ar ? "الملف الشخصي" : "Profile"}
           </ClubLink>
         )}
         <PersonLinks person={person} />
-      </AccordionContent>
-    </AccordionItem>
+      </div>
+    </li>
   );
 }
 
@@ -189,7 +180,7 @@ function Organizer({ person, lang }: { person: EventPerson; lang: Lang }) {
     </>
   );
   const className =
-    "inline-flex items-center gap-2 rounded-full bg-card px-3 py-1 text-sm font-bold text-foreground shadow-sm";
+    "club-shape inline-flex min-h-9 items-center gap-2 bg-background/60 px-3 py-1 text-sm font-bold text-foreground";
 
   return (
     <li>
@@ -206,60 +197,29 @@ function Organizer({ person, lang }: { person: EventPerson; lang: Lang }) {
 
 function EventPeople({ event, lang }: { event: Content; lang: Lang }) {
   const ar = lang === "ar";
-  const presenters = eventPeople(event, "presenter");
+  const found = eventPeople(event, "presenter");
+  const presenters: EventPerson[] = found.length ? found : [{ role: "presenter" }];
   const organizers = eventPeople(event, "organizer");
-  const single = presenters.length === 1 ? presenters[0] : undefined;
-  const { photo, profile } = useMember(single ?? { role: "presenter" });
   const headingId = `event-presenter-${event.id}`;
-  const singleName = single ? personField(single, "name", lang) : "";
 
   return (
-    <section aria-labelledby={headingId} className="rounded-3xl bg-brand-gradient-soft p-5 sm:p-6">
-      {presenters.length > 1 ? (
-        <>
-          <h2 id={headingId} className="text-sm font-bold text-muted-foreground">
-            {ar ? "مقدمو الفعالية" : "Event presenters"}
-          </h2>
-          <Accordion type="single" collapsible className="mt-1">
-            {presenters.map((person, index) => (
-              <PresenterItem key={index} person={person} index={index} lang={lang} />
-            ))}
-          </Accordion>
-        </>
-      ) : (
-        <div className="flex items-start gap-4">
-          <PersonAvatar photo={photo} large />
-          <div className="min-w-0">
-            <h2 id={headingId} className="text-sm font-bold text-muted-foreground">
-              {ar ? "مقدم الفعالية" : "Event presenter"}
-            </h2>
-            <p className="mt-1 break-words text-xl font-black text-primary">
-              {!singleName ? (
-                ar ? (
-                  "سيُعلن عنه قريبًا"
-                ) : (
-                  "To be announced"
-                )
-              ) : profile ? (
-                <ClubLink path={profile} className="hover:underline">
-                  {singleName}
-                </ClubLink>
-              ) : (
-                singleName
-              )}
-            </p>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              {(single && personField(single, "bio", lang)) ||
-                (ar
-                  ? "ستُضاف نبذة عن مقدم الفعالية عند توفرها."
-                  : "A short presenter bio will be added when available.")}
-            </p>
-            {single && <PersonLinks person={single} />}
-          </div>
-        </div>
-      )}
+    <section aria-labelledby={headingId} className="mt-8">
+      <h2 id={headingId} className="club-rule text-xl font-black">
+        {presenters.length > 1
+          ? ar
+            ? "مقدمو الفعالية"
+            : "Event presenters"
+          : ar
+            ? "مقدم الفعالية"
+            : "Event presenter"}
+      </h2>
+      <ul className="mt-4 space-y-2">
+        {presenters.map((person, index) => (
+          <Presenter key={index} person={person} lang={lang} />
+        ))}
+      </ul>
       {organizers.length > 0 && (
-        <div className="mt-4 border-t border-border/60 pt-4">
+        <div className="mt-4">
           <h3 className="text-sm font-bold text-muted-foreground">
             {ar ? "تنظيم" : "Organized by"}
           </h3>
@@ -278,10 +238,12 @@ export function EventDetail({
   event,
   lang,
   previewImage,
+  back,
 }: {
   event: Content;
   lang: Lang;
   previewImage?: string;
+  back?: React.ReactNode;
 }) {
   const ar = lang === "ar";
   const [registrationOpen, setRegistrationOpen] = useState(false);
@@ -322,111 +284,102 @@ export function EventDetail({
 
   return (
     <>
-      <article className="overflow-hidden rounded-[2rem] border border-border bg-card p-5 shadow-card sm:p-8 lg:p-10">
-        <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-10">
-          <div className="space-y-5 lg:col-start-2 lg:row-start-1">
-            <figure className="image-outline overflow-hidden rounded-[11px] bg-muted sm:rounded-3xl">
-              {cover ? (
-                <img
-                  src={cover}
-                  alt={event.title_en && lang === "en" ? event.title_en : event.title}
-                  width={1200}
-                  height={675}
-                  className="aspect-video w-full object-cover"
-                />
-              ) : (
-                <>
-                  <ContentImage
-                    alt={event.title_en && lang === "en" ? event.title_en : event.title}
-                    lang={lang}
-                    className="aspect-video w-full object-cover"
-                  />
-                  <figcaption className="px-4 py-3 text-xs leading-relaxed text-muted-foreground">
-                    {ar
-                      ? "صورة تعريفية للنادي — تُضاف صورة الفعالية عند توفرها."
-                      : "Club illustration — the event image will be added when available."}
-                  </figcaption>
-                </>
-              )}
-            </figure>
+      <article className={panelPage}>
+        <header className="px-1 sm:px-0">
+          {back}
+          {(ended || displayStatus) && (
+            <p className="club-shape mt-2 w-fit bg-background/60 px-3 py-1.5 text-sm font-bold text-primary">
+              {ended || displayStatus === "past"
+                ? ar
+                  ? "انتهت هذه الفعالية"
+                  : "This event has ended"
+                : ar
+                  ? "قادمة"
+                  : "Upcoming"}
+            </p>
+          )}
+          <h1 className="mt-3 text-balance text-xl font-black leading-relaxed text-primary sm:text-2xl sm:leading-relaxed">
+            {lang === "en" ? event.title_en || event.title : event.title}
+          </h1>
+        </header>
 
-            <EventPeople event={event} lang={lang} />
-
-            <section aria-labelledby={`event-information-${event.id}`}>
-              <h2 id={`event-information-${event.id}`} className="club-rule text-2xl font-black">
-                {ar ? "معلومات الفعالية" : "Event information"}
-              </h2>
-              <dl className="mt-4 grid gap-3 sm:grid-cols-2">
-                {facts.map((fact) => (
-                  <EventFact key={fact.label} {...fact} />
-                ))}
-              </dl>
-            </section>
-          </div>
-
-          <div className="space-y-8 lg:col-start-1 lg:row-start-1">
-            {displayStatus && (
-              <span className="inline-flex rounded-full bg-brand-gradient-soft px-4 py-1.5 text-sm font-bold text-primary">
-                {displayStatus === "past" ? (ar ? "سابقة" : "Past") : ar ? "قادمة" : "Upcoming"}
-              </span>
-            )}
-            <h1 className="text-xl font-black text-primary sm:text-3xl">
-              {lang === "en" ? event.title_en || event.title : event.title}
-            </h1>
-            <section aria-labelledby={`event-about-${event.id}`}>
-              <h2 id={`event-about-${event.id}`} className="club-rule text-2xl font-black">
-                {ar ? "عن الفعالية" : "About the event"}
-              </h2>
-              <RichText
-                value={
-                  lang === "en" ? event.description_en || event.description : event.description
-                }
-                className="mt-4 text-base leading-loose text-foreground"
+        <figure className="club-shape image-outline mt-5 overflow-hidden bg-muted">
+          {cover ? (
+            <img
+              src={cover}
+              alt={event.title_en && lang === "en" ? event.title_en : event.title}
+              width={1200}
+              height={675}
+              className="max-h-[70svh] w-full object-contain"
+            />
+          ) : (
+            <>
+              <ContentImage
+                alt={event.title_en && lang === "en" ? event.title_en : event.title}
+                lang={lang}
+                className="aspect-video w-full object-cover"
               />
-            </section>
+            </>
+          )}
+        </figure>
 
-            {registrationAvailable ? (
-              <BrandButton
-                type="button"
-                className="w-full sm:w-auto"
-                aria-expanded={registrationOpen}
-                aria-controls={`event-registration-${event.id}`}
-                onClick={() => setRegistrationOpen((open) => !open)}
-              >
-                {registrationOpen
-                  ? ar
-                    ? "إخفاء نموذج التسجيل"
-                    : "Hide registration form"
-                  : ar
-                    ? "سجّل في الفعالية"
-                    : "Register for the event"}
-              </BrandButton>
-            ) : ended ? (
-              <p className="w-fit rounded-full border border-border bg-muted px-4 py-2 text-sm font-bold text-muted-foreground">
-                {ar ? "انتهت هذه الفعالية" : "This event has ended"}
-              </p>
-            ) : null}
-          </div>
-        </div>
+        <section aria-labelledby={`event-information-${event.id}`} className="mt-3">
+          <h2 id={`event-information-${event.id}`} className="sr-only">
+            {ar ? "معلومات الفعالية" : "Event information"}
+          </h2>
+          <dl className="club-shape grid grid-cols-2 gap-4 bg-background/60 p-4 sm:grid-cols-4">
+            {facts.map((fact) => (
+              <EventFact key={fact.label} {...fact} />
+            ))}
+          </dl>
+        </section>
+
+        {registrationAvailable && (
+          <BrandButton
+            type="button"
+            className="mt-4 w-full sm:w-auto"
+            aria-expanded={registrationOpen}
+            aria-controls={`event-registration-${event.id}`}
+            onClick={() => setRegistrationOpen((open) => !open)}
+          >
+            {registrationOpen
+              ? ar
+                ? "إخفاء نموذج التسجيل"
+                : "Hide registration form"
+              : ar
+                ? "سجّل في الفعالية"
+                : "Register for the event"}
+          </BrandButton>
+        )}
+
+        <section aria-labelledby={`event-about-${event.id}`} className="mt-8">
+          <h2 id={`event-about-${event.id}`} className="club-rule text-xl font-black">
+            {ar ? "عن الفعالية" : "About the event"}
+          </h2>
+          <RichText
+            value={lang === "en" ? event.description_en || event.description : event.description}
+            className="mt-3 px-1 leading-loose sm:px-0 sm:text-[1.0625rem] sm:leading-loose"
+          />
+        </section>
+
+        <EventPeople event={event} lang={lang} />
 
         {validImages.length > 1 && (
           <section
-            className="mt-10 border-t border-border pt-8"
+            className="mt-8 grid gap-3 sm:grid-cols-2"
             aria-label={ar ? "صور الفعالية" : "Event photos"}
           >
-            <div className="grid gap-4 sm:grid-cols-2">
-              {validImages.slice(1).map((url, index) => (
-                <img
-                  key={url}
-                  src={url}
-                  alt={`${event.title_en && lang === "en" ? event.title_en : event.title} — ${index + 2}`}
-                  width={800}
-                  height={450}
-                  loading="lazy"
-                  className="image-outline aspect-video w-full rounded-2xl object-cover"
-                />
-              ))}
-            </div>
+            {validImages.slice(1).map((url, index) => (
+              <img
+                key={url}
+                src={url}
+                alt={`${event.title_en && lang === "en" ? event.title_en : event.title} — ${index + 2}`}
+                width={800}
+                height={450}
+                loading="lazy"
+                className="club-shape image-outline aspect-video w-full object-cover"
+              />
+            ))}
           </section>
         )}
       </article>

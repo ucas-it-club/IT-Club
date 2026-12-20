@@ -2,8 +2,8 @@
    and soft panels with the team tile's two rounded corners, not rules. */
 
 .about {
-  --about-panel: color-mix(in oklch, var(--foreground) 5%, transparent);
-  --about-panel-hover: color-mix(in oklch, var(--foreground) 9%, transparent);
+  --about-panel: var(--panel);
+  --about-panel-hover: var(--panel-hover);
   --about-count: oklch(0.5 0.15 140);
   --about-shape: 0.5rem;
   --about-corner: 1.5rem;

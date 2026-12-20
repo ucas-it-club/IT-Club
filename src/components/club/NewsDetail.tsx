@@ -3,7 +3,7 @@ import { CalendarDays, UserRound } from "lucide-react";
 import { local, type Content, type Lang } from "@/lib/club/model";
 import { contentImageUrls } from "@/lib/club/google-drive";
 import { siteName } from "@/lib/club/seo";
-import { ClubLink } from "./ClubContent";
+import { ClubLink, panelPage } from "./ClubContent";
 import { ContentImage } from "./ContentImage";
 import { RichText } from "./RichText";
 
@@ -35,8 +35,8 @@ export function NewsDetail({
   const cover = validImages[0];
 
   return (
-    <article className="club-panel mx-auto max-w-3xl p-4 sm:p-8">
-      <header className="px-1 sm:px-2">
+    <article className={panelPage}>
+      <header className="px-1 sm:px-0">
         {back}
         <h1 className="mt-3 text-balance text-xl font-black leading-relaxed text-primary sm:text-2xl sm:leading-relaxed">
           {title}
@@ -60,22 +60,23 @@ export function NewsDetail({
 
       <figure className="club-shape image-outline mt-6 overflow-hidden bg-muted">
         {cover ? (
-          <img src={cover} alt={title} width={1200} height={675} className="h-auto w-full" />
+          <img
+            src={cover}
+            alt={ar ? "صورة الخبر" : "News cover image"}
+            width={1200}
+            height={675}
+            className="max-h-[70svh] w-full object-contain"
+          />
         ) : (
           <>
             <ContentImage alt={title} lang={lang} className="aspect-video w-full object-cover" />
-            <figcaption className="px-4 py-3 text-xs leading-relaxed text-muted-foreground">
-              {ar
-                ? "صورة تعريفية للنادي — تُضاف صورة الخبر عند توفرها."
-                : "Club illustration — the news image will be added when available."}
-            </figcaption>
           </>
         )}
       </figure>
 
       <RichText
         value={local(news, "description", lang)}
-        className="mt-6 px-1 text-base leading-loose text-foreground sm:px-2 sm:text-[1.0625rem] sm:leading-loose"
+        className="mt-6 px-1 text-base leading-loose text-foreground sm:px-0 sm:text-[1.0625rem] sm:leading-loose"
       />
 
       {validImages.length > 1 && (

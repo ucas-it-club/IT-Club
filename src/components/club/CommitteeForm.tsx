@@ -85,8 +85,7 @@ const icons: Record<string, LucideIcon> = {
 };
 const chooseTitle: Pair = ["أي لجنة تريد الانضمام إليها؟", "Which committee do you want to join?"];
 
-const closedCard =
-  "mx-auto mt-6 max-w-3xl rounded-[2rem] border border-border bg-card p-8 text-center shadow-card sm:mt-8 sm:p-12";
+const closedCard = "club-panel mx-auto mt-6 max-w-2xl p-8 text-center sm:mt-8 sm:p-12";
 
 function JoinClosed({ lang }: { lang: Lang }) {
   const { settings } = useClub();
@@ -499,8 +498,7 @@ export function CommitteeForm() {
     );
   }
 
-  const card =
-    "mx-auto mt-6 max-w-3xl scroll-mt-24 rounded-[2rem] border border-border bg-card shadow-card sm:mt-8";
+  const card = "club-panel mx-auto mt-6 max-w-2xl scroll-mt-24 sm:mt-8";
 
   if (done)
     return (
@@ -535,13 +533,13 @@ export function CommitteeForm() {
       className={cn(card, "p-5 pt-8 sm:p-8 sm:pt-10")}
     >
       <header className="mb-6">
-        <p className="text-sm font-bold text-muted-foreground">
+        <h1 className="text-sm font-bold text-muted-foreground">
           {committee && step > 0
             ? ar
               ? `لجنة ${committee.name[0]}`
               : `${committee.name[1]} committee`
             : t(["الانضمام إلى النادي", "Join the club"])}
-        </p>
+        </h1>
         <h2 ref={heading} tabIndex={-1} className="mt-2 text-3xl font-extrabold outline-none">
           {t(current.title)}
         </h2>
@@ -603,7 +601,7 @@ export function CommitteeForm() {
                   </span>
                   <span
                     id={`${id}-blurb`}
-                    className="line-clamp-1 text-sm text-muted-foreground sm:mt-0.5 sm:line-clamp-2"
+                    className="block text-sm text-pretty text-muted-foreground sm:mt-0.5"
                   >
                     {t(c.blurb)}
                   </span>
@@ -641,7 +639,7 @@ export function CommitteeForm() {
         </p>
       )}
 
-      <aside className="mt-6 rounded-2xl bg-muted/60 p-4 text-sm leading-7 text-muted-foreground sm:col-span-2">
+      <aside className="club-shape mt-6 bg-background/60 p-4 text-sm leading-7 text-muted-foreground sm:col-span-2">
         {t([
           "طبيعة العمل التطوعي: العمل ضمن النادي التكنولوجي هو عمل تطوعي لا يُقدَّم مقابل أجر مادي، بل يقوم على التعاون والعطاء وتحمل المسؤولية، والمساهمة في تطوير البيئة الجامعية وتقديم ما ينفع الطلاب.",
           "Volunteer work: work in the IT Club is unpaid. It is based on cooperation, giving, responsibility, and contributing to a better university environment through work that benefits students.",

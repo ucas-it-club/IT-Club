@@ -53,7 +53,7 @@ export function EventRegistrationForm({ event }: { event: Content }) {
 
   return (
     <section className="mt-12" aria-labelledby={`event-registration-${event.id}`}>
-      <div className="mx-auto max-w-2xl rounded-[2rem] border border-border bg-card p-6 shadow-card sm:p-10">
+      <div className="club-panel mx-auto max-w-2xl p-6 sm:p-10">
         <div className="text-center">
           <span className="inline-flex rounded-full bg-brand-gradient-soft px-4 py-1.5 text-sm font-bold text-primary">
             {ar ? "فعالية قادمة" : "Upcoming event"}
@@ -71,7 +71,7 @@ export function EventRegistrationForm({ event }: { event: Content }) {
         {success ? (
           <p
             role="status"
-            className="mt-8 rounded-2xl bg-brand-gradient-soft p-6 text-center font-bold text-primary"
+            className="club-shape mt-8 bg-background/60 p-6 text-center font-bold text-primary"
           >
             <Check className="mx-auto mb-2" aria-hidden="true" />
             {ar ? "تم تأكيد تسجيلك بنجاح." : "Your registration is confirmed."}
