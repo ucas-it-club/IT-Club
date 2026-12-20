@@ -16,6 +16,7 @@ import { ClubLink, Heading } from "./ClubContent";
 import { FloatingJoin } from "./FloatingJoin";
 import { IconSwap } from "./IconSwap";
 import { PrivacyNotice } from "./PrivacyNotice";
+import { ScrollbarReveal } from "./ScrollbarReveal";
 import { SiteFooter } from "./SiteFooter";
 import { SiteBackground } from "./SiteBackground";
 import { SiteStatus } from "./SiteStatus";
@@ -250,6 +251,7 @@ function Shell({ children }: { children: ReactNode }) {
       </main>
       {!isAdmin && !team && !page.startsWith("join") && <FloatingJoin ar={lang === "ar"} />}
       <PrivacyNotice ar={lang === "ar"} />
+      <ScrollbarReveal />
       {!isAdmin && !loading && <SiteFooter />}
     </div>
   );
