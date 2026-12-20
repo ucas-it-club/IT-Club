@@ -182,6 +182,8 @@ function SiteHeader({ status }: { status: boolean }) {
   );
 }
 
+const showFloatingJoin: boolean = false;
+
 function Shell({ children }: { children: ReactNode }) {
   const { lang, loading } = useClub();
   const page = pageOf(useLocation().pathname);
@@ -249,7 +251,9 @@ function Shell({ children }: { children: ReactNode }) {
       >
         {children}
       </main>
-      {!isAdmin && !team && !page.startsWith("join") && <FloatingJoin ar={lang === "ar"} />}
+      {showFloatingJoin && !isAdmin && !team && !page.startsWith("join") && (
+        <FloatingJoin ar={lang === "ar"} />
+      )}
       <PrivacyNotice ar={lang === "ar"} />
       <ScrollbarReveal />
       {!isAdmin && !loading && <SiteFooter />}
