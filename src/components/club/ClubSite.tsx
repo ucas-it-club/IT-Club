@@ -7,6 +7,11 @@ import { otherLangHref, pageOf } from "@/lib/club/paths";
 import { readTheme, THEME_COOKIE, writePrefCookie } from "@/lib/club/prefs";
 import { ClubProvider } from "./ClubProvider";
 import { useClub } from "./club-context";
+import { AboutPage, DetailPage, HomePage, ListingPage } from "./ClubPages";
+import { ContactPage } from "./ContactPage";
+import { FeedbackPage } from "./FeedbackPage";
+import { FormPage } from "./FormPage";
+import { PrivacyPage } from "./PrivacyPage";
 import { ClubLink, Heading } from "./ClubContent";
 import { FloatingJoin } from "./FloatingJoin";
 import { IconSwap } from "./IconSwap";
@@ -21,29 +26,6 @@ const AdminPanel = lazy(() =>
 const JoinForm = lazy(() =>
   import("./CommitteeForm").then((module) => ({ default: module.CommitteeForm })),
 );
-const HomePage = lazy(() => import("./ClubPages").then((module) => ({ default: module.HomePage })));
-const AboutPage = lazy(() =>
-  import("./ClubPages").then((module) => ({ default: module.AboutPage })),
-);
-const ListingPage = lazy(() =>
-  import("./ClubPages").then((module) => ({ default: module.ListingPage })),
-);
-const DetailPage = lazy(() =>
-  import("./ClubPages").then((module) => ({ default: module.DetailPage })),
-);
-const ContactPage = lazy(() =>
-  import("./ContactPage").then((module) => ({ default: module.ContactPage })),
-);
-const PrivacyPage = lazy(() =>
-  import("./PrivacyPage").then((module) => ({ default: module.PrivacyPage })),
-);
-
-const FeedbackPage = lazy(() =>
-  import("./FeedbackPage").then((module) => ({ default: module.FeedbackPage })),
-);
-
-const FormPage = lazy(() => import("./FormPage").then((module) => ({ default: module.FormPage })));
-
 const AskPage = lazy(() => import("./AskPage").then((module) => ({ default: module.AskPage })));
 
 const navigationItems = [
@@ -291,9 +273,6 @@ function LoadingView({ admin = false }: { admin?: boolean }) {
   const { lang } = useClub();
   return (
     <div role="status" className="flex min-h-[45vh] items-center justify-center">
-      {!admin && (
-        <img src={logo} alt="UCAS IT CLUB" className="h-64 w-64 object-contain sm:h-80 sm:w-80" />
-      )}
       <span className="sr-only">
         {lang === "ar"
           ? admin
@@ -317,36 +296,16 @@ export function ContentPage() {
         <AdminPanel />
       </Suspense>
     );
-  if (page === "contact")
-    return (
-      <Suspense fallback={<LoadingView />}>
-        <ContactPage />
-      </Suspense>
-    );
+  if (page === "contact") return <ContactPage />;
   if (page === "ask")
     return (
       <Suspense fallback={null}>
         <AskPage />
       </Suspense>
     );
-  if (page === "feedback")
-    return (
-      <Suspense fallback={<LoadingView />}>
-        <FeedbackPage />
-      </Suspense>
-    );
-  if (page === "f" && id)
-    return (
-      <Suspense fallback={<LoadingView />}>
-        <FormPage slug={id} />
-      </Suspense>
-    );
-  if (page === "privacy")
-    return (
-      <Suspense fallback={<LoadingView />}>
-        <PrivacyPage />
-      </Suspense>
-    );
+  if (page === "feedback") return <FeedbackPage />;
+  if (page === "f" && id) return <FormPage slug={id} />;
+  if (page === "privacy") return <PrivacyPage />;
   if (loading) return <LoadingView />;
   if (error)
     return (
@@ -368,27 +327,13 @@ export function ContentPage() {
         <JoinForm />
       </Suspense>
     );
-  if (!page)
-    return (
-      <Suspense fallback={<LoadingView />}>
-        <HomePage />
-      </Suspense>
-    );
-  if (page === "about")
-    return (
-      <Suspense fallback={<LoadingView />}>
-        <AboutPage />
-      </Suspense>
-    );
+  if (!page) return <HomePage />;
+  if (page === "about") return <AboutPage />;
   if (collections.includes(page as ContentCollection))
-    return (
-      <Suspense fallback={<LoadingView />}>
-        {id ? (
-          <DetailPage kind={page as ContentCollection} id={id} />
-        ) : (
-          <ListingPage key={page} kind={page as ContentCollection} />
-        )}
-      </Suspense>
+    return id ? (
+      <DetailPage kind={page as ContentCollection} id={id} />
+    ) : (
+      <ListingPage key={page} kind={page as ContentCollection} />
     );
   return <Missing />;
 }
