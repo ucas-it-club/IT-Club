@@ -586,7 +586,7 @@ export function CommitteeForm() {
               <label
                 key={c.id}
                 className={cn(
-                  "relative flex cursor-pointer items-center gap-3 rounded-2xl border-2 px-3 py-2.5 text-start transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring sm:flex-col sm:gap-1.5 sm:px-4 sm:py-3 sm:text-center",
+                  "club-shape relative flex cursor-pointer items-center gap-3 border-2 px-3 py-2.5 text-start transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring sm:flex-col sm:gap-1.5 sm:px-4 sm:py-3 sm:text-center",
                   on
                     ? "border-primary bg-primary/10"
                     : "border-border bg-background hover-gradient-outline",

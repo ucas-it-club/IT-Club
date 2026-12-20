@@ -95,8 +95,12 @@ export function FormPage({ slug }: { slug: string }) {
         return (
           <div className="space-y-2">
             {q.options?.map((option) => (
-              <label key={option} className="flex items-center gap-2 font-normal">
+              <label
+                key={option}
+                className="club-shape flex min-h-11 items-center gap-3 bg-background/60 px-3 font-normal has-[:checked]:bg-primary/15"
+              >
                 <input
+                  className="size-4 shrink-0 accent-primary"
                   type={q.kind === "checkboxes" ? "checkbox" : "radio"}
                   name={q.id}
                   value={option}
@@ -124,10 +128,19 @@ export function FormPage({ slug }: { slug: string }) {
           (_, i) => (q.min ?? 1) + i,
         );
         return (
-          <div className="flex flex-wrap gap-4" dir="ltr">
+          <div className="flex w-fit flex-wrap gap-2" dir="ltr">
             {steps.map((n) => (
-              <label key={n} className="flex flex-col items-center gap-1 font-normal">
-                <input type="radio" name={q.id} value={n} required={q.required} />
+              <label
+                key={n}
+                className="club-shape flex min-h-14 min-w-11 flex-col items-center justify-center gap-1 bg-background/60 font-normal has-[:checked]:bg-primary/15"
+              >
+                <input
+                  type="radio"
+                  className="size-4 accent-primary"
+                  name={q.id}
+                  value={n}
+                  required={q.required}
+                />
                 {n}
               </label>
             ))}
