@@ -37,7 +37,7 @@ export function HomePage() {
       <BracketHero />
       <HomePhone />
 
-      <div className="mt-16 space-y-16 max-sm:hidden">
+      <div className="mt-16 space-y-16 max-lg:hidden">
         <HomeStories
           kind="events"
           items={storyEvents(data.events).story}

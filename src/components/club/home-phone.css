@@ -1,5 +1,5 @@
-/* Phone home page only. */
-@media (max-width: 639.98px) {
+/* Phone and tablet home page only. */
+@media (max-width: 1023.98px) {
   .home-phone .club-rule::after {
     background: var(--primary);
   }

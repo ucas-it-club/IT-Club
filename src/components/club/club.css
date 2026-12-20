@@ -158,11 +158,6 @@
 }
 
 /* Roomier project controls; keep their existing font sizes. */
-.club-project-filters :is(input, button[role="combobox"]) {
-  min-height: 3.5rem;
-  padding-inline: 1.25rem;
-  border-radius: var(--radius);
-}
 
 /* ---------- Icon swap ---------- */
 
@@ -192,8 +187,12 @@
 
 /* ---------- Mobile panel ---------- */
 
+@media (width < 80rem) {
+  .club-mobile-nav {
+    display: grid;
+  }
+}
 .club-mobile-nav {
-  display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
   border-top: 1px solid var(--border);
@@ -329,22 +328,6 @@
    Animating an element that also carries a drop-shadow re-rasterises the
    filtered layer every frame, which is the same cost that made the old
    background blobs drop half the frame budget. */
-.club-hero-mark {
-  filter: drop-shadow(0 18px 32px color-mix(in oklab, var(--brand-blue) 28%, transparent));
-}
-.club-hero-logo {
-  animation: club-hero-float 7s var(--ease-in-out) infinite;
-  will-change: transform;
-}
-@keyframes club-hero-float {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-9px);
-  }
-}
 
 /* ---------- Partner logos ---------- */
 
@@ -365,22 +348,8 @@
 }
 
 /* The details link nudges toward its arrow on hover. */
-@media (hover: hover) {
-  .club-card:hover .club-card-cta svg,
-  .club-card:focus-within .club-card-cta svg {
-    transform: translateX(var(--club-cta-shift, 4px));
-  }
-}
-.club-card-cta svg {
-  transition: transform 260ms var(--ease-out);
-}
-[dir="rtl"] .club-card-cta {
-  --club-cta-shift: -4px;
-}
 
 @media (prefers-reduced-motion: reduce) {
-  .club-hero-logo,
-  .club-card-cta svg,
   .club-partner-media {
     animation: none;
     transition: none;
@@ -814,7 +783,7 @@
   }
 }
 
-.club-site :is(.club-sheen-text, .er-all, .er-more, .club-nav-link) {
+.club-site :is(.club-sheen-text, .club-nav-link) {
   background-image: var(--sheen-band-text), var(--sheen-text);
   background-size:
     200% 100%,
@@ -828,18 +797,15 @@
   transition: color 250ms ease;
 }
 @media (hover: hover) {
-  .club-site :is(.club-sheen-text, .er-all, .er-more, .club-nav-link):hover {
+  .club-site :is(.club-sheen-text, .club-nav-link):hover {
     color: transparent;
   }
-  .club-site :is(.club-sheen-text, .er-all, .er-more, .club-nav-link):hover svg {
+  .club-site :is(.club-sheen-text, .club-nav-link):hover svg {
     color: var(--sheen-accent);
-  }
-  .club-site .er-more:hover {
-    border-bottom-color: var(--sheen-accent);
   }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .club-site :is(.club-sheen-text, .er-all, .er-more, .club-nav-link):hover {
+  .club-site :is(.club-sheen-text, .club-nav-link):hover {
     background-position:
       0 0,
       0 0;

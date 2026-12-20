@@ -28,18 +28,14 @@ const teamLinks = async (settings) => {
     markup.indexOf('aria-label="Main navigation"'),
     markup.indexOf("</nav>"),
   );
-  const footer = markup.slice(markup.lastIndexOf("<footer"));
 
-  return {
-    nav: hrefs(nav).includes("/en/team"),
-    footer: hrefs(footer).includes("/en/team"),
-  };
+  return hrefs(nav).includes("/en/team");
 };
 
-test("navigation and footer link to the team by default", async () => {
-  assert.deepEqual(await teamLinks({}), { nav: true, footer: true });
+test("navigation links to the team by default", async () => {
+  assert.equal(await teamLinks({}), true);
 });
 
-test("navigation and footer drop the team link when the team is hidden", async () => {
-  assert.deepEqual(await teamLinks({ teamVisible: false }), { nav: false, footer: false });
+test("navigation drops the team link when the team is hidden", async () => {
+  assert.equal(await teamLinks({ teamVisible: false }), false);
 });

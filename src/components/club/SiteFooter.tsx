@@ -2,18 +2,10 @@ import { Link } from "@tanstack/react-router";
 import { Facebook, Github, Instagram, Linkedin, Mail } from "lucide-react";
 import logo from "@/assets/ucas-logo.webp";
 import { useClub } from "./club-context";
-import { isUnavailableSection, safeUrl } from "@/lib/club/model";
+import { safeUrl } from "@/lib/club/model";
+import { inks, motto } from "@/lib/club/motto";
 import { hrefOf } from "@/lib/club/paths";
 import { rememberFeedbackSource } from "@/lib/club/feedback";
-
-const sections: [string, string, string][] = [
-  ["about", "من نحن", "About"],
-  ["members", "الفريق", "Team"],
-  ["events", "الفعاليات", "Events"],
-  ["news", "الأخبار", "News"],
-  ["partners", "الشراكات", "Partners"],
-  ["contact", "تواصل معنا", "Contact"],
-];
 
 const socials = [
   ["facebook", Facebook, "فيسبوك", "Facebook"],
@@ -32,32 +24,30 @@ const icon =
   "inline-flex size-11 items-center justify-center text-muted-foreground transition-colors hover:text-primary";
 
 export function SiteFooter() {
-  const { lang, settings, data, error } = useClub();
+  const { lang, settings } = useClub();
   const ar = lang === "ar";
   const email = settings.email?.trim();
   const links = socials.filter(([key]) => safeUrl(settings[key]));
-  const shown = sections.filter(([path]) => error || !isUnavailableSection(path, data, settings));
 
   return (
     <footer className="mt-20 border-t border-border bg-brand-gradient-soft text-foreground">
       <div className="mx-auto max-w-6xl px-4 py-3">
         <div className="flex flex-col items-start gap-x-6 gap-y-1 md:flex-row md:flex-wrap md:items-center md:justify-between">
-          <p className="flex min-h-11 items-center gap-2 font-black">
-            <img src={logo} alt="" width={32} height={32} className="size-8 object-contain" />
-            <span dir="ltr">UCAS IT CLUB</span>
-          </p>
-
-          <nav aria-label={ar ? "الأقسام" : "Sections"}>
-            <ul className="flex flex-wrap gap-x-6 font-bold">
-              {shown.map(([path, a, e]) => (
-                <li key={path}>
-                  <Link to={hrefOf(lang, path)} className={item}>
-                    {ar ? a : e}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
+          <div className="flex min-h-11 items-center gap-2">
+            <img src={logo} alt="" width={40} height={40} className="size-10 object-contain" />
+            <div>
+              <p className="font-black leading-tight">
+                <span dir="ltr">UCAS IT CLUB</span>
+              </p>
+              <p className="flex flex-wrap gap-x-1.5 text-sm font-black">
+                {motto[lang].map((word, index) => (
+                  <span key={word} className={inks[index]}>
+                    {word}
+                  </span>
+                ))}
+              </p>
+            </div>
+          </div>
 
           <ul className="-mx-3 flex flex-wrap">
             {links.map(([key, Icon, a, e]) => (

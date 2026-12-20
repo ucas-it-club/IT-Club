@@ -21,6 +21,7 @@ import { Reveal } from "./Reveal";
 import { SectionHeading } from "./SectionHeading";
 import { MemberCard } from "./TeamPage";
 import { useClub } from "./club-context";
+import { inks, motto } from "@/lib/club/motto";
 import "./home-phone.css";
 
 function Swipe({ className, children }: { className: string; children: React.ReactNode }) {
@@ -33,7 +34,7 @@ function Swipe({ className, children }: { className: string; children: React.Rea
   );
 }
 
-function Card({ item, kind, eager }: { item: Content; kind: "events" | "news"; eager: boolean }) {
+function Card({ item, kind }: { item: Content; kind: "events" | "news" }) {
   const { lang, data } = useClub();
   const date = dateParts(item.date, lang);
 
@@ -46,7 +47,6 @@ function Card({ item, kind, eager }: { item: Content; kind: "events" | "news"; e
         src={contentImageUrls(item)[0]}
         alt=""
         lang={lang}
-        loading={eager ? "eager" : "lazy"}
         className="block aspect-video w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out motion-safe:group-hover:scale-[1.03]"
       />
       {kind === "events" && storyMark(item) === "upcoming" && <StoryBadge mark="upcoming" />}
@@ -67,9 +67,9 @@ function Card({ item, kind, eager }: { item: Content; kind: "events" | "news"; e
 function Row({ kind, items }: { kind: "events" | "news"; items: Content[] }) {
   return (
     <Swipe className="-my-1 flex">
-      {items.map((item, index) => (
+      {items.map((item) => (
         <li key={item.id} className="w-[82%] shrink-0 snap-start">
-          <Card item={item} kind={kind} eager={kind === "events" && index === 0} />
+          <Card item={item} kind={kind} />
         </li>
       ))}
     </Swipe>
@@ -90,7 +90,7 @@ export function HomePhone() {
   const news = pictured(topNews(data.news));
 
   return (
-    <div className="home-phone flex flex-col gap-16 sm:hidden">
+    <div className="home-phone mx-auto flex w-full max-w-2xl flex-col gap-16 lg:hidden">
       <HomeTimeline />
 
       {data.events.length > 0 && (
@@ -146,22 +146,12 @@ export function HomePhone() {
   );
 }
 
-const motto = {
-  ar: ["نتعلم", "نبتكر", "نتقدم"],
-  en: ["Learn.", "Innovate.", "Advance."],
-} as const;
-const inks = [
-  "text-[color:var(--bh-ink-1)]",
-  "text-[color:var(--bh-ink-2)]",
-  "text-[color:var(--bh-ink-3)]",
-];
-
 export function HomePhoneClosing() {
   const { lang, settings } = useClub();
   const ar = lang === "ar";
   return (
-    <section className="flex min-h-[calc(100svh-var(--header-h))] flex-col justify-center gap-10 sm:hidden">
-      <Reveal as="h2" className="text-[13vw] font-black leading-[1.35]">
+    <section className="mx-auto flex min-h-[calc(100svh-var(--header-h))] w-full max-w-2xl flex-col justify-center gap-10 lg:hidden">
+      <Reveal as="h2" className="text-[min(13vw,6rem)] font-black leading-[1.35]">
         {motto[lang].map((word, index) => (
           <span key={word} className={`block ${inks[index]}`}>
             {word}
