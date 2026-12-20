@@ -12,7 +12,7 @@ import { ContactPage } from "./ContactPage";
 import { FeedbackPage } from "./FeedbackPage";
 import { FormPage } from "./FormPage";
 import { PrivacyPage } from "./PrivacyPage";
-import { ClubLink, Heading } from "./ClubContent";
+import { ClubLink, NotFound } from "./ClubContent";
 import { FloatingJoin } from "./FloatingJoin";
 import { IconSwap } from "./IconSwap";
 import { PrivacyNotice } from "./PrivacyNotice";
@@ -243,7 +243,7 @@ function Shell({ children }: { children: ReactNode }) {
       <main
         id="club-main"
         tabIndex={-1}
-        className={`mx-auto w-full max-w-6xl flex-1 px-4 animate-stage-in ${page === "" ? "pt-4 pb-12 sm:pt-5 sm:pb-16" : "py-2"}`}
+        className={`mx-auto w-full max-w-6xl flex-1 px-4 animate-stage-in has-[>[data-center]]:grid has-[>[data-center]]:place-content-center ${page === "" ? "pt-4 pb-12 sm:pt-5 sm:pb-16" : "py-2"}`}
       >
         {children}
       </main>
@@ -259,16 +259,7 @@ function Shell({ children }: { children: ReactNode }) {
 
 export function Missing() {
   const { lang } = useClub();
-  return (
-    <>
-      <Heading ar="الصفحة غير موجودة" en="Page not found" />
-      <div className="club-panel mx-auto flex max-w-2xl flex-wrap justify-center gap-3 p-6">
-        <ClubLink>{lang === "ar" ? "العودة للرئيسية" : "Back to home"}</ClubLink>
-        <ClubLink path="events">{lang === "ar" ? "الفعاليات" : "Events"}</ClubLink>
-        <ClubLink path="contact">{lang === "ar" ? "تواصل معنا" : "Contact"}</ClubLink>
-      </div>
-    </>
-  );
+  return <NotFound>{lang === "ar" ? "الصفحة غير موجودة" : "Page not found"}</NotFound>;
 }
 
 function LoadingView({ admin = false }: { admin?: boolean }) {

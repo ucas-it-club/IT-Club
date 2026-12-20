@@ -65,6 +65,14 @@ export function BackLink({ path, children }: { path: string; children: ReactNode
   );
 }
 
+export function NotFound({ children }: { children: ReactNode }) {
+  return (
+    <div data-center className="pt-20 text-center">
+      <h1 className="text-2xl font-black text-balance text-primary sm:text-4xl">{children}</h1>
+    </div>
+  );
+}
+
 export function Heading({ ar, en, children }: { ar: string; en: string; children?: ReactNode }) {
   const { lang } = useClub();
 

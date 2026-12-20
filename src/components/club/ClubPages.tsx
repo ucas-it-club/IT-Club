@@ -12,7 +12,7 @@ import { eventDisplayStatus } from "@/lib/club/event-timing";
 import { contentImageUrls } from "@/lib/club/google-drive";
 import { storyEvents } from "@/lib/club/story-slider";
 import { BracketHero } from "./BracketHero";
-import { BackLink, ContentGrid, Heading, linkClass, panelPage } from "./ClubContent";
+import { BackLink, ContentGrid, Heading, linkClass, NotFound, panelPage } from "./ClubContent";
 import { MemberDetail } from "./MemberDetail";
 import { EventsPage } from "./EventsPage";
 import { NewsPage } from "./NewsPage";
@@ -79,15 +79,7 @@ export function DetailPage({ kind, id }: { kind: ContentCollection; id: string }
   const item = findItem(data, kind, id)?.item;
   const ar = lang === "ar";
   const back = <BackLink path={kind}>{labels[kind][ar ? 0 : 1]}</BackLink>;
-  if (!item)
-    return (
-      <div className={`${panelPage} text-center`}>
-        {back}
-        <h1 className="mt-3 text-2xl font-black text-primary">
-          {ar ? "المحتوى غير موجود" : "Content not found"}
-        </h1>
-      </div>
-    );
+  if (!item) return <NotFound>{ar ? "المحتوى غير موجود" : "Content not found"}</NotFound>;
 
   if (kind === "events") return <EventDetail event={item} lang={lang} back={back} />;
   if (kind === "news") return <NewsDetail news={item} lang={lang} back={back} />;
