@@ -19,15 +19,18 @@ async function open(page: Page, path: string) {
 }
 
 async function mascot(page: Page) {
+  await page.clock.resume();
   const link = page.locator(".club-peek");
   await expect(async () => {
     await page.evaluate(() => window.dispatchEvent(new Event("club-data-changed")));
     await expect(link).toBeAttached({ timeout: 1000 });
   }).toPass({ timeout: 60_000 });
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
   return link;
 }
 
 test("peeks twice, a minute apart, then stays away across pages and reloads", async ({ page }) => {
+  test.slow();
   const link = await open(page, "/en/about");
   await expect(link).not.toBeInViewport();
 
@@ -126,6 +129,18 @@ for (const [name, tag, classes] of [
     await page.clock.runFor(4100);
     await expect(link).toBeInViewport({ ratio: 1 });
   });
+
+test("waits for the loading screen to leave", async ({ page }) => {
+  const link = await open(page, "/en/about");
+  await page.evaluate(() => document.documentElement.classList.remove("boot-seen", "booted"));
+
+  await page.clock.runFor(10_000);
+  await expect(link).not.toBeInViewport();
+
+  await page.evaluate(() => document.documentElement.classList.add("booted"));
+  await page.clock.runFor(4100);
+  await expect(link).toBeInViewport({ ratio: 1 });
+});
 
 test("sits above the privacy banner on a first visit", async ({ page }) => {
   await page.addInitScript(() => localStorage.removeItem("ucas-analytics"));

@@ -23,6 +23,12 @@ const save = (value: string) => {
   } catch {}
 };
 
+function splashShowing() {
+  const { classList } = document.documentElement;
+  const booted = classList.contains("booted") || classList.contains("boot-seen");
+  return !booted || document.querySelector(".ho") !== null;
+}
+
 function coversAction(peek: HTMLElement) {
   const { offsetLeft: left, offsetTop: top, offsetWidth: width, offsetHeight: height } = peek;
   return [
@@ -50,7 +56,7 @@ export function FloatingJoin({ ar }: { ar: boolean }) {
       if (delay !== null) timer = window.setTimeout(peek, delay);
     };
     const peek = () => {
-      if (!link.current || coversAction(link.current)) return wait(FIRST_MS);
+      if (!link.current || splashShowing() || coversAction(link.current)) return wait(FIRST_MS);
       setOut(true);
       save(afterPeek(saved(), Date.now()));
       timer = window.setTimeout(() => {
