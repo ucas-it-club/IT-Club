@@ -38,7 +38,7 @@ export function NewsDetail({
     <article className="club-panel mx-auto max-w-3xl p-4 sm:p-8">
       <header className="px-1 sm:px-2">
         {back}
-        <h1 className="mt-3 text-balance text-2xl font-black leading-relaxed text-primary sm:text-3xl sm:leading-relaxed">
+        <h1 className="mt-3 text-balance text-xl font-black leading-relaxed text-primary sm:text-2xl sm:leading-relaxed">
           {title}
         </h1>
         <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-bold text-muted-foreground">
@@ -58,7 +58,6 @@ export function NewsDetail({
         </div>
       </header>
 
-      {/* News covers often carry text, so they keep their own shape. */}
       <figure className="club-shape image-outline mt-6 overflow-hidden bg-muted">
         {cover ? (
           <img src={cover} alt={title} width={1200} height={675} className="h-auto w-full" />

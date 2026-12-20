@@ -88,7 +88,6 @@ export function DetailPage({ kind, id }: { kind: ContentCollection; id: string }
     );
 
   const photo = contentImageUrls(item)[0];
-  // News has its own back link inside the card, in place of the breadcrumbs.
   const crumbs = kind !== "news";
   const back = (
     <ClubLink

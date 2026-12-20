@@ -274,13 +274,13 @@
 @utility club-panel {
   background: color-mix(in oklch, var(--foreground) 5%, transparent);
   border-radius: 0.5rem;
-  border-start-end-radius: 2rem;
-  border-end-start-radius: 2rem;
+  border-start-end-radius: 1.5rem;
+  border-end-start-radius: 1.5rem;
 }
 
 /* The same shape for what sits inside a club panel: photos and chips. */
 @utility club-shape {
-  border-radius: 0.25rem;
+  border-radius: 0.375rem;
   border-start-end-radius: 1rem;
   border-end-start-radius: 1rem;
 }
