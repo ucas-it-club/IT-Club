@@ -498,7 +498,7 @@ export function CommitteeForm() {
     );
   }
 
-  const card = "club-panel mx-auto mt-6 max-w-2xl scroll-mt-24 sm:mt-8";
+  const card = "club-panel mx-auto mt-6 max-w-3xl scroll-mt-24 sm:mt-8";
 
   if (done)
     return (
