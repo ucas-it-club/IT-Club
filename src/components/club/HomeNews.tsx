@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { dateParts } from "@/lib/club/event-timing";
-import { contentImageUrls } from "@/lib/club/google-drive";
+import { contentImageUrls } from "@/lib/club/content-images";
 import { inLang, local, type Content } from "@/lib/club/model";
 import { itemPage } from "@/lib/club/paths";
 import { useClub } from "./club-context";

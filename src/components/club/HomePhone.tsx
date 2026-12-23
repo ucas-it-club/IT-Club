@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { dateParts, nextEvent } from "@/lib/club/event-timing";
-import { contentImageUrls } from "@/lib/club/google-drive";
+import { contentImageUrls } from "@/lib/club/content-images";
 import {
   applicationsOpen,
   isUnavailableSection,

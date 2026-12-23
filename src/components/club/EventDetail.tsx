@@ -15,7 +15,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { contentImageUrls } from "@/lib/club/google-drive";
+import { contentImageUrls } from "@/lib/club/content-images";
 import {
   eventDisplayStatus,
   eventHasEnded,

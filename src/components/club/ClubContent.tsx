@@ -5,7 +5,7 @@ import logo from "@/assets/ucas-logo.webp";
 import { hrefOf, itemPage } from "@/lib/club/paths";
 import { local, safeUrl, type Content, type ContentCollection } from "@/lib/club/model";
 import { eventDisplayStatus } from "@/lib/club/event-timing";
-import { contentImageUrls } from "@/lib/club/google-drive";
+import { contentImageUrls } from "@/lib/club/content-images";
 import { plainRichText } from "@/lib/club/rich-text";
 import { useClub } from "./club-context";
 import { ContentImage } from "./ContentImage";

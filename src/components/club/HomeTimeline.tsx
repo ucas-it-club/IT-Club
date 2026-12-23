@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { eventHasEnded, dateParts, nextEvent } from "@/lib/club/event-timing";
-import { contentImageUrls } from "@/lib/club/google-drive";
+import { contentImageUrls } from "@/lib/club/content-images";
 import { local, type Content } from "@/lib/club/model";
 import { itemPage } from "@/lib/club/paths";
 import { ClubLink } from "./ClubContent";

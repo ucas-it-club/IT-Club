@@ -1,5 +1,5 @@
 import { dateParts } from "@/lib/club/event-timing";
-import { contentImageUrls } from "@/lib/club/google-drive";
+import { contentImageUrls } from "@/lib/club/content-images";
 import { local, safeUrl } from "@/lib/club/model";
 import { itemPage } from "@/lib/club/paths";
 import { useClub } from "./club-context";

@@ -1,4 +1,4 @@
-import { contentImageUrls } from "@/lib/club/google-drive";
+import { contentImageUrls } from "@/lib/club/content-images";
 import { eventPeople, local, personField } from "@/lib/club/model";
 import { dateParts } from "@/lib/club/event-timing";
 import { itemPage } from "@/lib/club/paths";

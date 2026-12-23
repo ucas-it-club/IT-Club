@@ -1,6 +1,6 @@
 import { CalendarDays, UserRound } from "lucide-react";
 import { local, type Content, type Lang } from "@/lib/club/model";
-import { contentImageUrls } from "@/lib/club/google-drive";
+import { contentImageUrls } from "@/lib/club/content-images";
 import { siteName } from "@/lib/club/seo";
 import { ClubLink } from "./ClubContent";
 import { ContentImage } from "./ContentImage";

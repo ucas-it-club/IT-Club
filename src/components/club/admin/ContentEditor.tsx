@@ -23,7 +23,6 @@ import {
   memberRecordsKey,
 } from "@/lib/club/supabase";
 import { fromColumns, loadPublic, toColumns } from "@/lib/club/public-api";
-import { googleDriveImageUrl } from "@/lib/club/google-drive";
 import {
   committees,
   contentSchema,
@@ -115,8 +114,6 @@ export function ContentEditor({
   }, [dirty]);
   const [savedItemId, setSavedItemId] = useState(item?.id);
   const [images, setImages] = useState(item?.images || []);
-  const [driveImageUrls, setDriveImageUrls] = useState(item?.driveImageUrls || []);
-  const [driveImageLink, setDriveImageLink] = useState("");
   const editorStrategy = contentEditorStrategy(kind);
   const isArticle = editorStrategy.article === true;
   const [articleKind, setArticleKind] = useState<"events" | "news">(
@@ -220,7 +217,6 @@ export function ContentEditor({
       setError(checkedPeople);
       return;
     }
-    if (editorStrategy.article) value.driveImageUrls = driveImageUrls;
     if (targetKind === "news") value.publicationStatus = publicationStatus;
 
     for (const key of ["websiteUrl", "githubUrl", "linkedinUrl", "behanceUrl"] as const) {
@@ -342,28 +338,6 @@ export function ContentEditor({
     }
   }
 
-  function addDriveImage() {
-    const url = googleDriveImageUrl(driveImageLink);
-
-    if (!url) {
-      setError(
-        ar
-          ? "ألصق رابط ملف صورة صحيحًا من Google Drive."
-          : "Paste a valid Google Drive image file link.",
-      );
-      return;
-    }
-    if (driveImageUrls.length >= 20) {
-      setError(ar ? "الحد الأقصى 20 صورة." : "You can add up to 20 images.");
-      return;
-    }
-
-    setDriveImageUrls((current) => (current.includes(url) ? current : [...current, url]));
-    setDriveImageLink("");
-    setError("");
-    setDirty(true);
-  }
-
   function captureDraft(form: HTMLFormElement) {
     const entries = Object.fromEntries(new FormData(form)) as Record<string, FormDataEntryValue>;
     const values: Record<string, string> = {};
@@ -385,7 +359,6 @@ export function ContentEditor({
     description: draft["description"] ?? item?.description ?? "",
     description_en: draft["description_en"] ?? item?.description_en ?? "",
     images: preview ? [preview, ...images] : images,
-    driveImageUrls,
     date: draft["date"] ?? item?.date ?? "",
     status,
     eventTime: draft["eventTime"] ?? item?.eventTime ?? "",
@@ -769,142 +742,62 @@ export function ContentEditor({
           />
         </>
       )}
-      {isArticle && (
-        <fieldset className="rounded-2xl border border-border p-5">
-          <legend className="px-2 font-bold">
-            {ar ? "صور Google Drive" : "Google Drive images"}
-          </legend>
-          <p className="mb-4 text-sm text-muted-foreground">
-            {ar
-              ? "اجعل صلاحية الملف «أي شخص لديه الرابط»، ثم ألصق رابط الصورة. أول صورة هي صورة الغلاف."
-              : 'Set the file access to "Anyone with the link", then paste its image link. The first image is the cover.'}
-          </p>
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <Input
-              type="url"
-              dir="ltr"
-              value={driveImageLink}
-              placeholder="https://drive.google.com/file/d/.../view"
-              aria-label={ar ? "رابط الصورة من Google Drive" : "Google Drive image link"}
-              onChange={(event) => setDriveImageLink(event.target.value)}
-            />
-            <BrandButton type="button" variant="outline" onClick={addDriveImage}>
-              {ar ? "إضافة الصورة" : "Add image"}
-            </BrandButton>
-          </div>
-          <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
-            {driveImageUrls.map((url, index) => (
-              <div key={url}>
-                <img
-                  src={url}
-                  alt={`${ar ? "صورة Drive" : "Drive image"} ${index + 1}`}
-                  className="aspect-video w-full rounded-xl object-cover"
-                />
-                <BrandButton
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    setDriveImageUrls((current) => current.filter((image) => image !== url));
-                    setDirty(true);
-                  }}
-                >
-                  {ar ? "إزالة" : "Remove"}
-                </BrandButton>
-              </div>
-            ))}
-          </div>
-          {images.length > 0 && (
-            <div className="mt-6 border-t border-border pt-5">
-              <p className="mb-3 text-sm font-bold">
-                {ar ? "صور قديمة من التخزين الحالي" : "Legacy images from current storage"}
-              </p>
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                {images.map((url) => (
-                  <div key={url}>
-                    <img
-                      src={url}
-                      alt={ar ? "صورة قديمة" : "Legacy image"}
-                      className="aspect-video w-full rounded-xl object-cover"
-                    />
-                    <BrandButton
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => {
-                        setImages((current) => current.filter((image) => image !== url));
-                        setDirty(true);
-                      }}
-                    >
-                      {ar ? "إزالة" : "Remove"}
-                    </BrandButton>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </fieldset>
-      )}
-      {!isArticle && (
-        <details
-          className="rounded-2xl border border-border p-5"
-          onToggle={(e) => setMediaPickerOpen(e.currentTarget.open)}
-        >
-          <summary className="cursor-pointer font-bold">
-            {ar ? "اختيار من مكتبة الصور" : "Choose from media library"}
-          </summary>
-          {mediaPickerOpen && (
-            <MediaLibrary
-              onSelect={(url) => {
-                setImages((prev) => (prev.includes(url) ? prev : [...prev, url]));
-                setDirty(true);
-              }}
-            />
-          )}
-        </details>
-      )}
-      {!isArticle && (
-        <fieldset className="rounded-2xl border border-border p-5">
-          <legend className="px-2 font-bold">{ar ? "الصور" : "Images"}</legend>
-          <p className="mb-4 text-sm text-muted-foreground">
-            {ar
-              ? "اختاري الصور من المكتبة أو ارفعي صورة، ثم اضغطي حفظ ونشر لإظهارها في الموقع. أول صورة هي صورة الغلاف."
-              : "Choose images from the library or upload one, then Save and publish. The first image is the cover."}
-          </p>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            {images.map((url) => (
-              <div key={url}>
-                <img
-                  src={url}
-                  alt={ar ? "صورة المحتوى" : "Content image"}
-                  className="h-28 w-full rounded-xl object-contain"
-                />
-                <BrandButton
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    setImages((prev) => prev.filter((x) => x !== url));
-                    setDirty(true);
-                  }}
-                >
-                  {ar ? "إزالة" : "Remove"}
-                </BrandButton>
-              </div>
-            ))}
-          </div>
-          <ContentEditorImageUpload
-            ar={ar}
-            disabled={busy}
-            onUploaded={(url) => {
-              setImages((current) => [...current, url]);
+      <details
+        className="rounded-2xl border border-border p-5"
+        onToggle={(e) => setMediaPickerOpen(e.currentTarget.open)}
+      >
+        <summary className="cursor-pointer font-bold">
+          {ar ? "اختيار من مكتبة الصور" : "Choose from media library"}
+        </summary>
+        {mediaPickerOpen && (
+          <MediaLibrary
+            onSelect={(url) => {
+              setImages((prev) => (prev.includes(url) ? prev : [...prev, url]));
               setDirty(true);
             }}
-            onPendingChange={setImagePending}
-            onPreviewChange={setPreview}
           />
-        </fieldset>
-      )}
+        )}
+      </details>
+      <fieldset className="rounded-2xl border border-border p-5">
+        <legend className="px-2 font-bold">{ar ? "الصور" : "Images"}</legend>
+        <p className="mb-4 text-sm text-muted-foreground">
+          {ar
+            ? "اختاري الصور من المكتبة أو ارفعي صورة، ثم اضغطي حفظ ونشر لإظهارها في الموقع. أول صورة هي صورة الغلاف."
+            : "Choose images from the library or upload one, then Save and publish. The first image is the cover."}
+        </p>
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          {images.map((url) => (
+            <div key={url}>
+              <img
+                src={url}
+                alt={ar ? "صورة المحتوى" : "Content image"}
+                className="h-28 w-full rounded-xl object-contain"
+              />
+              <BrandButton
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setImages((prev) => prev.filter((x) => x !== url));
+                  setDirty(true);
+                }}
+              >
+                {ar ? "إزالة" : "Remove"}
+              </BrandButton>
+            </div>
+          ))}
+        </div>
+        <ContentEditorImageUpload
+          ar={ar}
+          disabled={busy}
+          onUploaded={(url) => {
+            setImages((current) => [...current, url]);
+            setDirty(true);
+          }}
+          onPendingChange={setImagePending}
+          onPreviewChange={setPreview}
+        />
+      </fieldset>
       {showFinalPreview && (
         <section className="space-y-5 rounded-[2rem] border border-primary/30 bg-brand-gradient-soft/20 p-4 sm:p-6">
           <div>

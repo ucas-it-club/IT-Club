@@ -7,7 +7,7 @@ import {
   type ContentCollection,
   type Lang,
 } from "./model";
-import { contentImageUrls } from "./google-drive";
+import { contentImageUrls } from "./content-images";
 import { hrefOf, pageOf } from "./paths";
 import { plainRichText } from "./rich-text";
 

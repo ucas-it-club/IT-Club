@@ -10,7 +10,7 @@ import {
   type ContentCollection,
 } from "@/lib/club/model";
 import { eventDisplayStatus } from "@/lib/club/event-timing";
-import { contentImageUrls } from "@/lib/club/google-drive";
+import { contentImageUrls } from "@/lib/club/content-images";
 import { storyEvents } from "@/lib/club/story-slider";
 import { siteName } from "@/lib/club/seo";
 import { BracketHero } from "./BracketHero";

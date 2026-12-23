@@ -28,7 +28,7 @@ test("the timeline keeps the newest pictured event of each month", async () => {
     date,
     title: id,
     titleEn: id,
-    driveImageUrls: ["https://drive.google.com/file/d/abcdefghij/view"],
+    images: ["https://example.org/a.webp"],
   });
   const events = [
     event("older", "2020-05-01"),
@@ -52,7 +52,7 @@ test("the events row shows each past event once", async () => {
     date: `2020-0${index + 1}-01`,
     title: id,
     titleEn: id,
-    driveImageUrls: ["https://drive.google.com/file/d/abcdefghij/view"],
+    images: ["https://example.org/a.webp"],
   }));
   const markup = await top({ events: past }, {});
 

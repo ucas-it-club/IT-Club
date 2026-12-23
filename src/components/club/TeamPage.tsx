@@ -9,7 +9,7 @@ import {
   type Content,
   type Lang,
 } from "@/lib/club/model";
-import { contentImageUrls } from "@/lib/club/google-drive";
+import { contentImageUrls } from "@/lib/club/content-images";
 import { hrefOf } from "@/lib/club/paths";
 import { countOf, nouns } from "@/lib/club/count";
 import { teamGroups, type TeamGroup } from "@/lib/club/team";

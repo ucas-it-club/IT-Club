@@ -11,7 +11,7 @@ import {
 import { categories, local } from "@/lib/club/model";
 import { countOf, nouns } from "@/lib/club/count";
 import { dateParts } from "@/lib/club/event-timing";
-import { contentImageUrls } from "@/lib/club/google-drive";
+import { contentImageUrls } from "@/lib/club/content-images";
 import { itemPage } from "@/lib/club/paths";
 import { teamGroups } from "@/lib/club/team";
 import { ClubLink } from "./ClubContent";

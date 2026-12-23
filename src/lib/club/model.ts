@@ -40,7 +40,6 @@ export type Content = {
   summary_en?: string;
   images?: string[];
   featured?: boolean;
-  driveImageUrls?: string[];
   technologies?: string[];
   memberIds?: string[];
   role?: string;
@@ -459,7 +458,6 @@ export function findItem(
 
 export const contentSchema = z
   .object({
-    driveImageUrls: z.array(z.string().url().max(500)).max(20).optional(),
     displayOrder: z.number().int().min(1).max(9999).optional(),
     title: text,
     title_en: text,
