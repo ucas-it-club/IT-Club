@@ -1,13 +1,20 @@
-import { useEffect } from "react";
-import { dateParts, nextEvent } from "@/lib/club/event-timing";
+import { useEffect, useState } from "react";
+import { dateParts, eventDisplayStatus } from "@/lib/club/event-timing";
 import { collegeUrl, local } from "@/lib/club/model";
 import ucasIcon from "@/assets/ucas-college-icon.webp";
 import { useClub } from "./club-context";
-import { GazaTime } from "./GazaTime";
 
 export function SiteStatus() {
   const { lang, data, visitorCount } = useClub();
   const ar = lang === "ar";
+  const [now, setNow] = useState<Date | null>(null);
+
+  useEffect(() => {
+    setNow(new Date());
+    const timer = window.setInterval(() => setNow(new Date()), 1000);
+
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     const html = document.documentElement;
@@ -20,16 +27,22 @@ export function SiteStatus() {
     };
   }, []);
 
-  const next = nextEvent(data.events);
+  const time = now
+    ? new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Gaza",
+        hour12: false,
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      }).format(now)
+    : "--:--:--";
+  const next = data.events
+    .filter((item) => eventDisplayStatus(item, new Date()) === "upcoming")
+    .sort((a, b) => (a.date || "").localeCompare(b.date || ""))[0];
   const nextDate = dateParts(next?.date, lang);
 
   const cells: [string, React.ReactNode][] = [
-    [
-      ar ? "الوقت في غزة" : "Time in Gaza",
-      <span className="club-status-num">
-        <GazaTime />
-      </span>,
-    ],
+    [ar ? "الوقت في غزة" : "Time in Gaza", <span className="club-status-num">{time}</span>],
     [
       ar ? "زوار الموقع" : "Site visitors",
       <span className="club-status-num">

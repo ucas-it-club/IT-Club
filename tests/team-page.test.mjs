@@ -89,11 +89,11 @@ test("the page ends by inviting the visitor to join while applications are open"
   assert.match(text(closed), /Applications are closed/);
 });
 
-test("no page shows the join mascot while it is hidden", async () => {
+test("the Team page has no join mascot, which other pages keep", async () => {
   const settings = { registrationOpen: true };
 
   assert.doesNotMatch(await page("/team", settings), /club-join-bubble/);
-  assert.doesNotMatch(await page("/about", settings), /club-join-bubble/);
+  assert.match(await page("/about", settings), /club-join-bubble/);
 });
 
 test("Arabic counts agree with their number", async () => {
@@ -118,5 +118,5 @@ test("the About page counts a founder under the Board, as the Team page does", a
   ];
   const content = text(main(await page("/en/about", {}, list))).replace(/\s+/g, " ");
 
-  assert.match(content, /Media[^0-9]*\b1 member\b/);
+  assert.match(content, /Media ?1 ?member\b/);
 });

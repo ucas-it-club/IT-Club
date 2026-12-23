@@ -59,7 +59,7 @@ function counts(
   });
 }
 
-export function buildScrub(gsap: G, node: HTMLElement, tl: gsap.core.Timeline) {
+export function buildScrub(gsap: G, node: HTMLElement, tl: gsap.core.Timeline, loop = false) {
   tl.to(lines.name, { yPercent: -115, duration: 0.5, stagger: 0.08, ease: "power2.in" }, 0.4);
 
   const seg = (step: Exclude<Step, "name">, enter: number, exit?: number) => {
@@ -81,6 +81,10 @@ export function buildScrub(gsap: G, node: HTMLElement, tl: gsap.core.Timeline) {
   seg("who", 1.1, 3.2);
   seg("numbers", 3.5, 5.2);
   seg("join", 5.5);
+  if (!loop) {
+    tl.to({}, { duration: 0 }, 8);
+    return;
+  }
   tl.to(lines.join, { ...above, duration: 0.5, stagger: 0.05, ease: "power2.in" }, 8).set(
     box.join,
     { autoAlpha: 0 },
@@ -93,21 +97,4 @@ export function buildScrub(gsap: G, node: HTMLElement, tl: gsap.core.Timeline) {
     9.6,
   );
   tl.to({}, { duration: 0 }, 12);
-}
-
-let heroClock: (() => number) | undefined;
-let heldTime: number | undefined;
-
-export function setHeroClock(clock: (() => number) | undefined) {
-  heroClock = clock;
-}
-
-export function holdHeroState() {
-  heldTime = heroClock?.();
-}
-
-export function takeHeldState() {
-  const held = heldTime;
-  heldTime = undefined;
-  return held;
 }

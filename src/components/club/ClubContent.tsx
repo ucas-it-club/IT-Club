@@ -21,10 +21,8 @@ export function ClubLink({
   navigation = false,
   title,
   tabIndex,
-  hash,
 }: {
   path?: string;
-  hash?: string;
   children: ReactNode;
   className?: string;
   navigation?: boolean;
@@ -36,7 +34,6 @@ export function ClubLink({
   return (
     <Link
       to={hrefOf(lang, path)}
-      {...(hash ? { hash } : {})}
       title={title}
       tabIndex={tabIndex}
       className={className}

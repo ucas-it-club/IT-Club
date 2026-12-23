@@ -77,13 +77,7 @@ export function EventRegistrationForm({ event }: { event: Content }) {
             {ar ? "تم تأكيد تسجيلك بنجاح." : "Your registration is confirmed."}
           </p>
         ) : (
-          <form
-            method="post"
-            className="mt-8 space-y-5"
-            onSubmit={submit}
-            noValidate
-            aria-busy={busy}
-          >
+          <form className="mt-8 space-y-5" onSubmit={submit} noValidate aria-busy={busy}>
             {config.nameEnabled && (
               <label className="block text-sm font-bold">
                 <span className="mb-2 block">{ar ? "الاسم الكامل" : "Full name"}</span>

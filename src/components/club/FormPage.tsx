@@ -183,7 +183,7 @@ export function FormPage({ slug }: { slug: string }) {
           </p>
         </SuccessPulse>
       ) : (
-        <form method="post" onSubmit={(e) => void submit(e)} className="mt-8 space-y-6">
+        <form onSubmit={(e) => void submit(e)} className="mt-8 space-y-6">
           {form.questions?.map((q) => {
             const help = pick(q.help, q.help_en);
             const group =
