@@ -95,9 +95,11 @@
 }
 
 /* The board uses the team page's cards, with smaller text for the narrow width. */
-.club-site .home-board .team-card .team-card-text h3 {
-  font-size: 0.8125rem;
-}
-.home-board .team-role {
-  font-size: 0.6875rem;
+@media (max-width: 1023.98px) {
+  .club-site .home-board .team-card .team-card-text h3 {
+    font-size: 0.8125rem;
+  }
+  .home-board .team-role {
+    font-size: 0.6875rem;
+  }
 }

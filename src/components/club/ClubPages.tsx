@@ -25,7 +25,7 @@ import { ContentImage } from "./ContentImage";
 import { EventDetail } from "./EventDetail";
 import { NewsDetail } from "./NewsDetail";
 import { HomeNews, HomeStories } from "./HomeNews";
-import { HomePhone, HomePhoneClosing } from "./HomePhone";
+import { HomeBoard, HomePhone, HomePhoneClosing } from "./HomePhone";
 import { RichText } from "./RichText";
 import { useClub } from "./club-context";
 
@@ -46,6 +46,7 @@ export function HomePage() {
           allLabel={ar ? "كل الفعاليات" : "All events"}
           flip
         />
+        <HomeBoard />
         <HomeNews />
       </div>
       <HomePhoneClosing />
