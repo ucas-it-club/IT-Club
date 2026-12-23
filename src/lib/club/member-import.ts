@@ -76,7 +76,7 @@ export function parseMemberCsv(text: string) {
   };
 }
 
-const committeeKey = (value: string) => {
+export const committeeKey = (value: string) => {
   const wanted = value.trim().toLowerCase();
   return committees.find((names) => names.some((name) => name.toLowerCase() === wanted))?.[0];
 };

@@ -24,6 +24,7 @@ import { loginEmail } from "./admin-access";
 import type { Feedback, FeedbackStatus } from "./feedback";
 import type { MemberSkill, MemberSkillsSave, Skill } from "./skills";
 import type { ImportMember } from "./member-import";
+import type { BoardForm, FormResponse } from "./form-responses";
 
 export { url, key, configured, SetupRequiredError } from "./public-api";
 
@@ -619,6 +620,54 @@ export async function deleteMedia(id: string) {
     if (!data?.deleted) throw new Error("The image could not be deleted. Please retry.");
   } finally {
     changed();
+  }
+}
+
+export async function loadResponseForms(): Promise<BoardForm[]> {
+  const { data, error } = await supabase()
+    .from("club_forms")
+    .select(
+      "id,kind,title,title_en,questions:club_form_questions(id,position,kind,label,label_en,options)",
+    )
+    .order("created_at", { ascending: false });
+  check(error);
+  type Placed = BoardForm & { questions: { position: number }[] };
+  return ((data || []) as Placed[]).map((form) => ({
+    ...form,
+    questions: [...form.questions].sort((a, b) => a.position - b.position),
+  }));
+}
+
+export async function loadFormResponses(formId: string) {
+  const result: FormResponse[] = [];
+  for (let offset = 0; ; offset += 500) {
+    const { data, error } = await supabase()
+      .from("club_form_responses")
+      .select("id,answers,created_at,status,is_read")
+      .eq("form_id", formId)
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(offset, offset + 499);
+    check(error);
+    result.push(...((data || []) as FormResponse[]));
+    if (!data || data.length < 500) return result;
+  }
+}
+
+export async function updateResponses(
+  ids: string[],
+  change: Partial<Pick<FormResponse, "status" | "is_read">>,
+) {
+  for (let start = 0; start < ids.length; start += 100) {
+    const part = ids.slice(start, start + 100);
+    const { data, error } = await supabase()
+      .from("club_form_responses")
+      .update(change)
+      .in("id", part)
+      .select("id");
+    check(error);
+    if (data?.length !== part.length)
+      throw new Error("Some responses were not updated. Check access and retry.");
   }
 }
 

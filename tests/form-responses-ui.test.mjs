@@ -1,0 +1,49 @@
+import assert from "node:assert/strict";
+import { createElement as h } from "react";
+import { after, test } from "node:test";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { close, load, render, text } from "./helpers/render.mjs";
+
+after(close);
+
+test("the board shows each response under its questions, and accepted applications can join", async () => {
+  const { ResponsesWorkspace } = await load("/src/components/club/admin/ResponsesWorkspace.tsx");
+  const { responseFormsKey, formResponsesKey } = await load("/src/lib/club/query-keys.ts");
+  const queryClient = new QueryClient();
+  queryClient.setQueryData(responseFormsKey, [
+    {
+      id: "f",
+      kind: "join",
+      title: "طلب انضمام",
+      title_en: "Join us",
+      questions: [{ id: "n", kind: "short_text", label: "الاسم", label_en: "Full name" }],
+    },
+  ]);
+  const response = (id, name, status) => ({
+    id,
+    answers: { n: name },
+    status,
+    is_read: false,
+    created_at: "2026-12-10T12:00:00Z",
+  });
+  queryClient.setQueryData(formResponsesKey("f"), [
+    response("1", "Sara Ahmad", "accepted"),
+    response("2", "Omar Ali", "new"),
+  ]);
+
+  const page = text(
+    await render(
+      h(
+        QueryClientProvider,
+        { client: queryClient },
+        h(ResponsesWorkspace, { ar: false, role: "super_admin" }),
+      ),
+      { lang: "en" },
+    ),
+  );
+  queryClient.clear();
+
+  for (const part of ["Full name", "Sara Ahmad", "Omar Ali", "2 of 2 responses", "Download CSV"])
+    assert.ok(page.replaceAll("<!-- -->", "").includes(part), part);
+  assert.equal(page.match(/Add as member/g).length, 1);
+});
