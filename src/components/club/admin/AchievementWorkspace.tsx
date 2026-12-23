@@ -138,9 +138,12 @@ function downloadWord(items: Achievement[], ar: boolean) {
       const name = pick(lang, item.title, item.title_en);
       const summary = pick(lang, item.summary, item.summary_en);
       const participants = pick(lang, item.participants, item.participants_en) || "—";
-      const requirements = Object.entries(ar ? item.requirements || {} : item.requirements_en || {})
-        .filter(([, value]) => value.trim())
-        .map(([key, value]) => `<tr><th>${escapeHtml(key)}</th><td>${escapeHtml(value)}</td></tr>`)
+      const requirements = Object.keys({ ...item.requirements, ...item.requirements_en })
+        .map((key) => [key, pick(lang, item.requirements?.[key], item.requirements_en?.[key])])
+        .filter(([, value]) => value)
+        .map(
+          ([key, value]) => `<tr><th>${escapeHtml(key!)}</th><td>${escapeHtml(value!)}</td></tr>`,
+        )
         .join("");
       return `<section><h2>${escapeHtml(name)}</h2><p><b>${ar ? "النوع" : "Type"}:</b> ${labels} &nbsp; <b>${ar ? "اللجنة" : "Committee"}:</b> ${committee} &nbsp; <b>${ar ? "التاريخ" : "Date"}:</b> ${escapeHtml(item.date)}</p><p>${escapeHtml(summary)}</p><p><b>${ar ? "المشاركون" : "Participants"}:</b> ${escapeHtml(participants)}</p>${requirements ? `<table>${requirements}</table>` : ""}</section>`;
     })
@@ -404,6 +407,11 @@ export function AchievementWorkspace({ role, ar }: { role: string; ar: boolean }
             })}
           </div>
         </div>
+        {notice && (
+          <p role="status" className="rounded-2xl bg-brand-gradient-soft p-4">
+            {notice}
+          </p>
+        )}
         <BrandButton onClick={() => void (form.id ? update() : save())}>
           {ar ? "حفظ الإنجاز" : "Save achievement"}
         </BrandButton>

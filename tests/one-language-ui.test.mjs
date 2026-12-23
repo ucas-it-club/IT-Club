@@ -91,6 +91,18 @@ test("search tags for an item missing a language use the language it has", async
   );
 });
 
+test("an English address of an Arabic-only article keeps its title and both alternates", async () => {
+  const { pageHead } = await load("/src/lib/club/page-route.ts");
+  const item = { id: "1", title: "خبر", title_en: "", description: "نص", description_en: "" };
+  const head = pageHead("en", "news/1", false, { item });
+  assert.match(head.meta.find((tag) => tag.title).title, /^خبر \|/);
+  assert.deepEqual(head.links.map((link) => link.hrefLang).filter(Boolean), [
+    "ar",
+    "en",
+    "x-default",
+  ]);
+});
+
 const event = {
   id: "55555555-5555-4555-8555-555555555555",
   title: "",

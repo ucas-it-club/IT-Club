@@ -35,7 +35,14 @@ import {
 import { loadPublic } from "@/lib/club/public-api";
 import { isCollection } from "@/lib/club/page-route";
 import { matchesArticleSearch, normalizeAdminSearch } from "@/lib/club/admin-search";
-import { collections, labels, local, type Content, type ContentCollection } from "@/lib/club/model";
+import {
+  collections,
+  labels,
+  local,
+  pick,
+  type Content,
+  type ContentCollection,
+} from "@/lib/club/model";
 import { BrandButton } from "@/components/club/BrandButton";
 import { MemberTable } from "./MemberTable";
 import { MemberImport } from "./MemberImport";
@@ -480,7 +487,7 @@ export function AdminWorkspace({
                           <SelectItem value="any">{ar ? "كل المهارات" : "Any skill"}</SelectItem>
                           {memberSkills.data?.skills.map((skill) => (
                             <SelectItem key={skill.id} value={skill.id}>
-                              {ar ? skill.name : skill.name_en}
+                              {pick(ar ? "ar" : "en", skill.name, skill.name_en)}
                             </SelectItem>
                           ))}
                         </SelectGroup>
