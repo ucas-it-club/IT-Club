@@ -21,7 +21,7 @@ create table public.club_resources (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   updated_by uuid references auth.users(id) on delete set null,
-  constraint club_resources_title_one check (num_nonnulls(title, title_en) > 0)
+  constraint club_resources_title_one check (coalesce(title, '') || coalesce(title_en, '') ~ '[^\s\xa0]')
 );
 create index club_resources_updated_by on public.club_resources(updated_by);
 
