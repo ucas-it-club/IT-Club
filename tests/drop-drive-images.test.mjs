@@ -30,7 +30,7 @@ const driveColumns = async (db) =>
   ).n;
 
 for (const table of tables)
-  test(`a Drive link left in ${table} stops the drop`, async () => {
+  test(`a Drive link with no stored image in ${table} stops the drop`, async () => {
     const db = await before();
     await db.exec("set session_replication_role=replica");
     await db.query(`update ${table} set drive_image_urls=array[$1]`, [link]);
@@ -39,6 +39,18 @@ for (const table of tables)
     await db.exec("rollback");
     assert.equal(await driveColumns(db), 2);
   });
+
+test("a link already replaced by a stored image does not stop the drop", async () => {
+  const db = await before();
+  await db.exec("set session_replication_role=replica");
+  await db.query(
+    "update club_news set drive_image_urls=array[$1], images=array['https://example.com/a.webp']",
+    [link],
+  );
+  await db.exec("set session_replication_role=origin");
+  await applyMigration(db, migration);
+  assert.equal(await driveColumns(db), 0);
+});
 
 test("with no links left, the columns and every trace of Drive go", async () => {
   const db = await before();
