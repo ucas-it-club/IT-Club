@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { dateParts, nextEvent } from "@/lib/club/event-timing";
+import { dateParts } from "@/lib/club/event-timing";
 import { contentImageUrls } from "@/lib/club/google-drive";
 import {
   applicationsOpen,
@@ -76,8 +76,6 @@ function Row({ kind, items }: { kind: "events" | "news"; items: Content[] }) {
   );
 }
 
-const pictured = (items: Content[]) => items.filter((item) => contentImageUrls(item)[0]);
-
 export function HomeBoard() {
   const { lang, data, settings } = useClub();
   const ar = lang === "ar";
@@ -109,9 +107,8 @@ export function HomePhone() {
   const { lang, data } = useClub();
   const ar = lang === "ar";
   const { story, archive } = storyEvents(data.events);
-  const events = pictured([...story.filter((event) => !archive.includes(event)), ...archive]);
-  const next = nextEvent(data.events);
-  const news = pictured(topNews(data.news));
+  const events = [...story.filter((event) => !archive.includes(event)), ...archive];
+  const news = topNews(data.news);
 
   return (
     <div className="home-phone mx-auto flex w-full max-w-2xl flex-col gap-16 lg:hidden">
@@ -126,15 +123,6 @@ export function HomePhone() {
               ar ? `كل الفعاليات (${data.events.length})` : `All events (${data.events.length})`
             }
           />
-          {next && !contentImageUrls(next)[0] && (
-            <ClubLink
-              path={itemPage("events", next, data)}
-              className="mb-4 flex min-h-11 flex-wrap items-center gap-x-1 text-sm font-bold text-muted-foreground"
-            >
-              {ar ? "الفعالية القادمة: " : "Next event: "}
-              <span className="text-foreground">{local(next, "title", lang)}</span>
-            </ClubLink>
-          )}
           <Row kind="events" items={events} />
         </section>
       )}
