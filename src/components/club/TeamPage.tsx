@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Link } from "@tanstack/react-router";
 import logo from "@/assets/ucas-logo.webp";
 import {
+  fallbackAttrs,
   applicationsOpen,
   inLang,
   local,
@@ -48,10 +49,10 @@ export function MemberCard({
       )}
       <div className="team-card-text">
         <h3>
-          <span>{name}</span>
+          <span {...fallbackAttrs(member, "title", lang)}>{name}</span>
         </h3>
         <p className="team-role">
-          <span>{role}</span>
+          <span {...(typed ? fallbackAttrs(member, "role", lang) : {})}>{role}</span>
         </p>
         {!profile && (
           <p className="team-role">

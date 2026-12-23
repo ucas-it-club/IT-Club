@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { eventHasEnded, dateParts, nextEvent } from "@/lib/club/event-timing";
 import { contentImageUrls } from "@/lib/club/content-images";
-import { local, type Content } from "@/lib/club/model";
+import { fallbackAttrs, local, type Content } from "@/lib/club/model";
 import { itemPage } from "@/lib/club/paths";
 import { ClubLink } from "./ClubContent";
 import { ContentImage } from "./ContentImage";
@@ -55,7 +55,12 @@ export function HomeTimeline() {
               <p className="mb-3 flex items-baseline gap-2 leading-none">
                 <span className="text-3xl font-black tabular-nums text-primary">{date?.day}</span>
                 <span className="text-base font-extrabold text-primary">{date?.month}</span>
-                <span className="text-sm font-bold text-muted-foreground">{type}</span>
+                <span
+                  {...fallbackAttrs(event, "eventType", lang)}
+                  className="text-sm font-bold text-muted-foreground"
+                >
+                  {type}
+                </span>
               </p>
               <ClubLink
                 path={itemPage("events", event, data)}
@@ -81,7 +86,7 @@ export function HomeTimeline() {
             <p className="mt-1 text-xl font-black leading-relaxed">
               {next ? (
                 <ClubLink path={itemPage("events", next, data)}>
-                  {local(next, "title", lang)}
+                  <span {...fallbackAttrs(next, "title", lang)}>{local(next, "title", lang)}</span>
                 </ClubLink>
               ) : ar ? (
                 "ستُعلن قريبًا"

@@ -24,7 +24,7 @@ import { loginEmail } from "./admin-access";
 import type { Feedback, FeedbackStatus } from "./feedback";
 import type { MemberSkill, MemberSkillsSave, Skill } from "./skills";
 import type { ImportMember } from "./member-import";
-import type { BoardForm, FormResponse } from "./form-responses";
+import type { ResponseForm, FormResponse } from "./form-responses";
 
 export { url, key, configured, SetupRequiredError } from "./public-api";
 
@@ -623,7 +623,7 @@ export async function deleteMedia(id: string) {
   }
 }
 
-export async function loadResponseForms(): Promise<BoardForm[]> {
+export async function loadResponseForms(): Promise<ResponseForm[]> {
   const { data, error } = await supabase()
     .from("club_forms")
     .select(
@@ -631,7 +631,7 @@ export async function loadResponseForms(): Promise<BoardForm[]> {
     )
     .order("created_at", { ascending: false });
   check(error);
-  type Placed = BoardForm & { questions: { position: number }[] };
+  type Placed = ResponseForm & { questions: { position: number }[] };
   return ((data || []) as Placed[]).map((form) => ({
     ...form,
     questions: [...form.questions].sort((a, b) => a.position - b.position),

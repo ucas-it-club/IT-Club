@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { dateParts } from "@/lib/club/event-timing";
 import { contentImageUrls } from "@/lib/club/content-images";
-import { inLang, local, type Content } from "@/lib/club/model";
+import { fallbackAttrs, inLang, local, type Content } from "@/lib/club/model";
 import { itemPage } from "@/lib/club/paths";
 import { useClub } from "./club-context";
 import { ClubLink } from "./ClubContent";
@@ -228,7 +228,12 @@ function Story({
             className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/75 to-transparent"
           />
           <span className="absolute inset-x-0 bottom-0 block p-4 text-white [text-shadow:0_1px_6px_rgb(0_0_0/0.6)] sm:p-6">
-            <span className="block text-sm font-extrabold leading-snug md:text-lg">{title}</span>
+            <span
+              {...fallbackAttrs(item, "title", lang)}
+              className="block text-sm font-extrabold leading-snug md:text-lg"
+            >
+              {title}
+            </span>
             {date && (
               <time dateTime={item.date} className="mt-1 block text-xs text-white/70">
                 {date.day} {date.month} {date.year}

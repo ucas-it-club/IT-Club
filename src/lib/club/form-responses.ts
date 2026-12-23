@@ -3,7 +3,7 @@ import { normalizeAdminSearch } from "./admin-search.ts";
 import type { FormAnswers, QuestionKind } from "./forms.ts";
 import { committeeKey } from "./member-import.ts";
 
-export type BoardQuestion = {
+export type ResponseQuestion = {
   id: string;
   kind: QuestionKind;
   label: string;
@@ -11,12 +11,12 @@ export type BoardQuestion = {
   options?: string[] | null;
 };
 
-export type BoardForm = {
+export type ResponseForm = {
   id: string;
   kind: "join" | "event" | "other";
   title: string;
   title_en?: string | null;
-  questions: BoardQuestion[];
+  questions: ResponseQuestion[];
 };
 
 export const responseStatuses = {
@@ -78,7 +78,7 @@ const day = (iso: string) => {
 const within = (date: string, from?: string, to?: string) =>
   (!from || date >= from) && (!to || (date !== "" && date <= to));
 
-function answerMatches(question: BoardQuestion, response: FormResponse, filter: AnswerFilter) {
+function answerMatches(question: ResponseQuestion, response: FormResponse, filter: AnswerFilter) {
   const text = answerText(response, question.id);
   if (question.kind === "date") return within(text, filter.from, filter.to);
   if (isChoice(question.kind))
@@ -90,7 +90,7 @@ function answerMatches(question: BoardQuestion, response: FormResponse, filter: 
 
 export function filterResponses(
   responses: FormResponse[],
-  questions: BoardQuestion[],
+  questions: ResponseQuestion[],
   filters: ResponseFilters,
 ) {
   const search = normalizeAdminSearch(filters.search);
@@ -114,11 +114,12 @@ const compare = (x: string, y: string) => {
   return Number.isNaN(difference) ? x.localeCompare(y, undefined, { numeric: true }) : difference;
 };
 
+const cell = (r: FormResponse, key: string) =>
+  key === "submitted" ? r.created_at : key === "status" ? r.status : answerText(r, key);
+
 export function sortResponses(responses: FormResponse[], { key, desc }: ResponseSort) {
-  const value = (r: FormResponse) =>
-    key === "submitted" ? r.created_at : key === "status" ? r.status : answerText(r, key);
   return [...responses].sort((a, b) => {
-    const [x, y] = [value(a), value(b)];
+    const [x, y] = [cell(a, key), cell(b, key)];
     if (!x || !y) return x ? -1 : y ? 1 : 0;
     return compare(x, y) * (desc ? -1 : 1);
   });
@@ -130,7 +131,7 @@ export type QuestionSummary = {
   texts?: string[];
 };
 
-export function summarize(question: BoardQuestion, responses: FormResponse[]): QuestionSummary {
+export function summarize(question: ResponseQuestion, responses: FormResponse[]): QuestionSummary {
   const given = responses.map((r) => values(r.answers[question.id])).filter((v) => v.length);
   const answered = given.length;
   if (["short_text", "long_text", "phone", "email"].includes(question.kind))
@@ -146,8 +147,6 @@ export function summarize(question: BoardQuestion, responses: FormResponse[]): Q
 }
 const formula = /^(?![+-]?\d+(\.\d+)?$)[=+\-@\t\r][\s\S]*$/;
 export function responsesCsv(responses: FormResponse[], columns: [string, string][]) {
-  const cell = (r: FormResponse, key: string) =>
-    key === "submitted" ? r.created_at : key === "status" ? r.status : answerText(r, key);
   return (
     "\u{FEFF}" +
     Papa.unparse(
@@ -159,7 +158,7 @@ export function responsesCsv(responses: FormResponse[], columns: [string, string
     )
   );
 }
-export function memberFromAnswers(questions: BoardQuestion[], answers: FormAnswers) {
+export function memberFromAnswers(questions: ResponseQuestion[], answers: FormAnswers) {
   const first = (kind: QuestionKind) => {
     const question = questions.find((q) => q.kind === kind);
     return question ? String(answers[question.id] ?? "") : "";

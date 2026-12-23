@@ -1,6 +1,6 @@
 import { dateParts } from "@/lib/club/event-timing";
 import { contentImageUrls } from "@/lib/club/content-images";
-import { local, safeUrl } from "@/lib/club/model";
+import { fallbackAttrs, local, safeUrl } from "@/lib/club/model";
 import { itemPage } from "@/lib/club/paths";
 import { useClub } from "./club-context";
 import { ClubLink } from "./ClubContent";
@@ -88,7 +88,12 @@ export function NewsPage() {
                             {story.date.day} {story.date.month}
                           </time>
                         )}
-                        <span className="ev-entry-title">{story.title}</span>
+                        <span
+                          {...fallbackAttrs(story.item, "title", lang)}
+                          className="ev-entry-title"
+                        >
+                          {story.title}
+                        </span>
                         {story.meta && <span className="ev-entry-meta">{story.meta}</span>}
                       </span>
                     </ClubLink>

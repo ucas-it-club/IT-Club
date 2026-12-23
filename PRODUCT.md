@@ -23,7 +23,7 @@ A student-run club site that is genuinely maintained by students — content, me
 
 ## Operating Context
 
-- Arabic (RTL) is the default; English (LTR) is a toggle. Every piece of content carries both, and direction flips with the language.
+- Arabic (RTL) is the default; English (LTR) is a toggle. Content needs only one of the two: where a side is missing, the other language is shown, marked with its own language and direction. Direction flips with the language.
 - Mobile-first in practice. Assume a mid-range Android on a constrained connection.
 - Editors manage content through `/admin`, backed by Supabase Postgres with RLS, Auth and Storage. The media library compresses uploads and caps the long edge at 1600px.
 - Membership applications go to Google Sheets through Google Apps Script, which also carries the open/closed flag and the registration cap. The endpoint currently answers in ~3 s.

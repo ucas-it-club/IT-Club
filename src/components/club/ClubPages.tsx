@@ -115,7 +115,7 @@ export function DetailPage({ kind, id }: { kind: ContentCollection; id: string }
         </ol>
       </nav>
       {kind !== "events" && kind !== "news" && kind !== "members" && (
-        <Heading ar={item.title} en={item.title_en} />
+        <Heading ar={item.title} en={item.title_en} attrs={fallbackAttrs(item, "title", lang)} />
       )}
       {kind === "events" ? (
         <EventDetail event={item} lang={lang} />

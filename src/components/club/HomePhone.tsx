@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { dateParts, nextEvent } from "@/lib/club/event-timing";
 import { contentImageUrls } from "@/lib/club/content-images";
 import {
+  fallbackAttrs,
   applicationsOpen,
   isUnavailableSection,
   local,
@@ -51,7 +52,10 @@ function Card({ item, kind }: { item: Content; kind: "events" | "news" }) {
       />
       {kind === "events" && storyMark(item) === "upcoming" && <StoryBadge mark="upcoming" />}
       <span className="block p-4 text-foreground">
-        <span className="line-clamp-3 min-h-[4.125em] text-sm font-extrabold leading-snug">
+        <span
+          {...fallbackAttrs(item, "title", lang)}
+          className="line-clamp-3 min-h-[4.125em] text-sm font-extrabold leading-snug"
+        >
           {local(item, "title", lang)}
         </span>
         {date && (
@@ -108,7 +112,9 @@ export function HomePhone() {
               className="mb-4 flex min-h-11 flex-wrap items-center gap-x-1 text-sm font-bold text-muted-foreground"
             >
               {ar ? "الفعالية القادمة: " : "Next event: "}
-              <span className="text-foreground">{local(next, "title", lang)}</span>
+              <span {...fallbackAttrs(next, "title", lang)} className="text-foreground">
+                {local(next, "title", lang)}
+              </span>
             </ClubLink>
           )}
           <Row kind="events" items={events} />

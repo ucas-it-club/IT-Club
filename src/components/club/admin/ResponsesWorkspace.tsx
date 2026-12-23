@@ -32,8 +32,8 @@ import {
   sortResponses,
   summarize,
   type AnswerFilter,
-  type BoardForm,
-  type BoardQuestion,
+  type ResponseForm,
+  type ResponseQuestion,
   type FormResponse,
   type ResponseFilters,
   type ResponseSort,
@@ -53,9 +53,9 @@ import {
 
 type Lang = "ar" | "en";
 
-const formTitle = (form: BoardForm, lang: Lang) =>
+const formTitle = (form: ResponseForm, lang: Lang) =>
   pick(lang, form.title, form.title_en ?? undefined);
-const questionLabel = (q: BoardQuestion, lang: Lang) =>
+const questionLabel = (q: ResponseQuestion, lang: Lang) =>
   pick(lang, q.label, q.label_en ?? undefined);
 
 function Choice({
@@ -129,14 +129,14 @@ export function ResponsesWorkspace({ ar, role }: { ar: boolean; role: string }) 
             options={forms.data!.map((f) => [f.id, formTitle(f, lang)])}
             ar={ar}
           />
-          <Board key={form.id} form={form} ar={ar} role={role} />
+          <ResponsePanel key={form.id} form={form} ar={ar} role={role} />
         </>
       )}
     </section>
   );
 }
 
-function Board({ form, ar, role }: { form: BoardForm; ar: boolean; role: string }) {
+function ResponsePanel({ form, ar, role }: { form: ResponseForm; ar: boolean; role: string }) {
   const lang: Lang = ar ? "ar" : "en";
   const t = inLang(lang);
   const queryClient = useQueryClient();
@@ -624,7 +624,7 @@ export function ResponseSummary({
   responses,
   ar,
 }: {
-  questions: BoardQuestion[];
+  questions: ResponseQuestion[];
   responses: FormResponse[];
   ar: boolean;
 }) {
@@ -684,7 +684,7 @@ function AddMember({
   role,
   onAdded,
 }: {
-  form: BoardForm;
+  form: ResponseForm;
   response: FormResponse;
   ar: boolean;
   role: string;

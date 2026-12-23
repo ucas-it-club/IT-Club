@@ -127,5 +127,13 @@ test("an Arabic page shows an English-only event, marked as English", async () =
 test("an English page shows an Arabic-only partner under its Arabic name", async () => {
   const partner = { id: "p", title: "شريك", title_en: "", description: "وصف", description_en: "" };
   const markup = await renderPage("/en/partners/1", club({ partners: [partner] }));
-  assert.match(markup, /<h1[^>]*>شريك<\/h1>/);
+  assert.match(markup, /<h1[^>]*lang="ar"[^>]*dir="rtl"[^>]*>\s*شريك\s*<\/h1>/);
+});
+
+test("list and home cards mark fallback-language text", async () => {
+  const partner = { id: "p", title: "شريك", title_en: "", description: "وصف", description_en: "" };
+  const list = await renderPage("/en/partners", club({ partners: [partner] }));
+  assert.match(list, /<h2[^>]*lang="ar"[^>]*dir="rtl"[^>]*>(<[^>]*>)*شريك/);
+  const home = await renderPage("/", club({ events: [event] }));
+  assert.match(home, /<span[^>]*lang="en"[^>]*dir="ltr"[^>]*>Git workshop<\/span>/);
 });

@@ -8,7 +8,7 @@ import {
   Smartphone,
   type LucideIcon,
 } from "lucide-react";
-import { categories, local } from "@/lib/club/model";
+import { fallbackAttrs, categories, local } from "@/lib/club/model";
 import { countOf, nouns } from "@/lib/club/count";
 import { dateParts } from "@/lib/club/event-timing";
 import { contentImageUrls } from "@/lib/club/content-images";
@@ -121,7 +121,9 @@ function Innovate() {
                 <span className="about-row-meta">
                   {day && `${day.day} ${day.month} ${day.year}`}
                 </span>
-                <span className="about-row-title">{local(event, "title", lang)}</span>
+                <span {...fallbackAttrs(event, "title", lang)} className="about-row-title">
+                  {local(event, "title", lang)}
+                </span>
               </ClubLink>
             </li>
           );
