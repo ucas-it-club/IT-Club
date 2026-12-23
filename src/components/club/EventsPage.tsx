@@ -12,12 +12,11 @@ import { PageHero } from "./PageHero";
 function useEvents() {
   const { lang, data } = useClub();
   const ar = lang === "ar";
-  const both = (a?: string, e?: string) => (ar ? a : e) || a || "";
   const slider = storyEvents(data.events);
   const archive = slider.archive.map((item) => ({
     item,
     title: local(item, "title", lang),
-    type: both(item.eventType, item.eventType_en),
+    type: local(item, "eventType", lang),
     by: eventPeople(item, "presenter")
       .map((person) => personField(person, "name", lang))
       .join(ar ? "، " : ", "),

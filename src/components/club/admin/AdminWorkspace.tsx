@@ -35,7 +35,7 @@ import {
 import { loadPublic } from "@/lib/club/public-api";
 import { isCollection } from "@/lib/club/page-route";
 import { matchesArticleSearch, normalizeAdminSearch } from "@/lib/club/admin-search";
-import { collections, labels, type Content, type ContentCollection } from "@/lib/club/model";
+import { collections, labels, local, type Content, type ContentCollection } from "@/lib/club/model";
 import { BrandButton } from "@/components/club/BrandButton";
 import { MemberTable } from "./MemberTable";
 import { MemberImport } from "./MemberImport";
@@ -559,7 +559,7 @@ export function AdminWorkspace({
                       >
                         <div>
                           <h3 className="break-words font-extrabold">
-                            {ar ? item.title : item.title_en}
+                            {local(item, "title", lang)}
                           </h3>
                           {item.date && (
                             <p className="mt-1 text-xs text-muted-foreground">{item.date}</p>
@@ -574,7 +574,7 @@ export function AdminWorkspace({
                             {ar ? "تعديل" : "Edit"}
                           </BrandButton>
                           <DeleteButton
-                            label={ar ? item.title : item.title_en || item.title}
+                            label={local(item, "title", lang)}
                             onDelete={() => run(() => deleteContent(activeCollection, item.id))}
                           />
                         </div>

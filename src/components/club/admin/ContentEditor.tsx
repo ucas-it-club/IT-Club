@@ -28,6 +28,7 @@ import {
   contentSchema,
   defaultEventRegistration,
   eventPeople,
+  local,
   membershipLength,
   publicPeople,
   safeUrl,
@@ -170,7 +171,9 @@ export function ContentEditor({
 
     if (!parsed.success) {
       setError(
-        ar ? "أدخل العنوان والوصف باللغتين." : "Enter the title and description in both languages.",
+        ar
+          ? "أدخل العنوان والوصف بالعربية أو الإنجليزية (حرفان على الأقل)."
+          : "Enter the title and description in Arabic or English (at least 2 characters).",
       );
 
       return;
@@ -608,7 +611,6 @@ export function ContentEditor({
                   <span className="mb-2 block">{ar ? a : en}</span>
                   <Input
                     name={key}
-                    required
                     minLength={2}
                     maxLength={maxLength}
                     defaultValue={item?.[key] || ""}
@@ -676,7 +678,7 @@ export function ContentEditor({
                         }
                         className="size-4 accent-primary"
                       />
-                      <span>{ar ? partner.title : partner.title_en}</span>
+                      <span>{local(partner, "title", lang)}</span>
                     </label>
                   ))}
                 </div>

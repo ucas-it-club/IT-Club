@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { CalendarDays, ExternalLink } from "lucide-react";
 import logo from "@/assets/ucas-logo.webp";
 import { hrefOf, itemPage } from "@/lib/club/paths";
-import { local, safeUrl, type Content, type ContentCollection } from "@/lib/club/model";
+import { local, pick, safeUrl, type Content, type ContentCollection } from "@/lib/club/model";
 import { eventDisplayStatus } from "@/lib/club/event-timing";
 import { contentImageUrls } from "@/lib/club/content-images";
 import { plainRichText } from "@/lib/club/rich-text";
@@ -54,9 +54,7 @@ export function Heading({ ar, en, children }: { ar: string; en: string; children
   return (
     <div className="mb-10 text-center">
       <p className="text-sm font-bold text-primary">UCAS IT CLUB</p>
-      <h1 className="mt-3 text-3xl font-black text-primary sm:text-5xl">
-        {lang === "ar" ? ar : en}
-      </h1>
+      <h1 className="mt-3 text-3xl font-black text-primary sm:text-5xl">{pick(lang, ar, en)}</h1>
       {children && (
         <div className="mx-auto mt-5 max-w-2xl text-base leading-loose text-muted-foreground">
           {children}
@@ -171,7 +169,7 @@ export function ContentCard({
         )}
         {partner ? (
           <div className="mt-auto pt-5">
-            {item.partnershipType && (
+            {local(item, "partnershipType", lang) && (
               <p className="mb-3 inline-flex rounded-full bg-brand-gradient-soft px-3 py-1 text-sm font-bold text-primary">
                 {local(item, "partnershipType", lang)}
               </p>

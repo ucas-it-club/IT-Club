@@ -179,7 +179,7 @@ const strategies: Record<ContentCollection, ContentEditorStrategy> = {
     },
     afterSave: async (id, content) => {
       if (content.status === "upcoming" && content.eventRegistration?.enabled) {
-        await ensureEventSheet(id, content.title);
+        await ensureEventSheet(id, content.title || content.title_en);
       }
     },
   },

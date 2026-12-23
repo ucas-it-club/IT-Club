@@ -342,7 +342,13 @@ export async function loadPublic(f: Fetcher = fetch, callerSignal?: AbortSignal)
       data[kind].push({
         ...(kind === "events" || kind === "news"
           ? articleFromRow(kind, row)
-          : (fromColumns(kind, row) as Omit<Content, "id">)),
+          : ({
+              title: "",
+              title_en: "",
+              description: "",
+              description_en: "",
+              ...fromColumns(kind, row),
+            } as Omit<Content, "id">)),
         id: String(row["id"]),
         ...(typeof row["slug"] === "string" ? { slug: row["slug"] } : {}),
         createdAt: String(row["created_at"] ?? ""),

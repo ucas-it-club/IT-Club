@@ -10,7 +10,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { loadNews, signOut, watchQuery } from "@/lib/club/supabase";
 import { matchesArticleSearch } from "@/lib/club/admin-search";
-import type { Content } from "@/lib/club/model";
+import { local, type Content } from "@/lib/club/model";
 
 export function NewsWorkspace({ standalone = false }: { standalone?: boolean }) {
   const { lang } = useClub();
@@ -164,7 +164,7 @@ export function NewsWorkspace({ standalone = false }: { standalone?: boolean }) 
                     className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border p-5"
                   >
                     <div>
-                      <h2 className="font-bold">{ar ? item.title : item.title_en}</h2>
+                      <h2 className="font-bold">{local(item, "title", lang)}</h2>
                       <Badge variant="outline">
                         {item.publicationStatus === "published"
                           ? ar

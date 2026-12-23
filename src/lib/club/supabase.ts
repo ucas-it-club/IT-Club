@@ -13,6 +13,7 @@ import {
 } from "./public-api";
 import { prepareImage } from "./images";
 import {
+  blankPairsToNull,
   contentSchema,
   type Content,
   type ContentCollection,
@@ -150,9 +151,9 @@ export async function saveContent(
   contentSchema.parse(content);
 
   const values: Record<string, unknown> = {
-    ...(kind === "events" || kind === "news"
-      ? articleToRow(kind, content)
-      : toColumns(kind, content)),
+    ...blankPairsToNull(
+      kind === "events" || kind === "news" ? articleToRow(kind, content) : toColumns(kind, content),
+    ),
     ...(kind === "members" ? toColumns("memberRecord", content) : {}),
     ...(kind === "news" ? { publication_status: publicationStatus ?? "draft" } : {}),
     ...(slug === undefined ? {} : { slug }),
@@ -256,7 +257,11 @@ export async function loadMemberSkills() {
     rows("club_members", "id", "id", "id,software"),
   ]);
   return {
-    skills: skills as unknown as Skill[],
+    skills: skills.map((row) => ({
+      id: String(row["id"]),
+      name: String(row["name"] ?? ""),
+      name_en: String(row["name_en"] ?? ""),
+    })) as Skill[],
     levels: levels as unknown as MemberSkill[],
     software: Object.fromEntries(
       software.map((row) => [String(row["id"]), String(row["software"] ?? "")]),
@@ -274,12 +279,10 @@ export async function saveMemberSkills(memberId: string, value: MemberSkillsSave
 }
 
 export async function saveSkill(skill: Omit<Skill, "id"> & { id?: string | undefined }) {
+  const row = blankPairsToNull({ name: skill.name, name_en: skill.name_en });
   const { error } = skill.id
-    ? await supabase()
-        .from("club_skills")
-        .update({ name: skill.name, name_en: skill.name_en })
-        .eq("id", skill.id)
-    : await supabase().from("club_skills").insert({ name: skill.name, name_en: skill.name_en });
+    ? await supabase().from("club_skills").update(row).eq("id", skill.id)
+    : await supabase().from("club_skills").insert(row);
   check(error);
 }
 

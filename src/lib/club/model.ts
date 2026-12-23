@@ -7,6 +7,30 @@ const visibleContent = (value: string) =>
     .replace(/&(nbsp|#160);/gi, " ")
     .trim();
 
+const pairColumns = [
+  "title",
+  "title_en",
+  "description",
+  "description_en",
+  "summary",
+  "summary_en",
+  "event_type",
+  "event_type_en",
+  "name",
+  "name_en",
+];
+
+export function blankPairsToNull<T extends Record<string, unknown>>(row: T): T {
+  return Object.fromEntries(
+    Object.entries(row).map(([key, value]) => [
+      key,
+      pairColumns.includes(key) && typeof value === "string" && !visibleContent(value)
+        ? null
+        : value,
+    ]),
+  ) as T;
+}
+
 export const collections = ["members", "events", "news", "partners"] as const;
 
 export type ContentCollection = (typeof collections)[number];
@@ -132,11 +156,14 @@ export function publicPeople(people: EventPerson[]): EventPerson[] {
     .map(({ details: _d, hours: _h, proofUrl: _p, approvedBy: _a, ...person }) => person);
 }
 
-export function personField(person: EventPerson, key: "name" | "bio", lang: Lang) {
-  const arabic = person[key]?.trim() || "";
-  const english = person[`${key}_en`]?.trim() || "";
+export function pick(lang: Lang, ar: string | undefined, en: string | undefined) {
+  const [first, second] = lang === "en" ? [en, ar] : [ar, en];
 
-  return lang === "en" ? english || arabic : arabic || english;
+  return (first?.trim() ? first : second?.trim() ? second : "") || "";
+}
+
+export function personField(person: EventPerson, key: "name" | "bio", lang: Lang) {
+  return pick(lang, person[key], person[`${key}_en`]).trim();
 }
 
 export const maxEventPeople = 6;
@@ -172,14 +199,21 @@ export const defaultEventRegistration: EventRegistration = {
   attendanceEnabled: true,
 };
 
+const side = z
+  .string()
+  .trim()
+  .max(100)
+  .refine((value) => value === "" || value.length >= 2);
+
 export const eventDetailsSchema = z
   .object({
     eventTime: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
     durationMinutes: z.coerce.number().int().min(1).max(1440),
-    eventType: z.string().trim().min(2).max(100),
-    eventType_en: z.string().trim().min(2).max(100),
+    eventType: side,
+    eventType_en: side,
   })
-  .strict();
+  .strict()
+  .refine((value) => value.eventType || value.eventType_en, { path: ["eventType"] });
 
 export const eventSignupSchema = z
   .object({
@@ -261,12 +295,26 @@ export const committees = [
   ["activities", "الأنشطة", "Activities"],
 ] as const;
 
-export function local(
-  item: Content,
-  key: "title" | "description" | "role" | "partnershipType",
-  lang: Lang,
-) {
-  return (lang === "en" ? item[`${key}_en`] : item[key]) || item[key] || "";
+type PairKey = "title" | "description" | "summary" | "role" | "partnershipType" | "eventType";
+
+export function local(item: Content, key: PairKey, lang: Lang) {
+  return pick(lang, item[key], item[`${key}_en`]);
+}
+
+export function shownLang(item: Content, key: PairKey, lang: Lang): Lang {
+  const own = lang === "en" ? item[`${key}_en`] : item[key];
+
+  if (own?.trim() || !local(item, key, lang)) return lang;
+
+  return lang === "en" ? "ar" : "en";
+}
+
+export function fallbackAttrs(item: Content, key: PairKey, lang: Lang) {
+  const shown = shownLang(item, key, lang);
+
+  const dir: "rtl" | "ltr" = shown === "ar" ? "rtl" : "ltr";
+
+  return shown === lang ? {} : { lang: shown, dir };
 }
 
 export function safeUrl(value: string | undefined) {
@@ -456,20 +504,28 @@ export function findItem(
   return undefined;
 }
 
+const titleSide = z
+  .string()
+  .trim()
+  .max(200)
+  .refine((value) => value === "" || value.length >= 2);
+
+const descriptionSide = z
+  .string()
+  .trim()
+  .max(20000)
+  .refine((value) => visibleContent(value).length !== 1);
+
 export const contentSchema = z
   .object({
     displayOrder: z.number().int().min(1).max(9999).optional(),
-    title: text,
-    title_en: text,
-    description: z
-      .string()
-      .trim()
-      .max(20000)
-      .refine((value) => visibleContent(value).length >= 2),
-    description_en: z
-      .string()
-      .trim()
-      .max(20000)
-      .refine((value) => visibleContent(value).length >= 2),
+    title: titleSide,
+    title_en: titleSide,
+    description: descriptionSide,
+    description_en: descriptionSide,
   })
-  .passthrough();
+  .passthrough()
+  .refine((value) => value.title || value.title_en, { path: ["title"] })
+  .refine((value) => visibleContent(value.description) || visibleContent(value.description_en), {
+    path: ["description"],
+  });

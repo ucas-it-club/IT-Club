@@ -1,4 +1,4 @@
-import { committees, type Content } from "@/lib/club/model";
+import { committees, pick, type Content } from "@/lib/club/model";
 import {
   Table,
   TableHeader,
@@ -54,7 +54,7 @@ export function MemberTable({
                   />
                 )}
                 <span className="font-bold">
-                  {ar ? member.title : member.title_en || member.title}
+                  {pick(ar ? "ar" : "en", member.title, member.title_en)}
                 </span>
               </div>
             </TableCell>
@@ -65,7 +65,7 @@ export function MemberTable({
                   : "Administrative board"
                 : committees.find(([key]) => key === member.committee)?.[ar ? 1 : 2] || "—"}
             </TableCell>
-            <TableCell>{(ar ? member.role : member.role_en) || "—"}</TableCell>
+            <TableCell>{pick(ar ? "ar" : "en", member.role, member.role_en) || "—"}</TableCell>
             <TableCell>
               <div className="flex gap-2">
                 <BrandButton variant="outline" size="sm" onClick={() => onEdit(member)}>
@@ -74,7 +74,7 @@ export function MemberTable({
                 </BrandButton>
                 {canDelete && (
                   <DeleteButton
-                    label={ar ? member.title : member.title_en || member.title}
+                    label={pick(ar ? "ar" : "en", member.title, member.title_en)}
                     onDelete={() => onDelete(member.id)}
                   />
                 )}

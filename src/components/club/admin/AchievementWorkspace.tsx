@@ -21,6 +21,7 @@ import {
   type AchievementCommittee,
   type AchievementType,
 } from "@/lib/club/achievements";
+import { pick } from "@/lib/club/model";
 
 const committeeLabels: Record<AchievementCommittee, [string, string]> = {
   club: ["إنجاز عام للنادي", "Club-wide"],
@@ -133,12 +134,15 @@ function downloadWord(items: Achievement[], ar: boolean) {
       const committee = ar
         ? committeeLabels[item.committee][0]
         : committeeLabels[item.committee][1];
-      const name = ar ? item.title : item.title_en;
+      const lang = ar ? "ar" : "en";
+      const name = pick(lang, item.title, item.title_en);
+      const summary = pick(lang, item.summary, item.summary_en);
+      const participants = pick(lang, item.participants, item.participants_en) || "—";
       const requirements = Object.entries(ar ? item.requirements || {} : item.requirements_en || {})
         .filter(([, value]) => value.trim())
         .map(([key, value]) => `<tr><th>${escapeHtml(key)}</th><td>${escapeHtml(value)}</td></tr>`)
         .join("");
-      return `<section><h2>${escapeHtml(name)}</h2><p><b>${ar ? "النوع" : "Type"}:</b> ${labels} &nbsp; <b>${ar ? "اللجنة" : "Committee"}:</b> ${committee} &nbsp; <b>${ar ? "التاريخ" : "Date"}:</b> ${escapeHtml(item.date)}</p><p>${escapeHtml(ar ? item.summary : item.summary_en)}</p><p><b>${ar ? "المشاركون" : "Participants"}:</b> ${escapeHtml(ar ? item.participants || "—" : item.participants_en || "—")}</p>${requirements ? `<table>${requirements}</table>` : ""}</section>`;
+      return `<section><h2>${escapeHtml(name)}</h2><p><b>${ar ? "النوع" : "Type"}:</b> ${labels} &nbsp; <b>${ar ? "اللجنة" : "Committee"}:</b> ${committee} &nbsp; <b>${ar ? "التاريخ" : "Date"}:</b> ${escapeHtml(item.date)}</p><p>${escapeHtml(summary)}</p><p><b>${ar ? "المشاركون" : "Participants"}:</b> ${escapeHtml(participants)}</p>${requirements ? `<table>${requirements}</table>` : ""}</section>`;
     })
     .join("");
   const html = `<!doctype html><html dir="${ar ? "rtl" : "ltr"}"><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;line-height:1.8;margin:2cm;color:#172033}h1{text-align:center;color:#4338ca}h2{border-bottom:2px solid #e0e7ff;padding-bottom:6px;color:#312e81}section{page-break-inside:avoid;margin-bottom:28px}table{border-collapse:collapse;width:100%;margin-top:10px}th,td{border:1px solid #cbd5e1;padding:7px;text-align:${ar ? "right" : "left"}}th{background:#eef2ff}</style></head><body><h1>${title}</h1><p>${ar ? "تقرير شامل بالإنجازات المسجلة" : "Complete report of recorded achievements"}</p>${sections}</body></html>`;
@@ -200,15 +204,19 @@ export function AchievementWorkspace({ role, ar }: { role: string; ar: boolean }
         [key]: value,
       },
     }));
+  const missingText = () => {
+    const missing =
+      !pick("ar", form.title, form.title_en) || !pick("ar", form.summary, form.summary_en);
+    if (missing)
+      setNotice(
+        ar
+          ? "أدخل الاسم والوصف بالعربية أو الإنجليزية."
+          : "Enter the title and description in Arabic or English.",
+      );
+    return missing;
+  };
   const save = async () => {
-    if (
-      !form.title.trim() ||
-      !form.title_en.trim() ||
-      !form.summary.trim() ||
-      !form.summary_en.trim() ||
-      !canManage(role, form.committee)
-    )
-      return;
+    if (!canManage(role, form.committee) || missingText()) return;
     try {
       const { id: _id, ...payload } = form;
       await saveAchievement(payload);
@@ -220,7 +228,7 @@ export function AchievementWorkspace({ role, ar }: { role: string; ar: boolean }
     }
   };
   const update = async () => {
-    if (!form.id || !canManage(role, form.committee)) return;
+    if (!form.id || !canManage(role, form.committee) || missingText()) return;
     try {
       const { id: _id, ...payload } = form;
       await saveAchievement(payload, form.id);
@@ -448,7 +456,9 @@ export function AchievementWorkspace({ role, ar }: { role: string; ar: boolean }
                   <Trophy size={22} />
                 </div>
                 <div>
-                  <h3 className="font-black">{ar ? item.title : item.title_en}</h3>
+                  <h3 className="font-black">
+                    {pick(ar ? "ar" : "en", item.title, item.title_en)}
+                  </h3>
                   <p className="mt-1 text-sm text-muted-foreground">
                     {ar ? typeLabels[item.type][0] : typeLabels[item.type][1]} ·{" "}
                     {ar ? committeeLabels[item.committee][0] : committeeLabels[item.committee][1]} ·{" "}
@@ -460,10 +470,10 @@ export function AchievementWorkspace({ role, ar }: { role: string; ar: boolean }
                 {item.status === "approved" ? (ar ? "معتمد" : "Approved") : ar ? "مسودة" : "Draft"}
               </span>
             </div>
-            <p className="mt-4 text-sm">{ar ? item.summary : item.summary_en}</p>
+            <p className="mt-4 text-sm">{pick(ar ? "ar" : "en", item.summary, item.summary_en)}</p>
             <p className="mt-3 text-xs text-muted-foreground">
               {ar ? "المشاركون" : "Participants"}:{" "}
-              {ar ? item.participants || "—" : item.participants_en || "—"}
+              {pick(ar ? "ar" : "en", item.participants, item.participants_en) || "—"}
             </p>
             <div className="mt-4 flex gap-2">
               <BrandButton size="sm" variant="outline" onClick={() => openEditor(item)}>
@@ -471,7 +481,7 @@ export function AchievementWorkspace({ role, ar }: { role: string; ar: boolean }
                 {ar ? "تعديل" : "Edit"}
               </BrandButton>
               <DeleteButton
-                label={ar ? item.title : item.title_en}
+                label={pick(ar ? "ar" : "en", item.title, item.title_en)}
                 onDelete={async () => {
                   await removeAchievement(item.id);
                   setItems((current) => current.filter((entry) => entry.id !== item.id));

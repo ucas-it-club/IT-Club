@@ -48,7 +48,7 @@ export function HomeTimeline() {
       <ol className="tl-line">
         {steps.map((event) => {
           const date = dateParts(event.date, lang);
-          const type = (ar ? event.eventType : event.eventType_en) || event.eventType;
+          const type = local(event, "eventType", lang);
 
           return (
             <li key={event.id}>

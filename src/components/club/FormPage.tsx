@@ -13,6 +13,7 @@ import {
   type FormQuestion,
   type PublicForm,
 } from "@/lib/club/forms";
+import { pick } from "@/lib/club/model";
 
 const control =
   "w-full rounded-md border border-input bg-background px-3 py-2 text-base font-normal";
@@ -20,7 +21,7 @@ const control =
 export function FormPage({ slug }: { slug: string }) {
   const { lang } = useClub();
   const ar = lang === "ar";
-  const pick = (a: string | undefined, e: string | undefined) => (ar ? a : e || a) ?? "";
+  const shown = (a: string | undefined, e: string | undefined) => pick(lang, a, e);
   const [form, setForm] = useState<PublicForm | null | undefined>();
   const [loadFailed, setLoadFailed] = useState(false);
   const [dials, setDials] = useState<Record<string, string>>({});
@@ -161,16 +162,16 @@ export function FormPage({ slug }: { slug: string }) {
   return (
     <section className="mx-auto max-w-2xl py-8 sm:py-12" aria-labelledby="form-heading">
       <h1 id="form-heading" className="text-3xl font-black sm:text-4xl">
-        {pick(form.title, form.title_en)}
+        {shown(form.title, form.title_en)}
       </h1>
-      {form.description && (
+      {shown(form.description, form.description_en) && (
         <p className="mt-3 whitespace-pre-line leading-8 text-muted-foreground">
-          {pick(form.description, form.description_en)}
+          {shown(form.description, form.description_en)}
         </p>
       )}
       {form.state !== "open" ? (
         <p role="status" className="mt-8 rounded-2xl border border-border bg-card p-6">
-          {pick(form.closed_message, form.closed_message_en) ||
+          {shown(form.closed_message, form.closed_message_en) ||
             (ar ? "هذا النموذج لا يستقبل ردودًا الآن." : "This form is not taking responses.")}
         </p>
       ) : thanks !== undefined ? (
@@ -185,7 +186,7 @@ export function FormPage({ slug }: { slug: string }) {
       ) : (
         <form method="post" onSubmit={(e) => void submit(e)} className="mt-8 space-y-6">
           {form.questions?.map((q) => {
-            const help = pick(q.help, q.help_en);
+            const help = shown(q.help, q.help_en);
             const group =
               q.kind === "multiple_choice" || q.kind === "checkboxes" || q.kind === "scale";
             const Tag = group ? "fieldset" : "label";
@@ -193,7 +194,7 @@ export function FormPage({ slug }: { slug: string }) {
             return (
               <Tag key={q.id} className="block text-sm font-bold">
                 <Title className="mb-2 block">
-                  {pick(q.label, q.label_en)}
+                  {shown(q.label, q.label_en)}
                   {q.required && (
                     <span aria-hidden="true" className="ms-1 text-destructive">
                       *

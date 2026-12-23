@@ -2,6 +2,8 @@ import { useState, type ReactNode } from "react";
 import { CalendarDays, Clock3, Github, Hourglass, Linkedin, Tag, UserRound } from "lucide-react";
 import {
   eventPeople,
+  fallbackAttrs,
+  local,
   personField,
   safeUrl,
   type Content,
@@ -29,21 +31,6 @@ import { EventRegistrationForm } from "./EventRegistrationForm";
 import { RichText } from "./RichText";
 import { ClubLink } from "./ClubContent";
 import { useClub } from "./club-context";
-
-function localizedEventField(
-  event: Content,
-  arabicKey: keyof Content,
-  englishKey: keyof Content,
-  lang: Lang,
-) {
-  const preferred = lang === "en" ? event[englishKey] : event[arabicKey];
-  const fallback = event[arabicKey];
-  return typeof preferred === "string"
-    ? preferred.trim()
-    : typeof fallback === "string"
-      ? fallback.trim()
-      : "";
-}
 
 function formattedEventDate(date: string | undefined, lang: Lang) {
   if (!date) return "";
@@ -290,7 +277,8 @@ export function EventDetail({
   const registrationAvailable = eventRegistrationIsAvailable(event);
   const ended = eventHasEnded(event);
   const displayStatus = eventDisplayStatus(event);
-  const eventType = localizedEventField(event, "eventType", "eventType_en", lang);
+  const eventType = local(event, "eventType", lang);
+  const title = local(event, "title", lang);
   const unavailable = ar ? "يُحدّد لاحقًا" : "To be announced";
 
   const facts = [
@@ -329,7 +317,7 @@ export function EventDetail({
               {cover ? (
                 <img
                   src={cover}
-                  alt={event.title_en && lang === "en" ? event.title_en : event.title}
+                  alt={title}
                   width={1200}
                   height={675}
                   className="aspect-video w-full object-cover"
@@ -337,7 +325,7 @@ export function EventDetail({
               ) : (
                 <>
                   <ContentImage
-                    alt={event.title_en && lang === "en" ? event.title_en : event.title}
+                    alt={title}
                     lang={lang}
                     className="aspect-video w-full object-cover"
                   />
@@ -370,17 +358,19 @@ export function EventDetail({
                 {displayStatus === "past" ? (ar ? "سابقة" : "Past") : ar ? "قادمة" : "Upcoming"}
               </span>
             )}
-            <h1 className="text-xl font-black text-primary sm:text-3xl">
-              {lang === "en" ? event.title_en || event.title : event.title}
+            <h1
+              {...fallbackAttrs(event, "title", lang)}
+              className="text-xl font-black text-primary sm:text-3xl"
+            >
+              {title}
             </h1>
             <section aria-labelledby={`event-about-${event.id}`}>
               <h2 id={`event-about-${event.id}`} className="club-rule text-2xl font-black">
                 {ar ? "عن الفعالية" : "About the event"}
               </h2>
               <RichText
-                value={
-                  lang === "en" ? event.description_en || event.description : event.description
-                }
+                value={local(event, "description", lang)}
+                {...fallbackAttrs(event, "description", lang)}
                 className="mt-4 text-base leading-loose text-foreground"
               />
             </section>
@@ -419,7 +409,7 @@ export function EventDetail({
                 <img
                   key={url}
                   src={url}
-                  alt={`${event.title_en && lang === "en" ? event.title_en : event.title} — ${index + 2}`}
+                  alt={`${title} — ${index + 2}`}
                   width={800}
                   height={450}
                   loading="lazy"

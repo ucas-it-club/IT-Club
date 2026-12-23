@@ -2,6 +2,7 @@ import { CalendarDays, ExternalLink, Users, Github, Linkedin } from "lucide-reac
 import { HeroSection } from "@/components/ui/hero-section-4";
 import logo from "@/assets/ucas-logo.webp";
 import {
+  fallbackAttrs,
   findItem,
   labels,
   local,
@@ -131,7 +132,10 @@ export function DetailPage({ kind, id }: { kind: ContentCollection; id: string }
               className={`aspect-[3/4] w-full max-w-[232px] rounded-2xl ${photo ? "image-outline object-cover object-top" : "object-contain bg-brand-gradient-soft p-4"}`}
             />
             <div className="min-w-0">
-              <h1 className="break-words text-2xl font-black leading-relaxed sm:text-3xl">
+              <h1
+                {...fallbackAttrs(item, "title", lang)}
+                className="break-words text-2xl font-black leading-relaxed sm:text-3xl"
+              >
                 {local(item, "title", lang)}
               </h1>
               <p className="mt-3 text-base text-muted-foreground">
@@ -140,6 +144,7 @@ export function DetailPage({ kind, id }: { kind: ContentCollection; id: string }
               </p>
               <RichText
                 value={local(item, "description", lang)}
+                {...fallbackAttrs(item, "description", lang)}
                 className="mt-5 text-base leading-loose"
               />
               <div className="mt-6 flex flex-wrap items-center gap-5">
@@ -185,9 +190,12 @@ export function DetailPage({ kind, id }: { kind: ContentCollection; id: string }
               {item.date}
             </time>
           )}
-          {item.role && <p className="font-bold text-primary">{local(item, "role", lang)}</p>}
+          {local(item, "role", lang) && (
+            <p className="font-bold text-primary">{local(item, "role", lang)}</p>
+          )}
           <RichText
             value={local(item, "description", lang)}
+            {...fallbackAttrs(item, "description", lang)}
             className="mt-5 text-base leading-loose text-muted-foreground"
           />
           <div className="mt-8 grid gap-5 sm:grid-cols-2">
