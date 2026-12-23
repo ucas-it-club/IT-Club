@@ -52,8 +52,8 @@ export function EventRegistrationForm({ event }: { event: Content }) {
   }
 
   return (
-    <section className="mt-12" aria-labelledby={`event-registration-${event.id}`}>
-      <div className="club-panel mx-auto max-w-2xl p-6 sm:p-10">
+    <section className="mt-4" aria-labelledby={`event-registration-${event.id}`}>
+      <div className="club-shape bg-background/60 p-4 sm:p-8">
         <div className="text-center">
           <span className="inline-flex rounded-full bg-brand-gradient-soft px-4 py-1.5 text-sm font-bold text-primary">
             {ar ? "فعالية قادمة" : "Upcoming event"}

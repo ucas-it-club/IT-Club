@@ -340,6 +340,7 @@ export function EventDetail({
                 : "Register for the event"}
           </BrandButton>
         )}
+        {registrationAvailable && registrationOpen && <EventRegistrationForm event={event} />}
 
         <section aria-labelledby={`event-about-${event.id}`} className="mt-8">
           <h2 id={`event-about-${event.id}`} className="club-rule text-xl font-black">
@@ -372,8 +373,6 @@ export function EventDetail({
           </section>
         )}
       </article>
-
-      {registrationAvailable && registrationOpen && <EventRegistrationForm event={event} />}
     </>
   );
 }
