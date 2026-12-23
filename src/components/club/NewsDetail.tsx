@@ -1,6 +1,6 @@
 import { CalendarDays, UserRound } from "lucide-react";
-import { local, type Content, type Lang } from "@/lib/club/model";
-import { contentImageUrls } from "@/lib/club/google-drive";
+import { fallbackAttrs, local, type Content, type Lang } from "@/lib/club/model";
+import { contentImageUrls } from "@/lib/club/content-images";
 import { siteName } from "@/lib/club/seo";
 import { ClubLink } from "./ClubContent";
 import { ContentImage } from "./ContentImage";
@@ -56,7 +56,12 @@ export function NewsDetail({
         </figure>
 
         <header className="lg:col-start-1 lg:row-start-1">
-          <h1 className="text-xl font-black text-primary sm:text-3xl">{title}</h1>
+          <h1
+            {...fallbackAttrs(news, "title", lang)}
+            className="text-xl font-black text-primary sm:text-3xl"
+          >
+            {title}
+          </h1>
 
           <div className="mt-6 flex flex-wrap gap-x-5 gap-y-3 text-sm font-bold text-muted-foreground">
             {news.date && (
@@ -78,6 +83,7 @@ export function NewsDetail({
 
       <RichText
         value={local(news, "description", lang)}
+        {...fallbackAttrs(news, "description", lang)}
         className="mt-8 border-t border-border pt-7 text-base leading-loose text-foreground lg:columns-2 lg:gap-12 lg:[column-fill:balance] [&_h2]:break-after-avoid-column [&_h2]:break-inside-avoid-column [&_h3]:break-after-avoid-column [&_h3]:break-inside-avoid-column"
       />
 

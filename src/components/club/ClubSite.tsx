@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link, useLocation, useRouter } from "@tanstack/react-router";
 import { Menu, Moon, Sun, X } from "lucide-react";
 import logo from "@/assets/ucas-logo.webp";
 import { collections, isUnavailableSection, type ContentCollection } from "@/lib/club/model";
@@ -7,10 +7,17 @@ import { otherLangHref, pageOf } from "@/lib/club/paths";
 import { readTheme, THEME_COOKIE, writePrefCookie } from "@/lib/club/prefs";
 import { ClubProvider } from "./ClubProvider";
 import { useClub } from "./club-context";
+import { AboutPage, DetailPage, HomePage, ListingPage } from "./ClubPages";
+import { ContactPage } from "./ContactPage";
+import { FeedbackPage } from "./FeedbackPage";
+import { FormPage } from "./FormPage";
+import { PrivacyPage } from "./PrivacyPage";
 import { ClubLink, Heading } from "./ClubContent";
 import { FloatingJoin } from "./FloatingJoin";
 import { IconSwap } from "./IconSwap";
 import { PrivacyNotice } from "./PrivacyNotice";
+import { ScrollbarReveal } from "./ScrollbarReveal";
+import { switchLanguage, switchTheme } from "./switch-transitions";
 import { SiteFooter } from "./SiteFooter";
 import { SiteBackground } from "./SiteBackground";
 import { SiteStatus } from "./SiteStatus";
@@ -21,29 +28,6 @@ const AdminPanel = lazy(() =>
 const JoinForm = lazy(() =>
   import("./CommitteeForm").then((module) => ({ default: module.CommitteeForm })),
 );
-const HomePage = lazy(() => import("./ClubPages").then((module) => ({ default: module.HomePage })));
-const AboutPage = lazy(() =>
-  import("./ClubPages").then((module) => ({ default: module.AboutPage })),
-);
-const ListingPage = lazy(() =>
-  import("./ClubPages").then((module) => ({ default: module.ListingPage })),
-);
-const DetailPage = lazy(() =>
-  import("./ClubPages").then((module) => ({ default: module.DetailPage })),
-);
-const ContactPage = lazy(() =>
-  import("./ContactPage").then((module) => ({ default: module.ContactPage })),
-);
-const PrivacyPage = lazy(() =>
-  import("./PrivacyPage").then((module) => ({ default: module.PrivacyPage })),
-);
-
-const FeedbackPage = lazy(() =>
-  import("./FeedbackPage").then((module) => ({ default: module.FeedbackPage })),
-);
-
-const FormPage = lazy(() => import("./FormPage").then((module) => ({ default: module.FormPage })));
-
 const AskPage = lazy(() => import("./AskPage").then((module) => ({ default: module.AskPage })));
 
 const navigationItems = [
@@ -82,6 +66,7 @@ function useTheme() {
 
 function SiteHeader({ status }: { status: boolean }) {
   const location = useLocation();
+  const router = useRouter();
   const { lang, loading, error, data, settings } = useClub();
   const [open, setOpen] = useState(false);
   // The mobile panel stays mounted for as long as its exit takes, so it can
@@ -97,6 +82,16 @@ function SiteHeader({ status }: { status: boolean }) {
     const timer = setTimeout(() => setPanelOpen(false), 320);
     return () => clearTimeout(timer);
   }, [open]);
+  useEffect(() => {
+    const wide = window.matchMedia("(min-width: 80rem)");
+    const close = () => {
+      if (!wide.matches) return;
+      setOpen(false);
+      setPanelOpen(false);
+    };
+    wide.addEventListener("change", close);
+    return () => wide.removeEventListener("change", close);
+  }, []);
   const links =
     loading || error
       ? navigationItems
@@ -134,14 +129,15 @@ function SiteHeader({ status }: { status: boolean }) {
             <Link
               to={otherLangHref(location.pathname)}
               hrefLang={ar ? "en" : "ar"}
-              className="club-icon-button club-language-button"
+              className="club-icon-button"
+              onClick={(event) => switchLanguage(event, router, location.pathname)}
               aria-label={ar ? "Switch to English" : "التبديل للعربية"}
             >
               <span lang={ar ? "en" : "ar"}>{ar ? "EN" : "عربي"}</span>
             </Link>
             <button
               type="button"
-              onClick={toggle}
+              onClick={() => switchTheme(toggle)}
               className="club-icon-button"
               aria-label={
                 ar
@@ -199,6 +195,8 @@ function SiteHeader({ status }: { status: boolean }) {
   );
 }
 
+const showFloatingJoin: boolean = false;
+
 function Shell({ children }: { children: ReactNode }) {
   const { lang, loading } = useClub();
   const page = pageOf(useLocation().pathname);
@@ -209,26 +207,6 @@ function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!loading && !window.__bootWaitHero) window.__bootDone?.();
   }, [loading]);
-  // Prototype: ?motion=1 turns the premium motion layer on for this session (motion-proto.css),
-  // ?motion=0 turns it off.
-  useEffect(() => {
-    const html = document.documentElement;
-    const param = new URLSearchParams(window.location.search).get("motion");
-    let on = false;
-    try {
-      if (param === "1") sessionStorage.setItem("ucas-motion", "1");
-      if (param === "0") sessionStorage.removeItem("ucas-motion");
-      on = sessionStorage.getItem("ucas-motion") === "1";
-    } catch {
-      // Storage blocked: the prototype simply stays off.
-    }
-    html.classList.toggle("motion", on);
-    if (!on) return;
-    const onScroll = () => html.toggleAttribute("data-scrolled", window.scrollY > 40);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
   const steady = isAdmin || bare;
   useEffect(() => {
     if (steady) return;
@@ -266,8 +244,11 @@ function Shell({ children }: { children: ReactNode }) {
       >
         {children}
       </main>
-      {!isAdmin && !team && !page.startsWith("join") && <FloatingJoin ar={lang === "ar"} />}
+      {showFloatingJoin && !isAdmin && !team && !page.startsWith("join") && (
+        <FloatingJoin ar={lang === "ar"} />
+      )}
       <PrivacyNotice ar={lang === "ar"} />
+      <ScrollbarReveal />
       {!isAdmin && !loading && <SiteFooter />}
     </div>
   );
@@ -291,9 +272,6 @@ function LoadingView({ admin = false }: { admin?: boolean }) {
   const { lang } = useClub();
   return (
     <div role="status" className="flex min-h-[45vh] items-center justify-center">
-      {!admin && (
-        <img src={logo} alt="UCAS IT CLUB" className="h-64 w-64 object-contain sm:h-80 sm:w-80" />
-      )}
       <span className="sr-only">
         {lang === "ar"
           ? admin
@@ -317,36 +295,16 @@ export function ContentPage() {
         <AdminPanel />
       </Suspense>
     );
-  if (page === "contact")
-    return (
-      <Suspense fallback={<LoadingView />}>
-        <ContactPage />
-      </Suspense>
-    );
+  if (page === "contact") return <ContactPage />;
   if (page === "ask")
     return (
       <Suspense fallback={null}>
         <AskPage />
       </Suspense>
     );
-  if (page === "feedback")
-    return (
-      <Suspense fallback={<LoadingView />}>
-        <FeedbackPage />
-      </Suspense>
-    );
-  if (page === "f" && id)
-    return (
-      <Suspense fallback={<LoadingView />}>
-        <FormPage slug={id} />
-      </Suspense>
-    );
-  if (page === "privacy")
-    return (
-      <Suspense fallback={<LoadingView />}>
-        <PrivacyPage />
-      </Suspense>
-    );
+  if (page === "feedback") return <FeedbackPage />;
+  if (page === "f" && id) return <FormPage slug={id} />;
+  if (page === "privacy") return <PrivacyPage />;
   if (loading) return <LoadingView />;
   if (error)
     return (
@@ -368,27 +326,13 @@ export function ContentPage() {
         <JoinForm />
       </Suspense>
     );
-  if (!page)
-    return (
-      <Suspense fallback={<LoadingView />}>
-        <HomePage />
-      </Suspense>
-    );
-  if (page === "about")
-    return (
-      <Suspense fallback={<LoadingView />}>
-        <AboutPage />
-      </Suspense>
-    );
+  if (!page) return <HomePage />;
+  if (page === "about") return <AboutPage />;
   if (collections.includes(page as ContentCollection))
-    return (
-      <Suspense fallback={<LoadingView />}>
-        {id ? (
-          <DetailPage kind={page as ContentCollection} id={id} />
-        ) : (
-          <ListingPage key={page} kind={page as ContentCollection} />
-        )}
-      </Suspense>
+    return id ? (
+      <DetailPage kind={page as ContentCollection} id={id} />
+    ) : (
+      <ListingPage key={page} kind={page as ContentCollection} />
     );
   return <Missing />;
 }

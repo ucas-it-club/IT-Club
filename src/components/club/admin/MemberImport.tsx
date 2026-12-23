@@ -12,6 +12,7 @@ import {
 } from "@/lib/club/member-import";
 import { importMembers, loadMemberIdentities, memberRecordsKey } from "@/lib/club/supabase";
 import { clubPublicKey } from "@/lib/club/query-keys";
+import { pick } from "@/lib/club/model";
 
 export function MemberImport({ ar, role }: { ar: boolean; role: string }) {
   const queryClient = useQueryClient();
@@ -72,8 +73,8 @@ export function MemberImport({ ar, role }: { ar: boolean; role: string }) {
         <p className="text-muted-foreground">
           {ar ? "الأعمدة:" : "Columns:"} <code dir="ltr">{importColumns.join(",")}</code>.{" "}
           {ar
-            ? "الاسمان واللجنة مطلوبة. اللجنة: media أو relations أو activities."
-            : "Both names and committee are required. Committee: media, relations or activities."}
+            ? "اسم واحد على الأقل (بالعربية أو الإنجليزية) واللجنة مطلوبة. اللجنة: media أو relations أو activities."
+            : "One name (Arabic or English) and the committee are required. Committee: media, relations or activities."}
         </p>
         {!superAdmin && (
           <p role="note" className="font-bold">
@@ -99,7 +100,8 @@ export function MemberImport({ ar, role }: { ar: boolean; role: string }) {
                   key={row.line}
                   className={row.errors.length ? "text-destructive" : "text-muted-foreground"}
                 >
-                  {ar ? "سطر" : "Line"} {row.line}: {ar ? row.member.title : row.member.title_en}
+                  {ar ? "سطر" : "Line"} {row.line}:{" "}
+                  {pick(ar ? "ar" : "en", row.member.title, row.member.title_en)}
                   {row.errors.length > 0 &&
                     " — " + row.errors.map((e) => importErrorLabels[e][ar ? 0 : 1]).join("، ")}
                 </li>

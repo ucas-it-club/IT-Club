@@ -18,6 +18,11 @@ export function ContentFields({
 }) {
   return (
     <div className="grid gap-5 sm:grid-cols-2">
+      <p className="text-sm text-muted-foreground sm:col-span-2">
+        {ar
+          ? "تكفي لغة واحدة لكل حقل؛ يعرض الموقع اللغة المكتوبة."
+          : "One language is enough for each field; the site shows the one you filled."}
+      </p>
       {(
         [
           ["title", "العنوان بالعربية", "Title in Arabic"],
@@ -31,7 +36,6 @@ export function ContentFields({
           {key === "description" || key === "description_en" ? (
             <RichTextEditor
               name={key}
-              required
               defaultValue={item?.[key] || ""}
               dir={key.endsWith("_en") ? "ltr" : "rtl"}
               onDirty={onDirty}
@@ -40,7 +44,6 @@ export function ContentFields({
           ) : (
             <Input
               name={key}
-              required
               minLength={2}
               maxLength={200}
               defaultValue={item?.[key] || ""}

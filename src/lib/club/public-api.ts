@@ -82,8 +82,7 @@ const contentTables: Record<ContentCollection, string> = {
 
 type Article = "events" | "news";
 
-const articleColumns =
-  "title,title_en,description,description_en,summary,summary_en,images,drive_image_urls,date";
+const articleColumns = "title,title_en,description,description_en,summary,summary_en,images,date";
 
 export const articleFields: Record<Article, string> = {
   events: `${articleColumns},status,event_time,duration_minutes,event_type,event_type_en,registration_enabled,registration_name_enabled,registration_phone_enabled,registration_attendance_enabled,attendee_count,campus_branch`,
@@ -107,7 +106,6 @@ export function articleFromRow(kind: Article, row: Row): Omit<Content, "id"> {
     summary: text("summary"),
     summary_en: text("summary_en"),
     images: list("images") ?? [],
-    driveImageUrls: list("drive_image_urls"),
     date: text("date"),
   };
 
@@ -145,7 +143,6 @@ export function articleToRow(kind: Article, value: Omit<Content, "id">) {
     summary: value.summary ?? null,
     summary_en: value.summary_en ?? null,
     images: value.images ?? [],
-    drive_image_urls: value.driveImageUrls ?? null,
     date: value.date ?? null,
   };
 
@@ -345,7 +342,13 @@ export async function loadPublic(f: Fetcher = fetch, callerSignal?: AbortSignal)
       data[kind].push({
         ...(kind === "events" || kind === "news"
           ? articleFromRow(kind, row)
-          : (fromColumns(kind, row) as Omit<Content, "id">)),
+          : ({
+              title: "",
+              title_en: "",
+              description: "",
+              description_en: "",
+              ...fromColumns(kind, row),
+            } as Omit<Content, "id">)),
         id: String(row["id"]),
         ...(typeof row["slug"] === "string" ? { slug: row["slug"] } : {}),
         createdAt: String(row["created_at"] ?? ""),

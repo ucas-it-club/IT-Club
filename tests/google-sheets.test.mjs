@@ -137,6 +137,7 @@ function harness(kind = "join", options = {}) {
                   {
                     id: options.eventId,
                     title: event.title,
+                    title_en: event.title_en ?? null,
                     status: event.status,
                     date: event.date,
                     event_time: event.eventTime ?? null,
@@ -304,6 +305,13 @@ test("join validates university email and numeric phone and student ID", () => {
     props.set("JOIN_SETTINGS", JSON.stringify({ enabled: true, limit: 40 }));
     assert.equal(post({ action: "join", requestId: id(1), data: { ...data, phone } }).ok, true);
   }
+});
+
+test("an English-only event gets a tab and takes registrations", () => {
+  const { props, post } = eventHarness({ title: null, title_en: "Git workshop" });
+  assert.equal(linkEvent(post).ok, true);
+  assert.match(JSON.parse(props.get("EVENT_SHEETS"))[eventId].tabName, /Git workshop/);
+  assert.equal(post(eventSignup()).ok, true);
 });
 
 test("event registration requires an admin-linked tab and stores the configured fields", () => {

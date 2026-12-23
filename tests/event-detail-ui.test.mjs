@@ -137,7 +137,8 @@ test("an upcoming event that has already ended is listed in the events archive",
       ],
     }),
   );
-  const archive = text(markup).slice(text(markup).lastIndexOf("2000"));
+  const main = text(markup.slice(0, markup.lastIndexOf("<footer")));
+  const archive = main.slice(main.lastIndexOf("2000"));
 
   assert.match(archive, /Old workshop/);
   assert.doesNotMatch(archive, /Git workshop/);

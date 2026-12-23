@@ -8,6 +8,8 @@ type Section =
   | "achievements"
   | "media"
   | "contributions"
+  | "responses"
+  | "resources"
   | "joinRequests"
   | "contactMessages"
   | "feedback"
@@ -26,6 +28,7 @@ export type AdminSections = {
 const achievements: Tab = ["achievements", ["إنجازات النادي", "Achievements"]];
 const media: Tab = ["media", ["مكتبة الصور", "Media library"]];
 const contributions: Tab = ["contributions", ["المساهمات", "Contributions"]];
+const responses: Tab = ["responses", ["ردود النماذج", "Form responses"]];
 const club: Name = ["لوحة إدارة النادي", "Club administration"];
 const events: Name = ["لجنة الفعاليات", "Events committee"];
 const communications: Name = ["العلاقات العامة والإعلام", "Public relations and media"];
@@ -41,7 +44,9 @@ function generalTabs(role: "editor" | "super_admin"): [Tab, ...Tab[]] {
     ...collections
       .filter((key) => key !== "news" || canManageNews(role))
       .map((key): Tab => [key, labels[key]]),
+    ["resources", ["مصادر التعلّم", "Learning resources"]],
     contributions,
+    responses,
     ["joinRequests", ["طلبات الانضمام", "Applications"]],
     ["contactMessages", ["الرسائل", "Messages"]],
     ["feedback", ["ملاحظات الموقع", "Site feedback"]],
@@ -72,6 +77,7 @@ const workspaces: Record<string, AdminSections> = {
     label: events,
     tabs: [
       ["events", labels.events],
+      responses,
       contributions,
       ["members", ["أعضاء لجنة الأنشطة", "Activities members"]],
       achievements,
@@ -86,6 +92,7 @@ const workspaces: Record<string, AdminSections> = {
     tabs: [
       news,
       partners,
+      responses,
       ["members", ["أعضاء العلاقات العامة والإعلام", "Communications members"]],
       achievements,
       media,

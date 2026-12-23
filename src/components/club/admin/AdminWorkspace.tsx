@@ -8,6 +8,8 @@ import { AdminUsersEditor } from "./AdminUsersEditor";
 import { NewsWorkspace } from "./NewsWorkspace";
 import { AchievementWorkspace } from "./AchievementWorkspace";
 import { FeedbackWorkspace } from "./FeedbackWorkspace";
+import { ResourcesWorkspace } from "./ResourcesWorkspace";
+import { ResponsesWorkspace } from "./ResponsesWorkspace";
 import { ContributionsWorkspace } from "./ContributionsWorkspace";
 import {
   canManageMember,
@@ -35,7 +37,14 @@ import {
 import { loadPublic } from "@/lib/club/public-api";
 import { isCollection } from "@/lib/club/page-route";
 import { matchesArticleSearch, normalizeAdminSearch } from "@/lib/club/admin-search";
-import { collections, labels, type Content, type ContentCollection } from "@/lib/club/model";
+import {
+  collections,
+  labels,
+  local,
+  pick,
+  type Content,
+  type ContentCollection,
+} from "@/lib/club/model";
 import { BrandButton } from "@/components/club/BrandButton";
 import { MemberTable } from "./MemberTable";
 import { MemberImport } from "./MemberImport";
@@ -313,6 +322,8 @@ export function AdminWorkspace({
           </p>
         )}
         {tab === "media" && <MediaLibrary />}
+        {tab === "resources" && <ResourcesWorkspace ar={ar} onDirtyChange={setDirty} />}
+        {tab === "responses" && <ResponsesWorkspace ar={ar} role={role} />}
         {tab === "achievements" && <AchievementWorkspace role={role} ar={ar} />}
         {tab === "dashboard" && (
           <div className="py-4">
@@ -480,7 +491,7 @@ export function AdminWorkspace({
                           <SelectItem value="any">{ar ? "كل المهارات" : "Any skill"}</SelectItem>
                           {memberSkills.data?.skills.map((skill) => (
                             <SelectItem key={skill.id} value={skill.id}>
-                              {ar ? skill.name : skill.name_en}
+                              {pick(ar ? "ar" : "en", skill.name, skill.name_en)}
                             </SelectItem>
                           ))}
                         </SelectGroup>
@@ -559,7 +570,7 @@ export function AdminWorkspace({
                       >
                         <div>
                           <h3 className="break-words font-extrabold">
-                            {ar ? item.title : item.title_en}
+                            {local(item, "title", lang)}
                           </h3>
                           {item.date && (
                             <p className="mt-1 text-xs text-muted-foreground">{item.date}</p>
@@ -574,7 +585,7 @@ export function AdminWorkspace({
                             {ar ? "تعديل" : "Edit"}
                           </BrandButton>
                           <DeleteButton
-                            label={ar ? item.title : item.title_en || item.title}
+                            label={local(item, "title", lang)}
                             onDelete={() => run(() => deleteContent(activeCollection, item.id))}
                           />
                         </div>

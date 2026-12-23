@@ -15,6 +15,7 @@ import {
   committees,
   contributionRoles,
   maxEventPeople,
+  pick,
   safeUrl,
   type Content,
   type ContributionRole,
@@ -177,9 +178,11 @@ function PersonSearch({
                 className="flex w-full flex-col items-start px-3 py-2 text-start hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
                 onClick={() => onPick(fromMember(member, role))}
               >
-                <span className="font-bold">{ar ? member.title : member.title_en}</span>
+                <span className="font-bold">
+                  {pick(ar ? "ar" : "en", member.title, member.title_en)}
+                </span>
                 <span className="text-xs text-muted-foreground">
-                  {ar ? member.title_en : member.title}
+                  {member.title && member.title_en ? (ar ? member.title_en : member.title) : null}
                 </span>
               </button>
             </li>

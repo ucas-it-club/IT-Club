@@ -13,6 +13,7 @@ import {
 } from "./public-api";
 import { prepareImage } from "./images";
 import {
+  blankPairsToNull,
   contentSchema,
   type Content,
   type ContentCollection,
@@ -23,6 +24,7 @@ import { loginEmail } from "./admin-access";
 import type { Feedback, FeedbackStatus } from "./feedback";
 import type { MemberSkill, MemberSkillsSave, Skill } from "./skills";
 import type { ImportMember } from "./member-import";
+import type { ResponseForm, FormResponse } from "./form-responses";
 
 export { url, key, configured, SetupRequiredError } from "./public-api";
 
@@ -150,9 +152,9 @@ export async function saveContent(
   contentSchema.parse(content);
 
   const values: Record<string, unknown> = {
-    ...(kind === "events" || kind === "news"
-      ? articleToRow(kind, content)
-      : toColumns(kind, content)),
+    ...blankPairsToNull(
+      kind === "events" || kind === "news" ? articleToRow(kind, content) : toColumns(kind, content),
+    ),
     ...(kind === "members" ? toColumns("memberRecord", content) : {}),
     ...(kind === "news" ? { publication_status: publicationStatus ?? "draft" } : {}),
     ...(slug === undefined ? {} : { slug }),
@@ -256,7 +258,11 @@ export async function loadMemberSkills() {
     rows("club_members", "id", "id", "id,software"),
   ]);
   return {
-    skills: skills as unknown as Skill[],
+    skills: skills.map((row) => ({
+      id: String(row["id"]),
+      name: String(row["name"] ?? ""),
+      name_en: String(row["name_en"] ?? ""),
+    })) as Skill[],
     levels: levels as unknown as MemberSkill[],
     software: Object.fromEntries(
       software.map((row) => [String(row["id"]), String(row["software"] ?? "")]),
@@ -274,12 +280,10 @@ export async function saveMemberSkills(memberId: string, value: MemberSkillsSave
 }
 
 export async function saveSkill(skill: Omit<Skill, "id"> & { id?: string | undefined }) {
+  const row = blankPairsToNull({ name: skill.name, name_en: skill.name_en });
   const { error } = skill.id
-    ? await supabase()
-        .from("club_skills")
-        .update({ name: skill.name, name_en: skill.name_en })
-        .eq("id", skill.id)
-    : await supabase().from("club_skills").insert({ name: skill.name, name_en: skill.name_en });
+    ? await supabase().from("club_skills").update(row).eq("id", skill.id)
+    : await supabase().from("club_skills").insert(row);
   check(error);
 }
 
@@ -432,45 +436,7 @@ export async function loadRole(id: string) {
   return String(data?.role || "");
 }
 
-export type InboxRow = {
-  id: string;
-  name?: string;
-  fullName?: string;
-  email: string;
-  phone?: string;
-  studentId?: string;
-  major?: string;
-  preferredCommittee?: string;
-  message: string;
-  status?: string;
-  isRead?: boolean;
-  submittedAt?: string;
-};
-
 export type AdminRow = { id: string; name: string; email: string; role: string };
-
-export async function loadInbox() {
-  return (await rows("club_submissions", "submitted_at")).map((row) => ({
-    ...(row["data"] as Record<string, string>),
-    id: String(row["id"]),
-    kind: String(row["kind"]),
-    status: String(row["status"]),
-    isRead: Boolean(row["is_read"]),
-    submittedAt: String(row["submitted_at"]),
-  })) as (InboxRow & { kind: string })[];
-}
-
-export async function updateSubmission(id: string, patch: { status?: string; isRead?: boolean }) {
-  const { error } = await supabase()
-    .from("club_submissions")
-    .update(patch.status ? { status: patch.status } : { is_read: patch.isRead })
-    .eq("id", id)
-    .select("id")
-    .single();
-
-  check(error);
-  changed();
-}
 
 export async function loadAdmins() {
   return (await rows("club_admins")) as AdminRow[];
@@ -654,6 +620,54 @@ export async function deleteMedia(id: string) {
     if (!data?.deleted) throw new Error("The image could not be deleted. Please retry.");
   } finally {
     changed();
+  }
+}
+
+export async function loadResponseForms(): Promise<ResponseForm[]> {
+  const { data, error } = await supabase()
+    .from("club_forms")
+    .select(
+      "id,kind,title,title_en,questions:club_form_questions(id,position,kind,label,label_en,options)",
+    )
+    .order("created_at", { ascending: false });
+  check(error);
+  type Placed = ResponseForm & { questions: { position: number }[] };
+  return ((data || []) as Placed[]).map((form) => ({
+    ...form,
+    questions: [...form.questions].sort((a, b) => a.position - b.position),
+  }));
+}
+
+export async function loadFormResponses(formId: string) {
+  const result: FormResponse[] = [];
+  for (let offset = 0; ; offset += 500) {
+    const { data, error } = await supabase()
+      .from("club_form_responses")
+      .select("id,answers,created_at,status,is_read")
+      .eq("form_id", formId)
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(offset, offset + 499);
+    check(error);
+    result.push(...((data || []) as FormResponse[]));
+    if (!data || data.length < 500) return result;
+  }
+}
+
+export async function updateResponses(
+  ids: string[],
+  change: Partial<Pick<FormResponse, "status" | "is_read">>,
+) {
+  for (let start = 0; start < ids.length; start += 100) {
+    const part = ids.slice(start, start + 100);
+    const { data, error } = await supabase()
+      .from("club_form_responses")
+      .update(change)
+      .in("id", part)
+      .select("id");
+    check(error);
+    if (data?.length !== part.length)
+      throw new Error("Some responses were not updated. Check access and retry.");
   }
 }
 

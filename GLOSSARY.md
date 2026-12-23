@@ -19,6 +19,22 @@ Where a piece of Site Feedback stands for the admins:
 - **Seen**: an admin has read it.
 - **Done**: it was acted on or turned into a ticket, or no action is needed.
 
+## Response status
+
+Where one response to a form stands for the admins. Every admin who can see the form shares it.
+
+- **New**: not decided yet.
+- **Accepted**: taken. It does not by itself make anyone a Member; an admin adds the Member from the response.
+- **Rejected**: not taken.
+
+Whether a response has been **read** is a separate mark.
+_Avoid_: Feedback status (that is for Site Feedback)
+
+## Learning resource
+
+A link to outside study material that editors pick for one track: a course, roadmap, docs, video or book. A **roadmap** is one type of learning resource, not a separate thing. Each has a level and the language of the material, and visitors see it only once published.
+_Avoid_: article, media (the Media library holds uploaded images)
+
 ## Event timing
 
 Where an Event stands in time, worked out from its date, start time and duration. Nobody sets it by hand.
@@ -26,12 +42,17 @@ Where an Event stands in time, worked out from its date, start time and duration
 - **Upcoming**: the Event has not started yet. Visitors can register if registration is on.
 - **Running**: the Event has started and has not ended.
 - **Past**: the Event has ended. Registration is closed and the Event belongs in the archive.
-_Avoid_: finished, old, expired
+  _Avoid_: finished, old, expired
 
 ## Story slider
 
 The rotating strip of large image tiles at the top of the home page and of the events and news pages. Each tile shows one Event or one news item: its cover image, a date and a title, with a link to the full page. Only Upcoming and Running Events appear in it. When there are none, the most recent Past Event appears with a "Past" mark.
 _Avoid_: carousel, reel, banner
+
+## Hero state
+
+One of the four things the home hero shows between the logo brackets, taking turns: the club name, who we are, the numbers, the slogan.
+_Avoid_: slide, step, story
 
 ## Membership
 

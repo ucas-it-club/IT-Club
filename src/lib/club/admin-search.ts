@@ -1,5 +1,5 @@
 import type { Content } from "./model";
-import { plainRichText } from "./rich-text";
+import { plainRichText } from "./rich-text.ts";
 
 export function normalizeAdminSearch(value: string) {
   return value

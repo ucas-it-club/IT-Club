@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { dateParts } from "@/lib/club/event-timing";
-import { contentImageUrls } from "@/lib/club/google-drive";
-import { inLang, local, type Content } from "@/lib/club/model";
+import { contentImageUrls } from "@/lib/club/content-images";
+import { fallbackAttrs, inLang, local, type Content } from "@/lib/club/model";
 import { itemPage } from "@/lib/club/paths";
 import { useClub } from "./club-context";
 import { ClubLink } from "./ClubContent";
 import { ContentImage } from "./ContentImage";
 import { Reveal } from "./Reveal";
+import { SectionHeading } from "./SectionHeading";
 import { slideCards } from "@/lib/club/card-slide";
 import { storyMark } from "@/lib/club/story-slider";
 
@@ -42,6 +43,18 @@ export function HomeNews() {
   );
 }
 
+export function StoryBadge({ mark }: { mark: keyof typeof badges }) {
+  const { lang } = useClub();
+
+  return (
+    <span
+      className={`absolute top-2 start-2 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${badges[mark].className}`}
+    >
+      {inLang(lang)(badges[mark].label)}
+    </span>
+  );
+}
+
 export function HomeStories({
   kind,
   items,
@@ -59,7 +72,6 @@ export function HomeStories({
 }) {
   const { lang } = useClub();
   const ar = lang === "ar";
-  const Arrow = ar ? ArrowLeft : ArrowRight;
   const root = useRef<HTMLElement>(null);
   const [start, setStart] = useState(0);
   const [hold, setHold] = useState(false);
@@ -109,22 +121,7 @@ export function HomeStories({
       onFocus={() => setHold(true)}
       onBlur={() => setHold(false)}
     >
-      <Reveal>
-        <div className="mb-6 flex flex-wrap items-baseline justify-between gap-4">
-          <h2 id={`stories-${kind}`} className="club-rule text-2xl font-black">
-            {title}
-          </h2>
-          {allLabel && (
-            <ClubLink
-              path={kind}
-              className="inline-flex items-center gap-2 text-sm font-bold text-primary"
-            >
-              {allLabel}
-              <Arrow size={16} aria-hidden="true" />
-            </ClubLink>
-          )}
-        </div>
-      </Reveal>
+      <SectionHeading id={`stories-${kind}`} title={title} path={kind} label={allLabel} />
       <Reveal className="relative">
         <div
           className={`hs-stage relative grid items-start gap-4 ${n > 1 ? `lg:grid-rows-[auto_1fr] ${columns}` : "mx-auto max-w-3xl"}`}
@@ -223,13 +220,7 @@ function Story({
         loading={eager ? "eager" : "lazy"}
         className="block aspect-video w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out motion-safe:group-hover:scale-[1.03]"
       />
-      {mark && (
-        <span
-          className={`absolute top-2 start-2 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${badges[mark].className}`}
-        >
-          {inLang(lang)(badges[mark].label)}
-        </span>
-      )}
+      {mark && <StoryBadge mark={mark} />}
       {lead && (
         <span className="hs-caption absolute inset-0">
           <span
@@ -237,7 +228,12 @@ function Story({
             className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/75 to-transparent"
           />
           <span className="absolute inset-x-0 bottom-0 block p-4 text-white [text-shadow:0_1px_6px_rgb(0_0_0/0.6)] sm:p-6">
-            <span className="block text-sm font-extrabold leading-snug md:text-lg">{title}</span>
+            <span
+              {...fallbackAttrs(item, "title", lang)}
+              className="block text-sm font-extrabold leading-snug md:text-lg"
+            >
+              {title}
+            </span>
             {date && (
               <time dateTime={item.date} className="mt-1 block text-xs text-white/70">
                 {date.day} {date.month} {date.year}

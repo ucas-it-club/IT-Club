@@ -14,6 +14,7 @@ import {
 import { BrandButton } from "../BrandButton";
 import { deleteSkill, loadMemberSkills, memberSkillsKey, saveSkill } from "@/lib/club/supabase";
 import { levelLabels, skillLevels } from "@/lib/club/skills";
+import { pick } from "@/lib/club/model";
 
 const useMemberSkills = (enabled = true) =>
   useQuery({ queryKey: memberSkillsKey, queryFn: loadMemberSkills, enabled });
@@ -39,7 +40,9 @@ export function MemberSkillsFields({ ar, memberId }: { ar: boolean; memberId: st
         <div className="grid gap-5 sm:grid-cols-2">
           {data.skills.map((skill) => (
             <label key={skill.id} className="block text-sm font-bold">
-              <span className="mb-2 block">{ar ? skill.name : skill.name_en}</span>
+              <span className="mb-2 block">
+                {pick(ar ? "ar" : "en", skill.name, skill.name_en)}
+              </span>
               <Select
                 dir={ar ? "rtl" : "ltr"}
                 name={`skill:${skill.id}`}
@@ -98,8 +101,14 @@ export function SkillListEditor({ ar }: { ar: boolean }) {
     event.preventDefault();
     const form = event.currentTarget;
     const values = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    const name = values["name"]!.trim();
+    const nameEn = values["name_en"]!.trim();
+    if (!name && !nameEn) {
+      setError(ar ? "أدخل اسم المهارة بإحدى اللغتين." : "Enter the skill name in one language.");
+      return;
+    }
     void run(async () => {
-      await saveSkill({ id, name: values["name"]!.trim(), name_en: values["name_en"]!.trim() });
+      await saveSkill({ id, name, name_en: nameEn });
       if (!id) form.reset();
     });
   }
@@ -108,7 +117,6 @@ export function SkillListEditor({ ar }: { ar: boolean }) {
     <>
       <Input
         name="name"
-        required
         minLength={2}
         maxLength={100}
         defaultValue={name}
@@ -117,7 +125,6 @@ export function SkillListEditor({ ar }: { ar: boolean }) {
       />
       <Input
         name="name_en"
-        required
         minLength={2}
         maxLength={100}
         dir="ltr"
@@ -146,7 +153,7 @@ export function SkillListEditor({ ar }: { ar: boolean }) {
               type="button"
               variant="outline"
               size="sm"
-              aria-label={ar ? `حذف ${skill.name}` : `Delete ${skill.name_en}`}
+              aria-label={`${ar ? "حذف" : "Delete"} ${pick(ar ? "ar" : "en", skill.name, skill.name_en)}`}
               onClick={() => {
                 if (
                   window.confirm(
