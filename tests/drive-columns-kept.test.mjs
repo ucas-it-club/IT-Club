@@ -1,4 +1,3 @@
-// Until ticket/95-drop-drive-columns lands, the columns stay and the new site never writes them.
 import { PGlite } from "@electric-sql/pglite";
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
@@ -33,7 +32,6 @@ test("new saves succeed beside the Drive columns, and an edit keeps stored links
     ["news", { featured: false }],
     ["events", { status: "past" }],
   ]) {
-    // Every key a save sends, nulls included.
     const row = {
       ...blankPairsToNull(articleToRow(kind, { ...article, ...extra })),
       ...(kind === "news" ? { publication_status: "draft" } : {}),
