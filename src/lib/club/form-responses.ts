@@ -109,13 +109,18 @@ export function filterResponses(
 }
 export type ResponseSort = { key: string; desc: boolean };
 
+const compare = (x: string, y: string) => {
+  const difference = Number(x) - Number(y);
+  return Number.isNaN(difference) ? x.localeCompare(y, undefined, { numeric: true }) : difference;
+};
+
 export function sortResponses(responses: FormResponse[], { key, desc }: ResponseSort) {
   const value = (r: FormResponse) =>
     key === "submitted" ? r.created_at : key === "status" ? r.status : answerText(r, key);
   return [...responses].sort((a, b) => {
     const [x, y] = [value(a), value(b)];
     if (!x || !y) return x ? -1 : y ? 1 : 0;
-    return x.localeCompare(y, undefined, { numeric: true }) * (desc ? -1 : 1);
+    return compare(x, y) * (desc ? -1 : 1);
   });
 }
 
@@ -135,11 +140,11 @@ export function summarize(question: BoardQuestion, responses: FormResponse[]): Q
   const found =
     question.kind === "student_id" ? all.flatMap((id) => studentIdParts(id)?.year ?? []) : all;
   const counts = new Map<string, number>((question.options ?? []).map((option) => [option, 0]));
-  if (!question.options) found.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  if (!question.options) found.sort(compare);
   for (const value of found) counts.set(value, (counts.get(value) ?? 0) + 1);
   return { answered, counts: [...counts] };
 }
-const formula = /^(?!\+\d+$)[=+\-@\t\r][\s\S]*$/;
+const formula = /^(?![+-]?\d+(\.\d+)?$)[=+\-@\t\r][\s\S]*$/;
 export function responsesCsv(responses: FormResponse[], columns: [string, string][]) {
   const cell = (r: FormResponse, key: string) =>
     key === "submitted" ? r.created_at : key === "status" ? r.status : answerText(r, key);

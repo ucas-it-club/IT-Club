@@ -168,12 +168,17 @@ function Board({ form, ar, role }: { form: BoardForm; ar: boolean; role: string 
     t(names),
   ]);
 
-  const set = (change: Partial<ResponseFilters>) => setFilters((old) => ({ ...old, ...change }));
-  const setAnswer = (id: string, change: AnswerFilter) =>
+  const set = (change: Partial<ResponseFilters>) => {
+    setSelected(new Set());
+    setFilters((old) => ({ ...old, ...change }));
+  };
+  const setAnswer = (id: string, change: AnswerFilter) => {
+    setSelected(new Set());
     setFilters((old) => ({
       ...old,
       answers: { ...old.answers, [id]: { ...old.answers[id], ...change } },
     }));
+  };
   const toggle = (old: ReadonlySet<string>, id: string) => {
     const next = new Set(old);
     if (!next.delete(id)) next.add(id);

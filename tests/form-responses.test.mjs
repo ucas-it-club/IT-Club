@@ -71,6 +71,28 @@ test("sorting compares numbers as numbers and keeps blanks last both ways", () =
   assert.equal(ids(sortResponses(rows, { key: "submitted", desc: true }))[0], "2");
 });
 
+test("decimals and negatives sort by value", () => {
+  const list = [
+    ["a", 3.5],
+    ["b", 3.25],
+    ["c", -5],
+    ["d", -10],
+  ].map(([id, a]) => row(id, { a }));
+  assert.equal(ids(sortResponses(list, { key: "a", desc: false })), "dcba");
+  assert.deepEqual(
+    summarize(questions[5], list).counts.map(([v]) => v),
+    ["-10", "-5", "3.25", "3.5"],
+  );
+});
+
+test("CSV leaves signed numbers alone and escapes sums", () => {
+  const list = ["-5", "-3.5", "-1+cmd"].map((n) => row(n, { n }));
+  const lines = responsesCsv(list, [["Name", "n"]])
+    .split("\r\n")
+    .slice(1);
+  assert.deepEqual(lines, ["-5", "-3.5", `"'-1+cmd"`]);
+});
+
 test("the summary counts every option, unpicked and retired ones included", () => {
   assert.deepEqual(summarize(questions[1], rows), {
     answered: 3,
