@@ -52,8 +52,8 @@ export function EventRegistrationForm({ event }: { event: Content }) {
   }
 
   return (
-    <section className="mt-12" aria-labelledby={`event-registration-${event.id}`}>
-      <div className="mx-auto max-w-2xl rounded-[2rem] border border-border bg-card p-6 shadow-card sm:p-10">
+    <section className="mt-4" aria-labelledby={`event-registration-${event.id}`}>
+      <div className="club-shape bg-background/60 p-4 sm:p-8">
         <div className="text-center">
           <span className="inline-flex rounded-full bg-brand-gradient-soft px-4 py-1.5 text-sm font-bold text-primary">
             {ar ? "فعالية قادمة" : "Upcoming event"}
@@ -71,13 +71,19 @@ export function EventRegistrationForm({ event }: { event: Content }) {
         {success ? (
           <p
             role="status"
-            className="mt-8 rounded-2xl bg-brand-gradient-soft p-6 text-center font-bold text-primary"
+            className="club-shape mt-8 bg-background/60 p-6 text-center font-bold text-primary"
           >
             <Check className="mx-auto mb-2" aria-hidden="true" />
             {ar ? "تم تأكيد تسجيلك بنجاح." : "Your registration is confirmed."}
           </p>
         ) : (
-          <form className="mt-8 space-y-5" onSubmit={submit} noValidate aria-busy={busy}>
+          <form
+            method="post"
+            className="mt-8 space-y-5"
+            onSubmit={submit}
+            noValidate
+            aria-busy={busy}
+          >
             {config.nameEnabled && (
               <label className="block text-sm font-bold">
                 <span className="mb-2 block">{ar ? "الاسم الكامل" : "Full name"}</span>

@@ -1,20 +1,11 @@
 import { Link } from "@tanstack/react-router";
-import { Mail, Facebook, Instagram, Linkedin, Github, MessageSquareWarning } from "lucide-react";
+import { Facebook, Github, Instagram, Linkedin, Mail } from "lucide-react";
+import logo from "@/assets/ucas-logo.webp";
 import { useClub } from "./club-context";
-import { Reveal } from "./Reveal";
-import { collegeUrl, isUnavailableSection, safeUrl } from "@/lib/club/model";
+import { safeUrl } from "@/lib/club/model";
+import { inks, motto } from "@/lib/club/motto";
 import { hrefOf } from "@/lib/club/paths";
 import { rememberFeedbackSource } from "@/lib/club/feedback";
-import logo from "@/assets/ucas-logo.webp";
-
-const sections: [string, string, string][] = [
-  ["about", "من نحن", "About"],
-  ["members", "الفريق", "Team"],
-  ["events", "الفعاليات", "Events"],
-  ["news", "الأخبار", "News"],
-  ["partners", "الشراكات", "Partners"],
-  ["contact", "تواصل معنا", "Contact"],
-];
 
 const socials = [
   ["facebook", Facebook, "فيسبوك", "Facebook"],
@@ -24,123 +15,88 @@ const socials = [
 ] as const;
 
 const credits = [
-  ["https://www.linkedin.com/in/haladalloul/", "هلا دلول", "Hala Dalloul", Linkedin],
-  [
-    "https://github.com/Abdalrahman-py",
-    "عبدالرحمن الشيخ خليل",
-    "Abdalrahman Elshaikh Khalil",
-    Github,
-  ],
+  ["https://www.linkedin.com/in/haladalloul/", "هلا دلول", "Hala Dalloul"],
+  ["https://github.com/Abdalrahman-py", "عبدالرحمن الشيخ خليل", "Abdalrahman Elshaikh Khalil"],
 ] as const;
 
-const itemClass = "club-sheen-text inline-flex items-center gap-2 text-muted-foreground";
-
-function Column({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <h2 className="text-sm font-black text-foreground">{title}</h2>
-      <div className="mt-4 flex flex-col items-start gap-3 text-sm">{children}</div>
-    </div>
-  );
-}
+const item = "club-sheen-text inline-flex min-h-11 items-center lg:min-h-8";
+const icon =
+  "inline-flex size-11 items-center justify-center text-muted-foreground transition-colors hover:text-primary";
 
 export function SiteFooter() {
-  const { lang, settings, data, error } = useClub();
+  const { lang, settings } = useClub();
   const ar = lang === "ar";
   const email = settings.email?.trim();
   const links = socials.filter(([key]) => safeUrl(settings[key]));
 
   return (
-    <footer className="mt-20 border-t border-border bg-brand-gradient-soft">
-      <Reveal as="div" className="mx-auto max-w-6xl px-4 py-14">
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
-          <div>
-            <div className="flex items-center gap-3">
-              <img src={logo} alt="" width={44} height={56} className="h-11 w-9 object-contain" />
-              <span className="text-lg font-black">UCAS IT CLUB</span>
+    <footer className="mt-20 border-t border-border bg-brand-gradient-soft text-foreground">
+      <div className="mx-auto max-w-6xl px-4 py-3 lg:py-9">
+        <div className="flex flex-col items-start gap-x-6 gap-y-1 md:flex-row md:flex-wrap md:items-center md:justify-between">
+          <div className="flex min-h-11 items-center gap-2">
+            <img src={logo} alt="" width={40} height={40} className="size-10 object-contain" />
+            <div>
+              <p className="font-black leading-tight">
+                <span dir="ltr">UCAS IT CLUB</span>
+              </p>
+              <p className="flex flex-wrap gap-x-1.5 text-sm font-black">
+                {motto[lang].map((word, index) => (
+                  <span key={word} className={inks[index]}>
+                    {word}
+                  </span>
+                ))}
+              </p>
             </div>
-            <p className="mt-4 max-w-xs text-sm leading-loose text-muted-foreground">
-              {ar
-                ? "النادي التكنولوجي في الكلية الجامعية للعلوم التطبيقية. مجتمع طلابي يديره طلبته."
-                : "The technology club at the University College of Applied Sciences. A student community, run by its students."}
-            </p>
           </div>
 
-          <Column title={ar ? "الأقسام" : "Sections"}>
-            {sections
-              .filter(([path]) => error || !isUnavailableSection(path, data, settings))
-              .map(([path, a, e]) => (
-                <Link key={path} to={hrefOf(lang, path)} className={itemClass}>
-                  {ar ? a : e}
-                </Link>
-              ))}
-            <Link
-              to={hrefOf(lang, "privacy")}
-              className={`${itemClass} mt-1 w-full border-t border-border pt-4`}
-            >
+          <ul className="-mx-3 flex flex-wrap">
+            {links.map(([key, Icon, a, e]) => (
+              <li key={key}>
+                <a
+                  href={safeUrl(settings[key])}
+                  target="_blank"
+                  rel="noopener noreferrer me"
+                  aria-label={ar ? a : e}
+                  title={ar ? a : e}
+                  className={icon}
+                >
+                  <Icon size={20} aria-hidden="true" />
+                </a>
+              </li>
+            ))}
+            {email && (
+              <li>
+                <a href={`mailto:${email}`} aria-label={email} title={email} className={icon}>
+                  <Mail size={20} aria-hidden="true" />
+                </a>
+              </li>
+            )}
+          </ul>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-x-6 text-sm text-muted-foreground lg:mt-6">
+          <div className="flex flex-wrap items-center gap-x-4">
+            <p>© {new Date().getFullYear()}</p>
+            <Link to={hrefOf(lang, "privacy")} className={item}>
               {ar ? "الخصوصية والكوكيز" : "Privacy & cookies"}
             </Link>
-          </Column>
-
-          <Column title={ar ? "تواصل معنا" : "Get in touch"}>
-            {email && (
-              <a href={`mailto:${email}`} className={itemClass}>
-                <Mail size={16} aria-hidden="true" />
-                {email}
-              </a>
-            )}
-            {links.map(([key, Icon, a, e]) => (
-              <a
-                key={key}
-                href={safeUrl(settings[key])}
-                target="_blank"
-                rel="noopener noreferrer me"
-                className={itemClass}
-              >
-                <Icon size={16} aria-hidden="true" />
-                {ar ? a : e}
-              </a>
-            ))}
-            <Link
-              to={hrefOf(lang, "feedback")}
-              onClick={rememberFeedbackSource}
-              className={itemClass}
-            >
-              <MessageSquareWarning size={16} aria-hidden="true" />
+            <Link to={hrefOf(lang, "feedback")} onClick={rememberFeedbackSource} className={item}>
               {ar ? "ملاحظات على الموقع" : "Site feedback"}
             </Link>
-          </Column>
-
-          <Column title={ar ? "تصميم وتطوير" : "Designed & developed"}>
-            {credits.map(([url, a, e, Icon]) => (
-              <a
-                key={url}
-                href={url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={itemClass}
-              >
-                <Icon size={16} aria-hidden="true" />
-                {ar ? a : e}
-              </a>
+          </div>
+          <p className="py-1">
+            {ar ? "تصميم وتطوير " : "Made by "}
+            {credits.map(([url, a, e], index) => (
+              <span key={url}>
+                {index > 0 && " · "}
+                <a href={url} target="_blank" rel="noopener noreferrer" className="club-sheen-text">
+                  {ar ? a : e}
+                </a>
+              </span>
             ))}
-          </Column>
-        </div>
-
-        <div className="mt-12 flex flex-col gap-4 border-t border-border pt-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>
-            © {new Date().getFullYear()} UCAS IT CLUB —{" "}
-            <a
-              href={collegeUrl[lang]}
-              target="_blank"
-              rel="noopener"
-              className="club-sheen-text text-muted-foreground"
-            >
-              {ar ? "الكلية الجامعية للعلوم التطبيقية" : "University College of Applied Sciences"}
-            </a>
           </p>
         </div>
-      </Reveal>
+      </div>
     </footer>
   );
 }

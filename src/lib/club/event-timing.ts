@@ -30,7 +30,7 @@ export function formatEventTime(time: string | undefined, lang: Lang) {
   if (!time || !timePattern.test(time)) return "";
   const [hour = 0, minute = 0] = time.split(":").map(Number);
 
-  return new Intl.DateTimeFormat(lang === "ar" ? "ar-PS" : "en-US", {
+  return new Intl.DateTimeFormat(lang === "ar" ? "ar-PS-u-nu-latn" : "en-US", {
     hour: "numeric",
     minute: "2-digit",
     hour12: true,
@@ -42,7 +42,7 @@ export function formatEventDuration(durationMinutes: number | undefined, lang: L
   if (!Number.isInteger(durationMinutes) || (durationMinutes ?? 0) < 1) return "";
 
   const hours = durationMinutes! / 60;
-  const value = new Intl.NumberFormat(lang === "ar" ? "ar-PS" : "en-US", {
+  const value = new Intl.NumberFormat("en-US", {
     maximumFractionDigits: 2,
   }).format(hours);
 
@@ -73,6 +73,12 @@ export function eventHasEnded(event: Content, now = new Date()) {
 export function eventDisplayStatus(event: Content, now = new Date()) {
   if (event.status !== "upcoming" && event.status !== "past") return undefined;
   return eventHasEnded(event, now) ? "past" : event.status;
+}
+
+export const byDate = (a: Content, b: Content) => (a.date || "").localeCompare(b.date || "");
+
+export function nextEvent(events: Content[], now = new Date()) {
+  return events.filter((event) => eventDisplayStatus(event, now) === "upcoming").sort(byDate)[0];
 }
 
 export function eventRegistrationIsAvailable(event: Content, now = new Date()) {
@@ -108,4 +114,11 @@ export function dateParts(date: string | undefined, lang: "ar" | "en") {
           new Date(Date.UTC(y, m - 1, d)),
         );
   return { day: String(d), month, year: String(y) };
+}
+
+export function formatDate(date: string | undefined, lang: Lang) {
+  const parts = dateParts(date, lang);
+  if (!parts) return date ?? "";
+  const { day, month, year } = parts;
+  return lang === "ar" ? `${day} ${month} ${year}` : `${month} ${day}, ${year}`;
 }

@@ -25,7 +25,7 @@ const running = event("running", "2026-10-06", { eventTime: "11:00", durationMin
 const soon = event("soon", "2026-10-10");
 const later = event("later", "2026-12-01");
 
-test("the slider shows Upcoming and Running Events, soonest first, and no Past Event", () => {
+test("the slider shows Upcoming and Running Events soonest first, and no Past Event once there are three", () => {
   const { story, archive } = storyEvents(
     [later, oldPast, soon, latestPast, running, endedUpcoming],
     now,
@@ -34,11 +34,14 @@ test("the slider shows Upcoming and Running Events, soonest first, and no Past E
   assert.deepEqual(ids(archive), ["latest", "ended", "old"]);
 });
 
-test("with nothing Upcoming or Running, the latest Past Event shows and leaves the archive", () => {
+test("the slider fills up to three cards with the latest Past Events, which stay in the archive", () => {
   const older = event("older", "2026-01-01", { status: "past" });
-  const { story, archive } = storyEvents([oldPast, latestPast, older, endedUpcoming], now);
-  assert.deepEqual(ids(story), ["latest"]);
-  assert.deepEqual(ids(archive), ["ended", "old", "older"]);
+  const none = storyEvents([oldPast, latestPast, older, endedUpcoming], now);
+  assert.deepEqual(ids(none.story), ["latest", "ended", "old"]);
+  assert.deepEqual(ids(none.archive), ["latest", "ended", "old", "older"]);
+  const one = storyEvents([oldPast, latestPast, soon], now);
+  assert.deepEqual(ids(one.story), ["soon", "latest", "old"]);
+  assert.deepEqual(ids(one.archive), ["latest", "old"]);
 });
 
 test("with no Events at all, the slider and archive are empty", () => {

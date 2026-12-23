@@ -173,13 +173,6 @@ export const defaultEventRegistration: EventRegistration = {
   attendanceEnabled: true,
 };
 
-export const eventRegistrationSchema = z.object({
-  enabled: z.boolean(),
-  nameEnabled: z.boolean(),
-  phoneEnabled: z.boolean(),
-  attendanceEnabled: z.boolean(),
-});
-
 export const eventDetailsSchema = z
   .object({
     eventTime: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),

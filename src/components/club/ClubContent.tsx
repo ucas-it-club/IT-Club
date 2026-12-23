@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { CalendarDays, ExternalLink } from "lucide-react";
+import { ArrowLeft, CalendarDays, ExternalLink } from "lucide-react";
 import logo from "@/assets/ucas-logo.webp";
 import { hrefOf, itemPage } from "@/lib/club/paths";
 import { local, safeUrl, type Content, type ContentCollection } from "@/lib/club/model";
@@ -21,8 +21,10 @@ export function ClubLink({
   navigation = false,
   title,
   tabIndex,
+  hash,
 }: {
   path?: string;
+  hash?: string;
   children: ReactNode;
   className?: string;
   navigation?: boolean;
@@ -34,6 +36,7 @@ export function ClubLink({
   return (
     <Link
       to={hrefOf(lang, path)}
+      {...(hash ? { hash } : {})}
       title={title}
       tabIndex={tabIndex}
       className={className}
@@ -45,15 +48,37 @@ export function ClubLink({
   );
 }
 
+export const panelPage = "club-panel mx-auto max-w-2xl p-4 sm:p-8";
+
+export function BackLink({ path, children }: { path: string; children: ReactNode }) {
+  return (
+    <ClubLink
+      path={path}
+      className="group -ms-2 inline-flex min-h-11 items-center gap-2 rounded-full px-2 text-sm font-bold text-primary active:opacity-70"
+    >
+      <ArrowLeft
+        className="size-4 transition-transform group-hover:-translate-x-0.5 motion-reduce:transition-none rtl:-scale-x-100 rtl:group-hover:translate-x-0.5"
+        aria-hidden="true"
+      />
+      {children}
+    </ClubLink>
+  );
+}
+
+export function NotFound({ children }: { children: ReactNode }) {
+  return (
+    <div data-center className="pt-20 text-center">
+      <h1 className="text-2xl font-black text-balance text-primary sm:text-4xl">{children}</h1>
+    </div>
+  );
+}
+
 export function Heading({ ar, en, children }: { ar: string; en: string; children?: ReactNode }) {
   const { lang } = useClub();
 
   return (
     <div className="mb-10 text-center">
-      <p className="text-sm font-bold text-primary">UCAS IT CLUB</p>
-      <h1 className="mt-3 text-3xl font-black text-primary sm:text-5xl">
-        {lang === "ar" ? ar : en}
-      </h1>
+      <h1 className="text-3xl font-black text-primary sm:text-5xl">{lang === "ar" ? ar : en}</h1>
       {children && (
         <div className="mx-auto mt-5 max-w-2xl text-base leading-loose text-muted-foreground">
           {children}

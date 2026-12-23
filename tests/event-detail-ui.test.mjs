@@ -113,12 +113,12 @@ test("an upcoming event with registration offers a register button and hides the
   assert.doesNotMatch(text(markup), /This event has ended/);
 });
 
-test("an event whose date has passed says it ended, shows as past and offers no registration", async () => {
+test("an event whose date has passed says it ended once and offers no registration", async () => {
   const markup = await eventPage({ ...workshop, date: "2000-05-10" });
   const page = text(markup);
 
   assert.match(page, /This event has ended/);
-  assert.match(page, /\bPast\b/);
+  assert.equal(page.match(/This event has ended/g).length, 1);
   assert.doesNotMatch(page, /Register for the event/);
 });
 
@@ -137,7 +137,8 @@ test("an upcoming event that has already ended is listed in the events archive",
       ],
     }),
   );
-  const archive = text(markup).slice(text(markup).lastIndexOf("2000"));
+  const main = text(markup.slice(0, markup.lastIndexOf("<footer")));
+  const archive = main.slice(main.lastIndexOf("2000"));
 
   assert.match(archive, /Old workshop/);
   assert.doesNotMatch(archive, /Git workshop/);
@@ -180,4 +181,13 @@ test("the event editor takes the duration in hours and stores minutes", async ()
 
 test("the event editor refuses a duration over 24 hours", async () => {
   assert.match((await eventEditor({ durationHours: "25" })).error, /between 0.25 and 24 hours/);
+});
+
+test("an Arabic event page writes its date and figures with English digits", async () => {
+  const page = text(await eventPage(workshop, "/events/1"));
+
+  assert.match(page, /10 مايو 2099/);
+  assert.match(page, /2:30\s*م/);
+  assert.match(page, /1\.5 ساعة/);
+  assert.doesNotMatch(page, /[٠-٩]|أيار/);
 });
