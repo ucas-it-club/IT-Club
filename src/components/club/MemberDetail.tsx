@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { Github, Linkedin } from "lucide-react";
 import {
   eventPeople,
-  personField,
   local,
   safeUrl,
   type Content,
@@ -12,15 +11,14 @@ import {
 import { contentImageUrls } from "@/lib/club/google-drive";
 import { itemPage } from "@/lib/club/paths";
 import { plainRichText } from "@/lib/club/rich-text";
-import { byDate } from "@/lib/club/event-timing";
+import { byDate, eventHasEnded, formatDate } from "@/lib/club/event-timing";
 import { ClubLink, panelPage } from "./ClubContent";
-import { formattedEventDate } from "./EventDetail";
 import { RichText } from "./RichText";
 import { Portrait } from "./TeamPage";
 
 const roleLabels = {
-  presenter: ["تقديم", "Presented"],
-  organizer: ["تنظيم", "Organized"],
+  presenter: { ar: "تقديم", ended: "Presented", upcoming: "Presenting" },
+  organizer: { ar: "تنظيم", ended: "Organized", upcoming: "Organizing" },
 } as const;
 
 export function MemberDetail({
@@ -38,13 +36,12 @@ export function MemberDetail({
   const name = local(member, "title", lang);
   const photo = contentImageUrls(member)[0];
   const newest = [...data.events].sort((a, b) => byDate(b, a));
-  const bios = newest
+  const description = local(member, "description", lang);
+  const bio = newest
     .flatMap((event) => eventPeople(event, "presenter"))
     .filter((person) => person.memberId === member.id)
-    .map((person) => personField(person, "bio", lang));
-  const bio = [local(member, "description", lang), ...bios].reduce((longest, text) =>
-    plainRichText(text).length > plainRichText(longest).length ? text : longest,
-  );
+    .map((person) => (ar ? person.bio : person.bio_en) ?? "")
+    .find((text) => plainRichText(text).trim());
   const events = newest.flatMap((event) => {
     const roles = (["presenter", "organizer"] as const).filter((role) =>
       eventPeople(event, role).some((person) => person.memberId === member.id),
@@ -67,7 +64,10 @@ export function MemberDetail({
           <p className="mt-1 font-bold text-primary">
             {local(member, "role", lang) || (ar ? "عضو النادي التكنولوجي" : "UCAS IT Club member")}
           </p>
-          <RichText value={bio} className="mt-3 leading-loose" />
+          <RichText value={description} className="mt-3 leading-loose" />
+          {bio && plainRichText(bio).trim() !== plainRichText(description).trim() && (
+            <RichText value={bio} className="mt-3 leading-loose" />
+          )}
           <div className="mt-3 flex flex-wrap items-center gap-5">
             {(
               [
@@ -107,8 +107,14 @@ export function MemberDetail({
                     {local(event, "title", lang)}
                   </span>
                   <span className="mt-1 block text-sm text-muted-foreground">
-                    {roles.map((role) => roleLabels[role][ar ? 0 : 1]).join(ar ? "، " : ", ")}
-                    {event.date && ` · ${formattedEventDate(event.date, lang)}`}
+                    {roles
+                      .map((role) => {
+                        const label = roleLabels[role];
+                        if (ar) return label.ar;
+                        return eventHasEnded(event) ? label.ended : label.upcoming;
+                      })
+                      .join(ar ? "، " : ", ")}
+                    {event.date && ` · ${formatDate(event.date, lang)}`}
                   </span>
                 </ClubLink>
               </li>

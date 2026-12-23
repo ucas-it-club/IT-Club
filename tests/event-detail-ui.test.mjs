@@ -182,3 +182,12 @@ test("the event editor takes the duration in hours and stores minutes", async ()
 test("the event editor refuses a duration over 24 hours", async () => {
   assert.match((await eventEditor({ durationHours: "25" })).error, /between 0.25 and 24 hours/);
 });
+
+test("an Arabic event page writes its date and figures with English digits", async () => {
+  const page = text(await eventPage(workshop, "/events/1"));
+
+  assert.match(page, /10 مايو 2099/);
+  assert.match(page, /2:30\s*م/);
+  assert.match(page, /1\.5 ساعة/);
+  assert.doesNotMatch(page, /[٠-٩]|أيار/);
+});

@@ -61,3 +61,10 @@ test("an unknown news item shows content not found with a way back to the news",
   assert.match(text(markup), /Content not found/);
   assert.ok(hrefs(markup).includes("/en/news"));
 });
+
+test("an Arabic news page writes its date with English digits and a standard month", async () => {
+  const page = text(await renderPage("/news/1", club({ news: [{ ...news, date: "2026-05-10" }] })));
+
+  assert.match(page, /10 مايو 2026/);
+  assert.doesNotMatch(page, /[٠-٩]|أيار/);
+});

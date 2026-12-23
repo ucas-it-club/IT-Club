@@ -4,6 +4,7 @@ import {
   eventDisplayStatus,
   eventHasEnded,
   eventRegistrationIsAvailable,
+  formatDate,
   formatEventDuration,
   formatEventTime,
 } from "../src/lib/club/event-timing.ts";
@@ -75,7 +76,7 @@ test("legacy upcoming events without detailed timing keep their status-based beh
 test("event times are displayed using a localized 12-hour clock", () => {
   assert.equal(formatEventTime("00:05", "en"), "12:05 AM");
   assert.equal(formatEventTime("13:30", "en"), "1:30 PM");
-  assert.match(formatEventTime("13:30", "ar"), /١:٣٠\s*م/);
+  assert.match(formatEventTime("13:30", "ar"), /1:30\s*م/);
   assert.equal(formatEventTime("24:00", "ar"), "");
 });
 
@@ -83,6 +84,14 @@ test("event durations are displayed in localized hours", () => {
   assert.equal(formatEventDuration(60, "en"), "1 hour");
   assert.equal(formatEventDuration(120, "en"), "2 hours");
   assert.equal(formatEventDuration(90, "en"), "1.5 hours");
-  assert.match(formatEventDuration(90, "ar"), /١٫٥ ساعة/);
+  assert.match(formatEventDuration(90, "ar"), /1\.5 ساعة/);
   assert.equal(formatEventDuration(0, "ar"), "");
+});
+
+test("dates use English digits and standard Arabic month names", () => {
+  assert.equal(formatDate("2026-05-10", "ar"), "10 مايو 2026");
+  assert.equal(formatDate("2026-06-01", "ar"), "1 يونيو 2026");
+  assert.equal(formatDate("2026-05-10", "en"), "May 10, 2026");
+  assert.equal(formatDate("soon", "ar"), "soon");
+  assert.equal(formatDate(undefined, "en"), "");
 });

@@ -3,20 +3,10 @@ import { CalendarDays, UserRound } from "lucide-react";
 import { local, type Content, type Lang } from "@/lib/club/model";
 import { contentImageUrls } from "@/lib/club/google-drive";
 import { siteName } from "@/lib/club/seo";
+import { formatDate } from "@/lib/club/event-timing";
 import { ClubLink, panelPage } from "./ClubContent";
 import { ContentImage } from "./ContentImage";
 import { RichText } from "./RichText";
-
-function formattedNewsDate(date: string, lang: Lang) {
-  const parsed = new Date(`${date}T00:00:00`);
-  if (Number.isNaN(parsed.getTime())) return date;
-
-  return new Intl.DateTimeFormat(lang === "ar" ? "ar-PS" : "en-US", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(parsed);
-}
 
 export function NewsDetail({
   news,
@@ -45,7 +35,7 @@ export function NewsDetail({
           {news.date && (
             <time dateTime={news.date} className="flex items-center gap-2">
               <CalendarDays className="size-4 text-primary" aria-hidden="true" />
-              {formattedNewsDate(news.date, lang)}
+              {formatDate(news.date, lang)}
             </time>
           )}
           <p className="flex items-center gap-2">

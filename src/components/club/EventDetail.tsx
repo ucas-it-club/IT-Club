@@ -14,6 +14,7 @@ import {
   eventDisplayStatus,
   eventHasEnded,
   eventRegistrationIsAvailable,
+  formatDate,
   formatEventDuration,
   formatEventTime,
 } from "@/lib/club/event-timing";
@@ -37,18 +38,6 @@ function localizedEventField(
     : typeof fallback === "string"
       ? fallback.trim()
       : "";
-}
-
-export function formattedEventDate(date: string | undefined, lang: Lang) {
-  if (!date) return "";
-  const parsed = new Date(`${date}T00:00:00`);
-  if (Number.isNaN(parsed.getTime())) return date;
-
-  return new Intl.DateTimeFormat(lang === "ar" ? "ar-PS" : "en-US", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(parsed);
 }
 
 function EventFact({
@@ -260,7 +249,7 @@ export function EventDetail({
       icon: CalendarDays,
       label: ar ? "التاريخ" : "Date",
       value: event.date ? (
-        <time dateTime={event.date}>{formattedEventDate(event.date, lang)}</time>
+        <time dateTime={event.date}>{formatDate(event.date, lang)}</time>
       ) : (
         unavailable
       ),

@@ -85,6 +85,7 @@ const icons: Record<string, LucideIcon> = {
 };
 const chooseTitle: Pair = ["أي لجنة تريد الانضمام إليها؟", "Which committee do you want to join?"];
 
+const card = "club-panel mx-auto mt-6 max-w-3xl scroll-mt-24 sm:mt-8";
 const closedCard = "club-panel mx-auto mt-6 max-w-2xl p-8 text-center sm:mt-8 sm:p-12";
 
 function JoinClosed({ lang }: { lang: Lang }) {
@@ -126,6 +127,23 @@ function JoinClosed({ lang }: { lang: Lang }) {
         </Link>
       </div>
     </section>
+  );
+}
+
+export function ApplicationReceived({ lang, committee }: { lang: Lang; committee: Pair }) {
+  const t = inLang(lang);
+  return (
+    <div role="status" className={cn(card, "p-10 text-center sm:p-14")}>
+      <h1 className="text-2xl font-extrabold text-primary">
+        {t(["وصل طلبك. شكراً لك!", "Application received. Thank you!"])}
+      </h1>
+      <p className="mt-3 text-muted-foreground">
+        {t([
+          `سنراجع طلبك للانضمام إلى لجنة ${committee[0]} ونراسلك على الواتساب أو البريد.`,
+          `We'll review your application to the ${committee[1]} committee and contact you by WhatsApp or email.`,
+        ])}
+      </p>
+    </div>
   );
 }
 
@@ -498,21 +516,7 @@ export function CommitteeForm() {
     );
   }
 
-  const card = "club-panel mx-auto mt-6 max-w-3xl scroll-mt-24 sm:mt-8";
-
-  if (done)
-    return (
-      <div className={cn(card, "p-10 text-center sm:p-14")}>
-        <h2 role="status" className="text-2xl font-extrabold text-primary">
-          {t(["وصل طلبك. شكراً لك!", "Application received. Thank you!"])}
-        </h2>
-        <p className="mt-3 text-muted-foreground">
-          {ar
-            ? `سنراجع طلبك للانضمام إلى لجنة ${committee!.name[0]} ونراسلك على الواتساب أو البريد.`
-            : `We'll review your application to the ${committee!.name[1]} committee and contact you by WhatsApp or email.`}
-        </p>
-      </div>
-    );
+  if (done) return <ApplicationReceived lang={lang} committee={committee!.name} />;
 
   if (!applicationsOpen(settings) || refused) return <JoinClosed lang={lang} />;
 
