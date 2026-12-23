@@ -37,15 +37,7 @@ export function MemberCard({
   const profile = member.profileEnabled !== false;
   const content = (
     <>
-      <img src={logo} alt="" width={28} height={36} className="team-mark" />
-      {photo ? (
-        <img src={photo} alt="" loading="lazy" width={480} height={600} className="team-cutout" />
-      ) : (
-        <svg viewBox="0 0 80 100" className="team-silhouette" aria-hidden="true">
-          <circle cx="40" cy="29" r="13" />
-          <path d="M17 100V68c0-15 10-24 23-24s23 9 23 24v32z" />
-        </svg>
-      )}
+      <Portrait photo={photo} />
       <div className="team-card-text">
         <h3>
           <span>{name}</span>
@@ -175,5 +167,28 @@ export function TeamPage() {
 
       <JoinBlock />
     </div>
+  );
+}
+
+export function Portrait({ photo, alt = "" }: { photo: string | undefined; alt?: string }) {
+  return (
+    <>
+      <img src={logo} alt="" width={28} height={36} className="team-mark" />
+      {photo ? (
+        <img
+          src={photo}
+          alt={alt}
+          loading="lazy"
+          width={480}
+          height={600}
+          className="team-cutout"
+        />
+      ) : (
+        <svg viewBox="0 0 80 100" className="team-silhouette" aria-hidden="true">
+          <circle cx="40" cy="29" r="13" />
+          <path d="M17 100V68c0-15 10-24 23-24s23 9 23 24v32z" />
+        </svg>
+      )}
+    </>
   );
 }

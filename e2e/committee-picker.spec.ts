@@ -2,21 +2,24 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem("ucas-boot", "1"));
-  await page.route("https://script.google.com/**", (route) =>
-    route.fulfill({
-      contentType: "application/json",
-      body: JSON.stringify({
-        ok: true,
-        registration: { open: true, enabled: true, limit: 100, count: 0, remaining: 100 },
-      }),
-    }),
-  );
+  await page.route("**/rest/v1/**", (route) => {
+    if (route.request().method() !== "GET") return route.abort();
+    return route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: route.request().url().includes("/club_settings") ? [{ registration_open: true }] : [],
+    });
+  });
 });
 
 async function picker(page: Page, path: string) {
   await page.goto(path);
+  await expect(async () => {
+    const refetch = page.waitForResponse("**/rest/v1/club_settings*", { timeout: 1000 });
+    await page.evaluate(() => window.dispatchEvent(new Event("club-data-changed")));
+    await refetch;
+  }).toPass({ timeout: 60_000 });
   const group = page.getByRole("radiogroup").first();
-  await expect(group.getByRole("radio")).toHaveCount(3, { timeout: 60_000 });
+  await expect(group.getByRole("radio")).toHaveCount(3);
   return group;
 }
 

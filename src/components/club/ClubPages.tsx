@@ -1,6 +1,5 @@
-import { CalendarDays, ExternalLink, Users, Github, Linkedin } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { HeroSection } from "@/components/ui/hero-section-4";
-import logo from "@/assets/ucas-logo.webp";
 import {
   findItem,
   labels,
@@ -12,9 +11,9 @@ import {
 import { eventDisplayStatus } from "@/lib/club/event-timing";
 import { contentImageUrls } from "@/lib/club/google-drive";
 import { storyEvents } from "@/lib/club/story-slider";
-import { siteName } from "@/lib/club/seo";
 import { BracketHero } from "./BracketHero";
-import { ClubLink, ContentGrid, Heading, linkClass } from "./ClubContent";
+import { BackLink, ContentGrid, Heading, linkClass, NotFound, panelPage } from "./ClubContent";
+import { MemberDetail } from "./MemberDetail";
 import { EventsPage } from "./EventsPage";
 import { NewsPage } from "./NewsPage";
 import { TeamPage } from "./TeamPage";
@@ -80,159 +79,58 @@ export function DetailPage({ kind, id }: { kind: ContentCollection; id: string }
   const { data, lang } = useClub();
   const item = findItem(data, kind, id)?.item;
   const ar = lang === "ar";
-  if (!item)
-    return (
-      <>
-        <Heading ar="المحتوى غير موجود" en="Content not found" />
-        <ClubLink path={kind}>{ar ? "العودة للقائمة" : "Back to list"}</ClubLink>
-      </>
-    );
+  const back = <BackLink path={kind}>{labels[kind][ar ? 0 : 1]}</BackLink>;
+  if (!item) return <NotFound>{ar ? "المحتوى غير موجود" : "Content not found"}</NotFound>;
 
-  const photo = contentImageUrls(item)[0];
+  if (kind === "events") return <EventDetail event={item} lang={lang} back={back} />;
+  if (kind === "news") return <NewsDetail news={item} lang={lang} back={back} />;
+  if (kind === "members") return <MemberDetail member={item} data={data} lang={lang} back={back} />;
 
   return (
-    <>
-      <nav
-        aria-label={ar ? "مسار التنقل" : "Breadcrumb"}
-        className="mb-6 text-sm text-muted-foreground"
-      >
-        <ol className="flex flex-wrap items-center gap-2">
-          <li>
-            <ClubLink path="" className="club-sheen-text">
-              {siteName[lang]}
-            </ClubLink>
-          </li>
-          <li aria-hidden="true">/</li>
-          <li>
-            <ClubLink path={kind} className="club-sheen-text">
-              {labels[kind][ar ? 0 : 1]}
-            </ClubLink>
-          </li>
-          <li aria-hidden="true">/</li>
-          <li aria-current="page" className="text-foreground">
-            {local(item, "title", lang)}
-          </li>
-        </ol>
-      </nav>
-      {kind !== "events" && kind !== "news" && kind !== "members" && (
-        <Heading ar={item.title} en={item.title_en} />
-      )}
-      {kind === "events" ? (
-        <EventDetail event={item} lang={lang} />
-      ) : kind === "news" ? (
-        <NewsDetail news={item} lang={lang} />
-      ) : kind === "members" ? (
-        <article className="rounded-[2rem] border border-border bg-card p-6 shadow-card sm:p-10">
-          <div className="grid grid-cols-[128px_minmax(0,1fr)] items-start gap-4 sm:grid-cols-[184px_minmax(0,1fr)] sm:gap-6 lg:grid-cols-[232px_minmax(0,1fr)]">
+    <article className={panelPage}>
+      {back}
+      <h1 className="mt-3 text-2xl font-black text-primary sm:text-3xl">
+        {local(item, "title", lang)}
+      </h1>
+      {item.role && <p className="mt-2 font-bold text-primary">{local(item, "role", lang)}</p>}
+      <RichText value={local(item, "description", lang)} className="mt-4 leading-loose" />
+      <div className="mt-6 grid gap-3">
+        {item.images
+          ?.filter((image) => safeUrl(image))
+          .map((url, index) => (
             <img
-              src={photo || logo}
-              alt={local(item, "title", lang)}
-              width={450}
+              key={url}
+              src={url}
+              alt={`${local(item, "title", lang)} — ${index + 1}`}
+              width={800}
               height={600}
-              className={`aspect-[3/4] w-full max-w-[232px] rounded-2xl ${photo ? "image-outline object-cover object-top" : "object-contain bg-brand-gradient-soft p-4"}`}
+              loading="lazy"
+              className="club-shape image-outline max-h-[70svh] w-full object-contain"
             />
-            <div className="min-w-0">
-              <h1 className="break-words text-2xl font-black leading-relaxed sm:text-3xl">
-                {local(item, "title", lang)}
-              </h1>
-              <p className="mt-3 text-base text-muted-foreground">
-                {local(item, "role", lang) ||
-                  (ar ? "عضو النادي التكنولوجي" : "UCAS IT Club member")}
-              </p>
-              <RichText
-                value={local(item, "description", lang)}
-                className="mt-5 text-base leading-loose"
-              />
-              <div className="mt-6 flex flex-wrap items-center gap-5">
-                {(
-                  [
-                    ["githubUrl", "GitHub", Github],
-                    ["linkedinUrl", "LinkedIn", Linkedin],
-                  ] as const
-                ).map(([key, label, Icon]) =>
-                  safeUrl(item[key]) ? (
-                    <a
-                      key={key}
-                      href={safeUrl(item[key])}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 font-bold text-primary"
-                    >
-                      <Icon size={20} /> {label}
-                    </a>
-                  ) : null,
-                )}
-              </div>
-            </div>
-          </div>
-          {item.images
-            ?.slice(1)
-            .map(safeUrl)
-            .filter(Boolean)
-            .map((src, i) => (
-              <img
-                key={`${src}-${i}`}
-                src={src}
-                alt={local(item, "title", lang)}
-                loading="lazy"
-                className="image-outline mt-8 max-h-[70vh] w-full rounded-2xl object-contain"
-              />
-            ))}
-        </article>
-      ) : (
-        <article className="rounded-[2rem] border border-border bg-card p-6 shadow-card sm:p-10">
-          {item.date && (
-            <time dateTime={item.date} className="text-primary font-bold">
-              {item.date}
-            </time>
-          )}
-          {item.role && <p className="font-bold text-primary">{local(item, "role", lang)}</p>}
-          <RichText
-            value={local(item, "description", lang)}
-            className="mt-5 text-base leading-loose text-muted-foreground"
-          />
-          <div className="mt-8 grid gap-5 sm:grid-cols-2">
-            {item.images
-              ?.filter((image) => safeUrl(image))
-              .map((url, index) => (
-                <img
-                  key={url}
-                  src={url}
-                  alt={`${local(item, "title", lang)} — ${index + 1}`}
-                  width={800}
-                  height={600}
-                  loading="lazy"
-                  className={`${index === 0 ? "aspect-video sm:col-span-2" : "aspect-video"} image-outline w-full rounded-2xl object-cover`}
-                />
-              ))}
-          </div>
-          <div className="mt-7 flex flex-wrap gap-3">
-            {(
-              [
-                ["githubUrl", "GitHub"],
-                ["linkedinUrl", "LinkedIn"],
-              ] as const
-            ).map(
-              ([key, label]) =>
-                safeUrl(item[key]) && (
-                  <a
-                    key={key}
-                    href={safeUrl(item[key])}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={linkClass}
-                  >
-                    {label}
-                    <ExternalLink size={16} />
-                  </a>
-                ),
-            )}
-          </div>
-        </article>
-      )}
-      <div className="mt-8">
-        <ClubLink path={kind}>{ar ? "العودة للقائمة" : "Back to list"}</ClubLink>
+          ))}
       </div>
-    </>
+      <div className="mt-6 flex flex-wrap gap-3">
+        {(
+          [
+            ["githubUrl", "GitHub"],
+            ["linkedinUrl", "LinkedIn"],
+          ] as const
+        ).map(
+          ([key, label]) =>
+            safeUrl(item[key]) && (
+              <a
+                key={key}
+                href={safeUrl(item[key])}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={linkClass}
+              >
+                {label}
+                <ExternalLink size={16} />
+              </a>
+            ),
+        )}
+      </div>
+    </article>
   );
 }
