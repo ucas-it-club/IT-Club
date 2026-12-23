@@ -2,7 +2,6 @@ import type { Content } from "@/lib/club/model";
 
 export const adminDateOrderStorageKeys = {
   events: "club-admin-event-date-order",
-  news: "club-admin-news-date-order",
 } as const;
 
 export type AdminDateOrder = Record<keyof typeof adminDateOrderStorageKeys, boolean>;
@@ -11,10 +10,9 @@ export function loadAdminDateOrder(): AdminDateOrder {
   try {
     return {
       events: localStorage.getItem(adminDateOrderStorageKeys.events) === "true",
-      news: localStorage.getItem(adminDateOrderStorageKeys.news) === "true",
     };
   } catch {
-    return { events: false, news: false };
+    return { events: false };
   }
 }
 
