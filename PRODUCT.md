@@ -34,7 +34,7 @@ A student-run club site that is genuinely maintained by students — content, me
 
 ## Capabilities and Constraints
 
-- Content collections are exactly four: `members`, `events`, `news`, `partners`. **Projects and achievements were deliberately removed from scope in SRS v2.0 and stay out.** The club's body of work is represented through events, news and the team, not a portfolio.
+- Content collections are exactly four: `members`, `events`, `news`, `partners`. Learning resources and roadmaps are a separate curated list (`club_resources`, #45), edited by editors. **Projects and achievements were deliberately removed from scope in SRS v2.0 and stay out.** The club's body of work is represented through events, news and the team, not a portfolio.
 - No payment, no student-information-system integration, no student login accounts, no automatic acceptance of applications.
 - Contact is social cards plus an email address — the contact form was deliberately replaced.
 - Committees: media, relations, activities. Majors: mobile apps, mobile games, web, multimedia.

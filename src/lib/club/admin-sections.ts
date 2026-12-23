@@ -9,6 +9,7 @@ type Section =
   | "media"
   | "contributions"
   | "responses"
+  | "resources"
   | "joinRequests"
   | "contactMessages"
   | "feedback"
@@ -43,6 +44,7 @@ function generalTabs(role: "editor" | "super_admin"): [Tab, ...Tab[]] {
     ...collections
       .filter((key) => key !== "news" || canManageNews(role))
       .map((key): Tab => [key, labels[key]]),
+    ["resources", ["مصادر التعلّم", "Learning resources"]],
     contributions,
     responses,
     ["joinRequests", ["طلبات الانضمام", "Applications"]],

@@ -10,14 +10,14 @@ const cases = [
     "super_admin",
     "Club administration",
     "مدير عام",
-    "dashboard achievements media members events news partners contributions responses joinRequests contactMessages feedback settings admins",
+    "dashboard achievements media members events news partners resources contributions responses joinRequests contactMessages feedback settings admins",
     "members events news partners",
   ],
   [
     "editor",
     "Club administration",
     "محرر",
-    "dashboard achievements media members events partners contributions responses joinRequests contactMessages feedback",
+    "dashboard achievements media members events partners resources contributions responses joinRequests contactMessages feedback",
     "members events news partners",
   ],
   [
@@ -63,14 +63,14 @@ const names = {
   super_admin: [
     "لوحة إدارة النادي",
     "Super admin",
-    "نظرة عامة|إنجازات النادي|مكتبة الصور|الفريق|الفعاليات|الأخبار|الشراكات|المساهمات|ردود النماذج|طلبات الانضمام|الرسائل|ملاحظات الموقع|إعدادات الموقع|المحررون",
-    "Overview|Achievements|Media library|Team|Events|News|Partners|Contributions|Form responses|Applications|Messages|Site feedback|Site settings|Editors",
+    "نظرة عامة|إنجازات النادي|مكتبة الصور|الفريق|الفعاليات|الأخبار|الشراكات|مصادر التعلّم|المساهمات|ردود النماذج|طلبات الانضمام|الرسائل|ملاحظات الموقع|إعدادات الموقع|المحررون",
+    "Overview|Achievements|Media library|Team|Events|News|Partners|Learning resources|Contributions|Form responses|Applications|Messages|Site feedback|Site settings|Editors",
   ],
   editor: [
     "لوحة إدارة النادي",
     "Editor",
-    "نظرة عامة|إنجازات النادي|مكتبة الصور|الفريق|الفعاليات|الشراكات|المساهمات|ردود النماذج|طلبات الانضمام|الرسائل|ملاحظات الموقع",
-    "Overview|Achievements|Media library|Team|Events|Partners|Contributions|Form responses|Applications|Messages|Site feedback",
+    "نظرة عامة|إنجازات النادي|مكتبة الصور|الفريق|الفعاليات|الشراكات|مصادر التعلّم|المساهمات|ردود النماذج|طلبات الانضمام|الرسائل|ملاحظات الموقع",
+    "Overview|Achievements|Media library|Team|Events|Partners|Learning resources|Contributions|Form responses|Applications|Messages|Site feedback",
   ],
   events_editor: [
     "لجنة الفعاليات",

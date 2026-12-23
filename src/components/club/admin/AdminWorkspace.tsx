@@ -8,6 +8,7 @@ import { AdminUsersEditor } from "./AdminUsersEditor";
 import { NewsWorkspace } from "./NewsWorkspace";
 import { AchievementWorkspace } from "./AchievementWorkspace";
 import { FeedbackWorkspace } from "./FeedbackWorkspace";
+import { ResourcesWorkspace } from "./ResourcesWorkspace";
 import { ResponsesWorkspace } from "./ResponsesWorkspace";
 import { ContributionsWorkspace } from "./ContributionsWorkspace";
 import {
@@ -321,6 +322,7 @@ export function AdminWorkspace({
           </p>
         )}
         {tab === "media" && <MediaLibrary />}
+        {tab === "resources" && <ResourcesWorkspace ar={ar} onDirtyChange={setDirty} />}
         {tab === "responses" && <ResponsesWorkspace ar={ar} role={role} />}
         {tab === "achievements" && <AchievementWorkspace role={role} ar={ar} />}
         {tab === "dashboard" && (
