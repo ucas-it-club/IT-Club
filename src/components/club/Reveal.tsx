@@ -1,14 +1,11 @@
 import {
-  useLayoutEffect,
+  useEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   type CSSProperties,
   type ElementType,
   type ReactNode,
 } from "react";
-
-const noSubscribe = () => () => {};
 
 export function Reveal({
   children,
@@ -22,28 +19,16 @@ export function Reveal({
   className?: string;
 }) {
   const ref = useRef<HTMLElement>(null);
-  const hydrating = useSyncExternalStore(
-    noSubscribe,
-    () => false,
-    () => true,
-  );
-  const fromServer = useRef(hydrating);
-  const [state, setState] = useState<"idle" | "waiting" | "shown">("idle");
-  useLayoutEffect(() => {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
     const node = ref.current;
 
     if (!node) return;
 
-    if (fromServer.current && node.getBoundingClientRect().top < window.innerHeight) {
-      setState("shown");
-      return;
-    }
-    setState("waiting");
-
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry?.isIntersecting) {
-          setState("shown");
+          setShown(true);
           observer.disconnect();
         }
       },
@@ -58,7 +43,7 @@ export function Reveal({
   return (
     <Tag
       ref={ref}
-      className={`club-reveal is-${state} ${className}`}
+      className={`club-reveal ${shown ? "is-shown" : ""} ${className}`}
       style={index ? ({ "--i": index } as CSSProperties) : undefined}
     >
       {children}

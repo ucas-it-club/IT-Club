@@ -11,8 +11,7 @@ import {
 } from "@/lib/club/model";
 import { contentImageUrls } from "@/lib/club/google-drive";
 import { hrefOf } from "@/lib/club/paths";
-import { countOf, nouns } from "@/lib/club/count";
-import { teamGroups, type TeamGroup } from "@/lib/club/team";
+import { memberCount, teamGroups, type TeamGroup } from "@/lib/club/team";
 import { FollowLink } from "./FollowLink";
 import { brandButtonClass } from "./brand-button-styles";
 import { useClub } from "./club-context";
@@ -20,15 +19,7 @@ import { PageHero } from "./PageHero";
 import { Empty } from "./ClubContent";
 import { Reveal } from "./Reveal";
 
-export function MemberCard({
-  member,
-  group,
-  lang,
-}: {
-  member: Content;
-  group: TeamGroup;
-  lang: Lang;
-}) {
+function MemberCard({ member, group, lang }: { member: Content; group: TeamGroup; lang: Lang }) {
   const ar = lang === "ar";
   const name = local(member, "title", lang);
   const typed = group.id === "board" ? local(member, "role", lang) : "";
@@ -87,7 +78,7 @@ const joinText = {
   },
 } as const;
 
-export function JoinBlock() {
+function JoinBlock() {
   const { lang, settings } = useClub();
   const ar = lang === "ar";
   const instagram = safeUrl(settings.instagram);
@@ -128,8 +119,8 @@ export function TeamPage() {
         intro={
           total > 0 &&
           (ar
-            ? `${countOf(total, lang, nouns.member)} في فريق النادي.`
-            : `${countOf(total, lang, nouns.member)} on the club team.`)
+            ? `${memberCount(total, lang)} في فريق النادي.`
+            : `${memberCount(total, lang)} on the club team.`)
         }
       />
 
@@ -159,7 +150,7 @@ export function TeamPage() {
               <div className="team-side">
                 <h2 id={`team-${group.id}`}>{text(group.name)}</h2>
                 {text(group.purpose) && <p>{text(group.purpose)}</p>}
-                <p className="team-count">{countOf(group.members.length, lang, nouns.member)}</p>
+                <p className="team-count">{memberCount(group.members.length, lang)}</p>
               </div>
               <ul className="team-grid">
                 {group.members.map((member, index) => (
