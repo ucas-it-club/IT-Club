@@ -85,7 +85,7 @@ export function FeedbackPage() {
           </div>
         </SuccessPulse>
       ) : (
-        <form onSubmit={(e) => void submit(e)} className="mt-8 space-y-6">
+        <form method="post" onSubmit={(e) => void submit(e)} className="mt-8 space-y-6">
           <fieldset>
             <legend className="mb-3 text-sm font-bold">{t(["نوع الملاحظة", "Kind"])}</legend>
             <div role="radiogroup" className="flex flex-wrap gap-2">

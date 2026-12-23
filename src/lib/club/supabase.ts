@@ -432,45 +432,7 @@ export async function loadRole(id: string) {
   return String(data?.role || "");
 }
 
-export type InboxRow = {
-  id: string;
-  name?: string;
-  fullName?: string;
-  email: string;
-  phone?: string;
-  studentId?: string;
-  major?: string;
-  preferredCommittee?: string;
-  message: string;
-  status?: string;
-  isRead?: boolean;
-  submittedAt?: string;
-};
-
 export type AdminRow = { id: string; name: string; email: string; role: string };
-
-export async function loadInbox() {
-  return (await rows("club_submissions", "submitted_at")).map((row) => ({
-    ...(row["data"] as Record<string, string>),
-    id: String(row["id"]),
-    kind: String(row["kind"]),
-    status: String(row["status"]),
-    isRead: Boolean(row["is_read"]),
-    submittedAt: String(row["submitted_at"]),
-  })) as (InboxRow & { kind: string })[];
-}
-
-export async function updateSubmission(id: string, patch: { status?: string; isRead?: boolean }) {
-  const { error } = await supabase()
-    .from("club_submissions")
-    .update(patch.status ? { status: patch.status } : { is_read: patch.isRead })
-    .eq("id", id)
-    .select("id")
-    .single();
-
-  check(error);
-  changed();
-}
 
 export async function loadAdmins() {
   return (await rows("club_admins")) as AdminRow[];

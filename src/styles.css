@@ -12,9 +12,9 @@
 @import "./components/club/contact-page.css";
 @import "./components/club/page-hero.css";
 @import "./components/club/team-page.css";
+@import "./components/club/about-page.css";
 @import "./components/club/ask-page.css";
 @import "./components/ui/hero-section-4.css";
-@import "./components/club/motion-proto.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -100,7 +100,12 @@
   --brand-green: oklch(0.73 0.17 136.1);
   --brand-gray: oklch(0.675 0.004 247.9);
   --brand-teal: oklch(0.62 0.15 190);
-  --brand-gradient: linear-gradient(100deg, var(--brand-blue) 0%, var(--brand-teal) 50%, var(--brand-green) 100%);
+  --brand-gradient: linear-gradient(
+    100deg,
+    var(--brand-blue) 0%,
+    var(--brand-teal) 50%,
+    var(--brand-green) 100%
+  );
   --brand-gradient-text: linear-gradient(
     100deg,
     color-mix(in oklab, var(--brand-blue) 60%, var(--foreground)) 0%,
@@ -284,22 +289,8 @@
   }
 }
 
-@keyframes drift {
-  0%,
-  100% {
-    transform: translate(0, 0) rotate(0deg);
-  }
-  50% {
-    transform: translate(18px, -22px) rotate(8deg);
-  }
-}
-
 .animate-stage-in {
   animation: stage-in var(--dur-enter) var(--ease-out) both;
-}
-
-.animate-drift {
-  animation: drift 9s var(--ease-in-out) infinite;
 }
 
 /* Motion tokens: one easing and one set of durations for the whole site.
