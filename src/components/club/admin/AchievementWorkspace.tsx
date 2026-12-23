@@ -224,7 +224,7 @@ export function AchievementWorkspace({ role, ar }: { role: string; ar: boolean }
       const { id: _id, ...payload } = form;
       await saveAchievement(payload);
       setItems(await loadAchievements());
-      setEditing(null);
+      setEditing(undefined);
       setNotice(ar ? "تم حفظ الإنجاز." : "Achievement saved.");
     } catch {
       setNotice(ar ? "تعذر حفظ الإنجاز." : "Could not save achievement.");
@@ -236,7 +236,7 @@ export function AchievementWorkspace({ role, ar }: { role: string; ar: boolean }
       const { id: _id, ...payload } = form;
       await saveAchievement(payload, form.id);
       setItems(await loadAchievements());
-      setEditing(null);
+      setEditing(undefined);
       setNotice(ar ? "تم تحديث الإنجاز." : "Achievement updated.");
     } catch {
       setNotice(ar ? "تعذر تحديث الإنجاز." : "Could not update achievement.");
@@ -256,7 +256,7 @@ export function AchievementWorkspace({ role, ar }: { role: string; ar: boolean }
                 ? "Edit achievement"
                 : "Add achievement"}
           </h2>
-          <BrandButton variant="outline" onClick={() => setEditing(null)}>
+          <BrandButton variant="outline" onClick={() => setEditing(undefined)}>
             {ar ? "إلغاء" : "Cancel"}
           </BrandButton>
         </div>
