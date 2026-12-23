@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { createElement as h } from "react";
-import { close, club, hrefs, load, render, text } from "./helpers/render.mjs";
+import { close, club, hrefs, load, render, renderPage, text } from "./helpers/render.mjs";
 
 after(close);
 
@@ -56,7 +56,7 @@ test("the events row shows each past event once", async () => {
   }));
   const markup = await top({ events: past }, {});
 
-  assert.equal(markup.match(/w-\[82%\]/g)?.length, 2);
+  assert.equal(markup.match(/<li /g)?.length, 2);
 });
 
 test("a hidden team has no board and no team link", async () => {
@@ -66,6 +66,14 @@ test("a hidden team has no board and no team link", async () => {
   assert.match(text(shown), /Board.*Sam/s);
   assert.doesNotMatch(text(hidden), /Board|Sam/);
   assert.ok(!hrefs(hidden).includes("/en/members"));
+});
+
+test("the board shows on large screens too, unless the team is hidden", async () => {
+  const page = (teamVisible) => renderPage("/en", club({ members: [member] }, { teamVisible }));
+  const boards = (markup) => markup.match(/home-board/g)?.length ?? 0;
+
+  assert.equal(boards(await page(true)), 2);
+  assert.equal(boards(await page(false)), 0);
 });
 
 test("the news row leaves out news with no picture", async () => {

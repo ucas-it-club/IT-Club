@@ -68,7 +68,7 @@ function Row({ kind, items }: { kind: "events" | "news"; items: Content[] }) {
   return (
     <Swipe className="-my-1 flex">
       {items.map((item) => (
-        <li key={item.id} className="w-[82%] shrink-0 snap-start">
+        <li key={item.id} className="w-[74%] shrink-0 snap-start sm:w-[45%]">
           <Card item={item} kind={kind} />
         </li>
       ))}
@@ -78,15 +78,39 @@ function Row({ kind, items }: { kind: "events" | "news"; items: Content[] }) {
 
 const pictured = (items: Content[]) => items.filter((item) => contentImageUrls(item)[0]);
 
-export function HomePhone() {
+export function HomeBoard() {
   const { lang, data, settings } = useClub();
+  const ar = lang === "ar";
+  const groups = isUnavailableSection("members", data, settings) ? [] : teamGroups(data.members);
+  const board = groups.find((group) => group.id === "board");
+  const total = groups.reduce((sum, group) => sum + group.members.length, 0);
+
+  if (!board) return null;
+
+  return (
+    <section>
+      <SectionHeading
+        title={board.name[ar ? 0 : 1]}
+        path="members"
+        label={ar ? `كل الأعضاء (${total})` : `All members (${total})`}
+      />
+      <Swipe className="home-board grid auto-cols-[max(40%,9rem)] grid-flow-col grid-rows-2 sm:auto-cols-[30%] lg:mx-0 lg:grid-flow-row lg:grid-cols-5 lg:grid-rows-none lg:gap-4 lg:overflow-visible lg:px-0">
+        {board.members.map((member) => (
+          <li key={member.id} className="grid snap-start">
+            <MemberCard member={member} group={board} lang={lang} />
+          </li>
+        ))}
+      </Swipe>
+    </section>
+  );
+}
+
+export function HomePhone() {
+  const { lang, data } = useClub();
   const ar = lang === "ar";
   const { story, archive } = storyEvents(data.events);
   const events = pictured([...story.filter((event) => !archive.includes(event)), ...archive]);
   const next = nextEvent(data.events);
-  const groups = isUnavailableSection("members", data, settings) ? [] : teamGroups(data.members);
-  const board = groups.find((group) => group.id === "board");
-  const total = groups.reduce((sum, group) => sum + group.members.length, 0);
   const news = pictured(topNews(data.news));
 
   return (
@@ -115,22 +139,7 @@ export function HomePhone() {
         </section>
       )}
 
-      {board && (
-        <section>
-          <SectionHeading
-            title={board.name[ar ? 0 : 1]}
-            path="members"
-            label={ar ? `كل الأعضاء (${total})` : `All members (${total})`}
-          />
-          <Swipe className="home-board grid auto-cols-[max(46%,10rem)] grid-flow-col grid-rows-2">
-            {board.members.map((member) => (
-              <li key={member.id} className="grid snap-start">
-                <MemberCard member={member} group={board} lang={lang} />
-              </li>
-            ))}
-          </Swipe>
-        </section>
-      )}
+      <HomeBoard />
 
       {news.length > 0 && (
         <section>
