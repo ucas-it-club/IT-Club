@@ -1,3 +1,4 @@
+import { OwnerRequests } from "./AccessRequests";
 import { useEffect, useState, type FormEvent } from "react";
 import { BrandButton } from "@/components/club/BrandButton";
 import { Input } from "@/components/ui/input";
@@ -159,6 +160,7 @@ export function AdminUsersEditor({ ar, currentUserId, onLoadError, run }: Props)
 
   return (
     <div className="flex flex-col gap-6">
+      {verifiedOwnerId === currentUserId && <OwnerRequests key={currentUserId} ar={ar} />}
       <div>
         <h2 className="text-2xl font-bold">{ar ? "إدارة الحسابات" : "Account management"}</h2>
         <p className="text-muted-foreground">

@@ -1,3 +1,4 @@
+import { AccessForm } from "./admin/AccessRequests";
 import { adminSections } from "@/lib/club/admin-sections";
 import { NewsWorkspace } from "./admin/NewsWorkspace";
 import { useEffect, useState, type FormEvent } from "react";
@@ -157,6 +158,9 @@ export function AdminPanel() {
             ? "هذا الحساب غير مخوّل بإدارة الموقع."
             : "This account does not have administrative access."}
         </p>
+        {user.email && user.email_confirmed_at && (
+          <AccessForm key={user.id} ar={ar} email={user.email} />
+        )}
         <BrandButton className="mt-5" onClick={() => void signOut()}>
           {ar ? "تسجيل الخروج" : "Sign out"}
         </BrandButton>
