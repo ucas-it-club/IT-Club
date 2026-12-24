@@ -14,16 +14,19 @@ const bootstrap = readFileSync("supabase/bootstrap-admin.sql", "utf8");
 const migration = "admin_access_requests";
 
 async function addUser(db, id, email, role, confirmed = true) {
-  await db.query(
-    "insert into auth.users (id,email,email_confirmed_at) values ($1,$2,$3)",
-    [id, email, confirmed ? new Date().toISOString() : null]
-  );
+  await db.query("insert into auth.users (id,email,email_confirmed_at) values ($1,$2,$3)", [
+    id,
+    email,
+    confirmed ? new Date().toISOString() : null,
+  ]);
 
   if (role) {
-    await db.query(
-      "insert into public.club_admins (id,name,email,role) values ($1,$2,$3,$4)",
-      [id, "Test Account", email, role]
-    );
+    await db.query("insert into public.club_admins (id,name,email,role) values ($1,$2,$3,$4)", [
+      id,
+      "Test Account",
+      email,
+      role,
+    ]);
   }
 }
 
@@ -44,35 +47,20 @@ test("Only the confirmed club owner can read admin requests", async () => {
 
     await db.exec("reset role");
 
-    assert.equal(
-      (await one(db, "select count(*)::int as n from club_private.admin_owner")).n,
-      0
-    );
+    assert.equal((await one(db, "select count(*)::int as n from club_private.admin_owner")).n, 0);
 
     await addUser(db, owner, ownerEmail, null, false);
 
-    await assert.rejects(
-      db.exec(bootstrap),
-      /Confirm the designated club owner email/
-    );
+    await assert.rejects(db.exec(bootstrap), /Confirm the designated club owner email/);
 
-    assert.equal(
-      (await one(db, "select count(*)::int as n from club_private.admin_owner")).n,
-      0
-    );
+    assert.equal((await one(db, "select count(*)::int as n from club_private.admin_owner")).n, 0);
 
-    await db.query(
-      "update auth.users set email_confirmed_at=now() where id=$1",
-      [owner]
-    );
+    await db.query("update auth.users set email_confirmed_at=now() where id=$1", [owner]);
 
     await db.exec(bootstrap);
     await db.exec(bootstrap);
 
-    assert.equal(
-      (await one(db, "select user_id from club_private.admin_owner")).user_id,
-      owner
-    );
+    assert.equal((await one(db, "select user_id from club_private.admin_owner")).user_id, owner);
 
     assert.equal(await isOwner(db, owner), true);
     assert.equal(await isOwner(db, otherSuper), false);
@@ -87,38 +75,26 @@ test("Only the confirmed club owner can read admin requests", async () => {
 
     await db.exec("reset role");
 
-    await db.query(
-      "update public.club_admins set role='editor' where id=$1",
-      [owner]
-    );
+    await db.query("update public.club_admins set role='editor' where id=$1", [owner]);
 
     assert.equal(await isOwner(db, owner), false);
 
     await db.exec("reset role");
 
-    await db.query(
-      "update public.club_admins set role='super_admin' where id=$1",
-      [owner]
-    );
+    await db.query("update public.club_admins set role='super_admin' where id=$1", [owner]);
 
     await actAs(db, owner);
 
-    await assert.rejects(
-      db.query("select * from club_private.admin_owner"),
-      /permission denied/
-    );
+    await assert.rejects(db.query("select * from club_private.admin_owner"), /permission denied/);
 
     await assert.rejects(
       db.query("select club_private.bootstrap_admin_owner()"),
-      /permission denied/
+      /permission denied/,
     );
 
     await actAs(db, null);
 
-    await assert.rejects(
-      db.query("select public.is_club_owner()"),
-      /permission denied/
-    );
+    await assert.rejects(db.query("select public.is_club_owner()"), /permission denied/);
 
     await db.exec("reset role");
 
@@ -129,84 +105,54 @@ test("Only the confirmed club owner can read admin requests", async () => {
 
     await db.query(insert, ["request@example.invalid"]);
 
-    await assert.rejects(
-      db.query(insert, ["request@example.invalid"]),
-      /duplicate key/
-    );
+    await assert.rejects(db.query(insert, ["request@example.invalid"]), /duplicate key/);
 
     await assert.rejects(
       db.query("update public.club_admin_requests set status='approved'"),
-      /admin_request_review_state/
+      /admin_request_review_state/,
     );
 
     await actAs(db, owner);
 
-    assert.equal(
-      (await one(db, "select count(*)::int as n from public.club_admin_requests")).n,
-      1
-    );
+    assert.equal((await one(db, "select count(*)::int as n from public.club_admin_requests")).n, 1);
 
-    await assert.rejects(
-      db.query(insert, ["another@example.invalid"]),
-      /permission denied/
-    );
+    await assert.rejects(db.query(insert, ["another@example.invalid"]), /permission denied/);
 
     await assert.rejects(
       db.query("update public.club_admin_requests set reason='Changed reason'"),
-      /permission denied/
+      /permission denied/,
     );
 
-    await assert.rejects(
-      db.query("delete from public.club_admin_requests"),
-      /permission denied/
-    );
+    await assert.rejects(db.query("delete from public.club_admin_requests"), /permission denied/);
 
     for (const id of [otherSuper, editor, outsider]) {
       await actAs(db, id);
 
       assert.equal(
         (await one(db, "select count(*)::int as n from public.club_admin_requests")).n,
-        0
+        0,
       );
 
-      await assert.rejects(
-        db.query(insert, ["another@example.invalid"]),
-        /permission denied/
-      );
+      await assert.rejects(db.query(insert, ["another@example.invalid"]), /permission denied/);
 
-      await assert.rejects(
-        db.query("delete from public.club_admin_requests"),
-        /permission denied/
-      );
+      await assert.rejects(db.query("delete from public.club_admin_requests"), /permission denied/);
     }
 
     await actAs(db, null);
 
-    await assert.rejects(
-      db.query("select * from public.club_admin_requests"),
-      /permission denied/
-    );
+    await assert.rejects(db.query("select * from public.club_admin_requests"), /permission denied/);
 
-    await assert.rejects(
-      db.query(insert, ["another@example.invalid"]),
-      /permission denied/
-    );
+    await assert.rejects(db.query(insert, ["another@example.invalid"]), /permission denied/);
 
     await db.exec("reset role");
 
-    await db.query(
-      "update auth.users set email='former@example.invalid' where id=$1",
-      [owner]
-    );
+    await db.query("update auth.users set email='former@example.invalid' where id=$1", [owner]);
 
-    await db.query(
-      "update auth.users set email=$1 where id=$2",
-      [ownerEmail, otherSuper]
-    );
+    await db.query("update auth.users set email=$1 where id=$2", [ownerEmail, otherSuper]);
 
     await assert.rejects(
       db.query("select club_private.bootstrap_admin_owner()"),
-      /already bound to another identity/
+      /already bound to another identity/,
     );
 
     assert.equal(await isOwner(db, owner), true);
@@ -216,7 +162,7 @@ test("Only the confirmed club owner can read admin requests", async () => {
 
     await assert.rejects(
       db.query("delete from auth.users where id=$1", [owner]),
-      /foreign key constraint/
+      /foreign key constraint/,
     );
   } finally {
     await db.close();
