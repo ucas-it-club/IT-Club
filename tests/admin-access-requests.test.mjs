@@ -189,3 +189,182 @@ test("Migration binds an existing confirmed owner", async () => {
     await db.close();
   }
 });
+
+test("only the owner can approve or reject verified requests", async () => {
+  const db = new PGlite();
+
+  try {
+    await fakeSupabase(db);
+    await migrate(db);
+
+    await addUser(db, owner, ownerEmail, null);
+    await db.exec(bootstrap);
+
+    await addUser(db, otherSuper, "other@example.invalid", "super_admin");
+
+    await addUser(db, outsider, "applicant@example.invalid", null);
+
+    const submit =
+      "select public.submit_admin_request('Test Applicant','123456789','communications','Editor','I want to join the club') as id";
+
+    const review = "select public.review_admin_request($1,$2,$3,$4)";
+
+    await actAs(db, null);
+
+    await assert.rejects(db.query(submit), /permission denied/);
+
+    await actAs(db, outsider);
+
+    const request = await one(db, submit);
+
+    assert.ok(request.id);
+
+    await assert.rejects(db.query(submit), /duplicate key/);
+
+    await assert.rejects(
+      db.query(review, [request.id, "approved", "editor", null]),
+      /Owner required/,
+    );
+
+    await actAs(db, otherSuper);
+
+    await assert.rejects(
+      db.query(review, [request.id, "rejected", null, "Rejected"]),
+      /Owner required/,
+    );
+
+    await assert.rejects(
+      db.query(review, [request.id, "approved", "media_editor", null]),
+      /Owner required/,
+    );
+
+    await actAs(db, owner);
+
+    await assert.rejects(
+      db.query(review, [request.id, "approved", "super_admin", null]),
+      /Invalid role/,
+    );
+
+    await db.query(review, [request.id, "approved", "communications_editor", null]);
+
+    const approved = await one(
+      db,
+      "select status, reviewed_by, assigned_role from public.club_admin_requests where id=$1",
+      [request.id],
+    );
+
+    assert.equal(approved.status, "approved");
+    assert.equal(approved.reviewed_by, owner);
+    assert.equal(approved.assigned_role, "communications_editor");
+
+    await assert.rejects(
+      db.query(review, [request.id, "rejected", null, "Second review"]),
+      /Request unavailable/,
+    );
+
+    await db.exec("reset role");
+
+    const account = await one(db, "select role from public.club_admins where id=$1", [outsider]);
+
+    assert.equal(account.role, "communications_editor");
+  } finally {
+    await db.close();
+  }
+});
+
+test("rejection preserves its reason without granting admin access", async () => {
+  const db = new PGlite();
+
+  try {
+    await fakeSupabase(db);
+    await migrate(db);
+
+    await addUser(db, owner, ownerEmail, null);
+    await db.exec(bootstrap);
+
+    await addUser(db, outsider, "applicant@example.invalid", null);
+
+    await actAs(db, outsider);
+
+    const request = await one(
+      db,
+      "select public.submit_admin_request('Test Applicant','123456789','events','Editor','I want to join the club') as id",
+    );
+
+    await actAs(db, owner);
+
+    await db.query(
+      "select public.review_admin_request($1,'rejected',null,'Incomplete information')",
+      [request.id],
+    );
+
+    const result = await one(db, "select * from public.club_admin_requests where id=$1", [
+      request.id,
+    ]);
+
+    assert.equal(result.status, "rejected");
+    assert.equal(result.reviewed_by, owner);
+    assert.equal(result.rejection_reason, "Incomplete information");
+    assert.equal(result.assigned_role, null);
+
+    await db.exec("reset role");
+
+    const count = await one(db, "select count(*)::int as n from public.club_admins where id=$1", [
+      outsider,
+    ]);
+
+    assert.equal(count.n, 0);
+  } finally {
+    await db.close();
+  }
+});
+
+test("unconfirmed or changed email cannot receive admin access", async () => {
+  const db = new PGlite();
+
+  try {
+    await fakeSupabase(db);
+    await migrate(db);
+
+    await addUser(db, owner, ownerEmail, null);
+    await db.exec(bootstrap);
+
+    await addUser(db, outsider, "applicant@example.invalid", null, false);
+
+    const submit =
+      "select public.submit_admin_request('Test Applicant','123456789','media','Editor','I want to join the club') as id";
+
+    await actAs(db, outsider);
+
+    await assert.rejects(db.query(submit), /Verified applicant required/);
+
+    await db.exec("reset role");
+
+    await db.query("update auth.users set email_confirmed_at=now() where id=$1", [outsider]);
+
+    await actAs(db, outsider);
+
+    const request = await one(db, submit);
+
+    await db.exec("reset role");
+
+    await db.query("update auth.users set email='changed@example.invalid' where id=$1", [outsider]);
+
+    await actAs(db, owner);
+
+    await assert.rejects(
+      db.query("select public.review_admin_request($1,'approved','media_editor',null)", [
+        request.id,
+      ]),
+      /Applicant identity changed/,
+    );
+
+    const result = await one(db, "select status from public.club_admin_requests where id=$1", [
+      request.id,
+    ]);
+
+    assert.equal(result.status, "pending");
+  } finally {
+    await db.close();
+  }
+});
