@@ -40,6 +40,17 @@ export async function handleMediaAccount(req: Request, config: Config, http: typ
         return reply(400, { error: "Invalid account ID" });
       if (body.id === user.id) return reply(403, { error: "Cannot delete your own account" });
       if (!config.secret) return reply(503, { error: "Account deletion is not configured" });
+
+      const ownerResponse = await http(config.url + "/rest/v1/rpc/is_club_owner", {
+        method: "POST",
+        headers: { ...headers, "content-type": "application/json" },
+        body: "{}",
+      });
+
+      if (!ownerResponse.ok) return reply(502, { error: "Owner verification failed" });
+
+      if ((await ownerResponse.json()) !== true)
+        return reply(403, { error: "Only the club owner can delete accounts" });
       const privileged = {
         apikey: config.secret,
         authorization: `Bearer ${config.secret}`,
