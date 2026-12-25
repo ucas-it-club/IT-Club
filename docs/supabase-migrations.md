@@ -64,6 +64,14 @@ and restarts the stack.
    bearer token, `"email_confirm": true`) or in Studio at http://127.0.0.1:54323,
    then pipe `supabase/bootstrap-admin.sql` into the `psql` command above.
 
+   After the admin access requests migration, this script binds
+   the confirmed account as the single club owner.
+   Repeating the script cannot transfer ownership.
+   Owner-only access stays disabled until setup succeeds.
+   Verify that a separate super admin cannot access requests.
+   Never run the bootstrap script against production.
+   The supervisor must verify the production owner binding.
+
 6. Run the site against the local stack:
 
    ```bash
