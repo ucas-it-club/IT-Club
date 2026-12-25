@@ -1,3 +1,4 @@
+import { OwnerRequests } from "./AccessRequests";
 import { useEffect, useState, type FormEvent } from "react";
 import { BrandButton } from "@/components/club/BrandButton";
 import { Input } from "@/components/ui/input";
@@ -11,6 +12,7 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import {
+  supabase,
   loadAdmins,
   removeAdmin,
   saveAdmin,
@@ -89,6 +91,27 @@ export function AdminUsersEditor({ ar, currentUserId, onLoadError, run }: Props)
   const [busy, setBusy] = useState(false);
   const [changingId, setChangingId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
+  const [verifiedOwnerId, setVerifiedOwnerId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    async function verifyOwner() {
+      try {
+        const { data, error } = await supabase().rpc("is_club_owner");
+
+        if (active) setVerifiedOwnerId(!error && data === true ? currentUserId : null);
+      } catch {
+        if (active) setVerifiedOwnerId(null);
+      }
+    }
+
+    void verifyOwner();
+
+    return () => {
+      active = false;
+    };
+  }, [currentUserId]);
   useEffect(() => watchQuery(loadAdmins, setAdmins, onLoadError), [onLoadError]);
 
   async function createAccount(event: FormEvent<HTMLFormElement>) {
@@ -137,6 +160,7 @@ export function AdminUsersEditor({ ar, currentUserId, onLoadError, run }: Props)
 
   return (
     <div className="flex flex-col gap-6">
+      {verifiedOwnerId === currentUserId && <OwnerRequests key={currentUserId} ar={ar} />}
       <div>
         <h2 className="text-2xl font-bold">{ar ? "إدارة الحسابات" : "Account management"}</h2>
         <p className="text-muted-foreground">
@@ -242,7 +266,7 @@ export function AdminUsersEditor({ ar, currentUserId, onLoadError, run }: Props)
                   disabled={admin.id === currentUserId || changingId !== null}
                   label={ar ? `نوع حساب ${admin.name}` : `Role for ${admin.name}`}
                 />
-                {admin.id !== currentUserId && (
+                {verifiedOwnerId === currentUserId && admin.id !== currentUserId && (
                   <DeleteButton
                     label={admin.name}
                     onDelete={() => run(() => removeAdmin(admin.id))}
