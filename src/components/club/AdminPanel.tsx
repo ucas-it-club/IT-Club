@@ -1,3 +1,4 @@
+import { ApplicantSignup } from "./admin/ApplicantSignup";
 import { AccessForm } from "./admin/AccessRequests";
 import { adminSections } from "@/lib/club/admin-sections";
 import { NewsWorkspace } from "./admin/NewsWorkspace";
@@ -27,6 +28,7 @@ export function AdminPanel() {
   const [checking, setChecking] = useState(configured);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [registering, setRegistering] = useState(false);
   useEffect(() => {
     if (!configured) return;
     let stopRole = () => {};
@@ -114,6 +116,8 @@ export function AdminPanel() {
 
   if (checking) return <p role="status">{ar ? "جارٍ التحقق من الصلاحيات…" : "Checking access…"}</p>;
 
+  if (!user && registering) return <ApplicantSignup ar={ar} onBack={() => setRegistering(false)} />;
+
   if (!user)
     return (
       <form
@@ -146,6 +150,20 @@ export function AdminPanel() {
         <BrandButton disabled={busy} type="submit">
           {busy ? (ar ? "جارٍ الدخول…" : "Signing in…") : ar ? "دخول" : "Sign in"}
         </BrandButton>
+        <div className="border-t border-border pt-4">
+          <BrandButton
+            type="button"
+            variant="outline"
+            className="w-full"
+            disabled={busy}
+            onClick={() => {
+              setError("");
+              setRegistering(true);
+            }}
+          >
+            {ar ? "إنشاء حساب جديد" : "Create account"}
+          </BrandButton>
+        </div>
       </form>
     );
 
