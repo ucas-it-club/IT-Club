@@ -657,6 +657,15 @@ export async function deleteMedia(id: string) {
   }
 }
 
+export async function loadNewFeedbackCount() {
+  const { count, error } = await supabase()
+    .from("club_feedback")
+    .select("id", { head: true, count: "exact" })
+    .eq("status", "new");
+  check(error);
+  return count ?? 0;
+}
+
 export async function loadFeedback() {
   const { data, error } = await supabase()
     .from("club_feedback")

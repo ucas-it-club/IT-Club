@@ -12,7 +12,15 @@ import { loadNews, signOut, watchQuery } from "@/lib/club/supabase";
 import { matchesArticleSearch } from "@/lib/club/admin-search";
 import type { Content } from "@/lib/club/model";
 
-export function NewsWorkspace({ standalone = false }: { standalone?: boolean }) {
+export function NewsWorkspace({
+  standalone = false,
+  initialItem,
+  onDirtyChange,
+}: {
+  standalone?: boolean;
+  initialItem?: Content | null | undefined;
+  onDirtyChange?: (value: boolean) => void;
+}) {
   const { lang } = useClub();
   const ar = lang === "ar";
   const queryClient = useQueryClient();
@@ -22,8 +30,15 @@ export function NewsWorkspace({ standalone = false }: { standalone?: boolean }) 
   const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
-  const [editing, setEditing] = useState<Content | null>();
-  const [dirty, setDirty] = useState(false);
+  const [editing, setEditing] = useState<Content | null | undefined>(initialItem);
+  const [dirty, setLocalDirty] = useState(false);
+  const setDirty = useCallback(
+    (value: boolean) => {
+      setLocalDirty(value);
+      onDirtyChange?.(value);
+    },
+    [onDirtyChange],
+  );
   const [retry, setRetry] = useState(0);
   useEffect(
     () =>
@@ -41,7 +56,7 @@ export function NewsWorkspace({ standalone = false }: { standalone?: boolean }) 
       ),
     [retry],
   );
-  const onDirty = useCallback((value: boolean) => setDirty(value), []);
+
   const discard = () =>
     !dirty || window.confirm(ar ? "تجاهل التعديلات غير المحفوظة؟" : "Discard unsaved changes?");
   const visible = items.filter(
@@ -79,7 +94,7 @@ export function NewsWorkspace({ standalone = false }: { standalone?: boolean }) 
           key={editing?.id || "new-news"}
           kind="news"
           item={editing}
-          onDirtyChange={onDirty}
+          onDirtyChange={setDirty}
           onCancel={() => {
             if (discard()) {
               setEditing(undefined);
@@ -95,6 +110,7 @@ export function NewsWorkspace({ standalone = false }: { standalone?: boolean }) 
                 : "News saved with the selected publication status.",
             );
             void queryClient.invalidateQueries({ queryKey: clubPublicKey });
+            void queryClient.invalidateQueries({ queryKey: ["dashboard-news"] });
           }}
         />
       ) : (
