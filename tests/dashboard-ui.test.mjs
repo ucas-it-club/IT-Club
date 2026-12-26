@@ -62,3 +62,37 @@ test("A committee keeps its existing scoped workspace", async () => {
   assert.doesNotMatch(html, /uc-dashboard|#admins|#joinRequests/);
   assert.match(text(html), /Events committee/);
 });
+const { CollectionCard, LayerCard } = await load("/src/components/club/admin/LayerCard.tsx");
+for (const kind of [
+  "members",
+  "partners",
+  "events",
+  "news",
+  "media",
+  "achievements",
+  "contributions",
+]) {
+  test(kind + " use one keyboard-accessible card without nested actions", async () => {
+    const title = "Club record";
+    const item = {
+      title: "سجل",
+      title_en: title,
+      images: [],
+      publicationStatus: "draft",
+      role_en: "President",
+      committee: "administrative",
+    };
+    const props = { ar: false, kind, open: () => {} };
+    const html = await render(
+      ["members", "partners", "events", "news"].includes(kind)
+        ? h(CollectionCard, { ...props, item })
+        : h(LayerCard, { ...props, title }),
+    );
+    assert.match(html, /<button type="button" class="layer-card"/);
+    assert.equal(html.match(/<button/g)?.length, 1);
+    assert.match(text(html), /Club record/);
+    assert.doesNotMatch(html, /<a |Edit|Delete|Preview/);
+    if (kind === "members") assert.match(text(html), /Administrative board.*President/);
+    if (kind === "news") assert.match(text(html), /Draft/);
+  });
+}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useClub } from "./club-context";
+import { LayerCard } from "./admin/LayerCard";
 import {
   configured,
   loadMedia,
@@ -32,6 +33,7 @@ export function MediaLibrary({ onSelect }: { onSelect?: (url: string) => void })
   const { lang, data } = useClub();
   const ar = lang === "ar";
   const [search, setSearch] = useState("");
+  const [selected, setSelected] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
   const [busy, setBusy] = useState(false);
@@ -115,7 +117,21 @@ export function MediaLibrary({ onSelect }: { onSelect?: (url: string) => void })
         })),
     [assets, search, titleById, ar],
   );
-
+  const current = visibleAssets.find(({ asset }) => asset.id === selected);
+  if (current)
+    return (
+      <section className="space-y-4">
+        <BrandButton variant="outline" type="button" onClick={() => setSelected("")}>
+          {ar ? "العودة إلى الصور" : "Back to images"}
+        </BrandButton>
+        <AssetCard
+          key={current.asset.id}
+          asset={current.asset}
+          onSelect={onSelect}
+          usage={current.usage}
+        />
+      </section>
+    );
   return (
     <section className="mt-6 space-y-6">
       <div>
@@ -183,9 +199,17 @@ export function MediaLibrary({ onSelect }: { onSelect?: (url: string) => void })
           />
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {visibleAssets.map(({ asset, usage }) => (
-            <AssetCard key={asset.id} asset={asset} onSelect={onSelect} usage={usage} />
+        <div className="layer-grid">
+          {visibleAssets.map(({ asset }) => (
+            <LayerCard
+              key={asset.id}
+              kind="media"
+              ar={ar}
+              title={asset.name}
+              image={asset.url}
+              meta={(asset.size / 1024).toFixed(0) + " KB"}
+              open={() => setSelected(asset.id)}
+            />
           ))}
         </div>
       )}

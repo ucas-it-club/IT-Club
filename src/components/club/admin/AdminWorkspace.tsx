@@ -38,7 +38,7 @@ import { isCollection } from "@/lib/club/page-route";
 import { matchesArticleSearch, normalizeAdminSearch } from "@/lib/club/admin-search";
 import { labels, type Content, type ContentCollection } from "@/lib/club/model";
 import { BrandButton } from "@/components/club/BrandButton";
-import { MemberTable } from "./MemberTable";
+import { CollectionCard } from "./LayerCard";
 import { MemberImport } from "./MemberImport";
 import { SkillListEditor } from "./MemberSkills";
 import { hasSkill, levelLabels, skillLevels, type SkillLevel } from "@/lib/club/skills";
@@ -51,17 +51,7 @@ import {
   SelectGroup,
   SelectItem,
 } from "@/components/ui/select";
-import {
-  Plus,
-  LogOut,
-  Pencil,
-  Users,
-  CalendarDays,
-  Newspaper,
-  Handshake,
-  Eye,
-  EyeOff,
-} from "lucide-react";
+import { Plus, LogOut, Users, CalendarDays, Newspaper, Handshake, Eye, EyeOff } from "lucide-react";
 import { ContentEditor } from "./ContentEditor";
 
 type WorkspaceProps = { role: string; user: User; sections: AdminSections };
@@ -367,27 +357,46 @@ function SectionWorkspace({
                     : "Loading…"}
               </p>
             ) : (
-              <ContentEditor
-                manageEventSheets={canManageEventSheets(role)}
-                memberRole={role}
-                key={tab + (editing?.id || "new")}
-                kind={activeCollection}
-                item={
-                  activeCollection === "members" && editing
-                    ? { ...editing, ...memberRecords.data?.[editing.id] }
-                    : editing
-                }
-                onDirtyChange={setDirty}
-                onCancel={() => {
-                  setEditing(undefined);
-                  setDirty(false);
-                }}
-                onSaved={() => {
-                  setEditing(undefined);
-                  setDirty(false);
-                  setNotice(ar ? "تم نشر المحتوى." : "Content published.");
-                }}
-              />
+              <>
+                <ContentEditor
+                  manageEventSheets={canManageEventSheets(role)}
+                  memberRole={role}
+                  key={tab + (editing?.id || "new")}
+                  kind={activeCollection}
+                  item={
+                    activeCollection === "members" && editing
+                      ? { ...editing, ...memberRecords.data?.[editing.id] }
+                      : editing
+                  }
+                  onDirtyChange={setDirty}
+                  onCancel={() => {
+                    setEditing(undefined);
+                    setDirty(false);
+                  }}
+                  onSaved={() => {
+                    setEditing(undefined);
+                    setDirty(false);
+                    setNotice(ar ? "تم نشر المحتوى." : "Content published.");
+                  }}
+                />
+                {editing && (activeCollection !== "members" || isSuperAdmin(role)) && (
+                  <div className="mt-6 flex justify-end border-t border-border pt-4">
+                    <DeleteButton
+                      label={
+                        (ar ? "حذف " : "Delete ") +
+                        (ar ? editing.title : editing.title_en || editing.title)
+                      }
+                      onDelete={() =>
+                        run(async () => {
+                          await deleteContent(activeCollection, editing.id);
+                          setDirty(false);
+                          setEditing(undefined);
+                        })
+                      }
+                    />
+                  </div>
+                )}
+              </>
             )
           ) : (
             <>
@@ -543,51 +552,28 @@ function SectionWorkspace({
                   )}
                 </label>
               )}
-              {activeCollection === "members" ? (
-                <MemberTable
-                  ar={ar}
-                  members={memberItems}
-                  canDelete={isSuperAdmin(role)}
-                  onEdit={setEditing}
-                  onDelete={(id) => run(() => deleteContent("members", id))}
-                />
-              ) : (
-                <div className="space-y-3">
-                  {data[activeCollection].length === 0 && (
-                    <p>{ar ? "لا توجد عناصر بعد." : "No items yet."}</p>
-                  )}
-                  {(activeCollection === "events" ? eventItems : data[activeCollection]).map(
-                    (item) => (
-                      <article
-                        key={item.id}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-muted/50 px-5 py-4"
-                      >
-                        <div>
-                          <h3 className="break-words font-extrabold">
-                            {ar ? item.title : item.title_en}
-                          </h3>
-                          {item.date && (
-                            <p className="mt-1 text-xs text-muted-foreground">{item.date}</p>
-                          )}
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            {ar ? "آخر تعديل بواسطة" : "Last edited by"}: {item.updatedBy || "—"}
-                          </p>
-                        </div>
-                        <div className="flex gap-2">
-                          <BrandButton variant="outline" size="sm" onClick={() => setEditing(item)}>
-                            <Pencil size={16} />
-                            {ar ? "تعديل" : "Edit"}
-                          </BrandButton>
-                          <DeleteButton
-                            label={ar ? item.title : item.title_en || item.title}
-                            onDelete={() => run(() => deleteContent(activeCollection, item.id))}
-                          />
-                        </div>
-                      </article>
-                    ),
-                  )}
-                </div>
-              )}
+              <div className="layer-grid">
+                {activeCollection === "members" && !managedMembers.length && (
+                  <p>{ar ? "لا يوجد أعضاء ضمن هذه القائمة." : "No members in this list."}</p>
+                )}
+                {activeCollection !== "members" && !data[activeCollection].length && (
+                  <p>{ar ? "لا توجد عناصر بعد." : "No items yet."}</p>
+                )}
+                {(activeCollection === "members"
+                  ? memberItems
+                  : activeCollection === "events"
+                    ? eventItems
+                    : data[activeCollection]
+                ).map((item) => (
+                  <CollectionCard
+                    key={item.id}
+                    item={item}
+                    ar={ar}
+                    kind={activeCollection}
+                    open={() => setEditing(item)}
+                  />
+                ))}
+              </div>
             </>
           ))}
         {tab === "feedback" && <FeedbackWorkspace ar={ar} />}

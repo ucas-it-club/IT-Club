@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { canManageMember } from "@/lib/club/admin-access";
-import { Download, Pencil, Plus, Trophy } from "lucide-react";
+import { Download, Plus } from "lucide-react";
+import { LayerCard } from "./LayerCard";
 import { BrandButton } from "../BrandButton";
 import { DeleteButton } from "./DeleteButton";
 import { Input } from "@/components/ui/input";
@@ -213,7 +214,7 @@ export function AchievementWorkspace({ role, ar }: { role: string; ar: boolean }
       const { id: _id, ...payload } = form;
       await saveAchievement(payload);
       setItems(await loadAchievements());
-      setEditing(null);
+      setEditing(undefined);
       setNotice(ar ? "تم حفظ الإنجاز." : "Achievement saved.");
     } catch {
       setNotice(ar ? "تعذر حفظ الإنجاز." : "Could not save achievement.");
@@ -225,7 +226,7 @@ export function AchievementWorkspace({ role, ar }: { role: string; ar: boolean }
       const { id: _id, ...payload } = form;
       await saveAchievement(payload, form.id);
       setItems(await loadAchievements());
-      setEditing(null);
+      setEditing(undefined);
       setNotice(ar ? "تم تحديث الإنجاز." : "Achievement updated.");
     } catch {
       setNotice(ar ? "تعذر تحديث الإنجاز." : "Could not update achievement.");
@@ -245,7 +246,7 @@ export function AchievementWorkspace({ role, ar }: { role: string; ar: boolean }
                 ? "Edit achievement"
                 : "Add achievement"}
           </h2>
-          <BrandButton variant="outline" onClick={() => setEditing(null)}>
+          <BrandButton variant="outline" onClick={() => setEditing(undefined)}>
             {ar ? "إلغاء" : "Cancel"}
           </BrandButton>
         </div>
@@ -396,9 +397,26 @@ export function AchievementWorkspace({ role, ar }: { role: string; ar: boolean }
             })}
           </div>
         </div>
-        <BrandButton onClick={() => void (form.id ? update() : save())}>
-          {ar ? "حفظ الإنجاز" : "Save achievement"}
-        </BrandButton>
+        {notice && <p role="status">{notice}</p>}
+        <div className="flex flex-wrap justify-between gap-4">
+          <BrandButton onClick={() => void (form.id ? update() : save())}>
+            {ar ? "حفظ الإنجاز" : "Save achievement"}
+          </BrandButton>
+          {editing && canManage(role, editing.committee) && (
+            <DeleteButton
+              label={(ar ? "حذف " : "Delete ") + (ar ? editing.title : editing.title_en)}
+              onDelete={async () => {
+                try {
+                  await removeAchievement(editing.id);
+                  setItems((current) => current.filter((entry) => entry.id !== editing.id));
+                  setEditing(undefined);
+                } catch {
+                  setNotice(ar ? "تعذّر حذف الإنجاز." : "Could not delete achievement.");
+                }
+              }}
+            />
+          )}
+        </div>
       </section>
     );
 
@@ -439,46 +457,21 @@ export function AchievementWorkspace({ role, ar }: { role: string; ar: boolean }
         onChange={(e) => setSearch(e.target.value)}
         placeholder={ar ? "ابحث بالإنجاز أو المشاركين" : "Search achievements or participants"}
       />
-      <div className="grid gap-4">
+      <div className="layer-grid">
         {filtered.map((item) => (
-          <article key={item.id} className="rounded-2xl border border-border bg-muted/30 p-5">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="flex gap-3">
-                <div className="rounded-xl bg-primary/10 p-3 text-primary">
-                  <Trophy size={22} />
-                </div>
-                <div>
-                  <h3 className="font-black">{ar ? item.title : item.title_en}</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {ar ? typeLabels[item.type][0] : typeLabels[item.type][1]} ·{" "}
-                    {ar ? committeeLabels[item.committee][0] : committeeLabels[item.committee][1]} ·{" "}
-                    {item.date}
-                  </p>
-                </div>
-              </div>
-              <span className="rounded-full bg-background px-3 py-1 text-xs font-bold">
-                {item.status === "approved" ? (ar ? "معتمد" : "Approved") : ar ? "مسودة" : "Draft"}
-              </span>
-            </div>
-            <p className="mt-4 text-sm">{ar ? item.summary : item.summary_en}</p>
-            <p className="mt-3 text-xs text-muted-foreground">
-              {ar ? "المشاركون" : "Participants"}:{" "}
-              {ar ? item.participants || "—" : item.participants_en || "—"}
-            </p>
-            <div className="mt-4 flex gap-2">
-              <BrandButton size="sm" variant="outline" onClick={() => openEditor(item)}>
-                <Pencil size={15} />
-                {ar ? "تعديل" : "Edit"}
-              </BrandButton>
-              <DeleteButton
-                label={ar ? item.title : item.title_en}
-                onDelete={async () => {
-                  await removeAchievement(item.id);
-                  setItems((current) => current.filter((entry) => entry.id !== item.id));
-                }}
-              />
-            </div>
-          </article>
+          <LayerCard
+            key={item.id}
+            ar={ar}
+            kind="achievements"
+            title={(ar ? item.title : item.title_en) || item.title}
+            meta={item.date}
+            caption={[
+              item.status === "approved" ? (ar ? "معتمد" : "Approved") : ar ? "مسودة" : "Draft",
+              typeLabels[item.type][ar ? 0 : 1],
+              committeeLabels[item.committee][ar ? 0 : 1],
+            ].join(" · ")}
+            open={() => openEditor(item)}
+          />
         ))}
       </div>
     </section>
