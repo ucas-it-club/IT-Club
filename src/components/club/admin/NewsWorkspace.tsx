@@ -1,6 +1,7 @@
 import { mediaTitle } from "@/lib/club/admin-sections";
 import { useCallback, useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { CollectionCard } from "./LayerCard";
 import { ContentEditor } from "./ContentEditor";
 import { useClub, clubPublicKey } from "../club-context";
 import { BrandButton } from "../BrandButton";
@@ -12,7 +13,15 @@ import { loadNews, signOut, watchQuery } from "@/lib/club/supabase";
 import { matchesArticleSearch } from "@/lib/club/admin-search";
 import type { Content } from "@/lib/club/model";
 
-export function NewsWorkspace({ standalone = false }: { standalone?: boolean }) {
+export function NewsWorkspace({
+  standalone = false,
+  initialItem,
+  onDirtyChange,
+}: {
+  standalone?: boolean;
+  initialItem?: Content | null | undefined;
+  onDirtyChange?: (value: boolean) => void;
+}) {
   const { lang } = useClub();
   const ar = lang === "ar";
   const queryClient = useQueryClient();
@@ -22,8 +31,15 @@ export function NewsWorkspace({ standalone = false }: { standalone?: boolean }) 
   const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
-  const [editing, setEditing] = useState<Content | null>();
-  const [dirty, setDirty] = useState(false);
+  const [editing, setEditing] = useState<Content | null | undefined>(initialItem);
+  const [dirty, setLocalDirty] = useState(false);
+  const setDirty = useCallback(
+    (value: boolean) => {
+      setLocalDirty(value);
+      onDirtyChange?.(value);
+    },
+    [onDirtyChange],
+  );
   const [retry, setRetry] = useState(0);
   useEffect(
     () =>
@@ -41,7 +57,7 @@ export function NewsWorkspace({ standalone = false }: { standalone?: boolean }) 
       ),
     [retry],
   );
-  const onDirty = useCallback((value: boolean) => setDirty(value), []);
+
   const discard = () =>
     !dirty || window.confirm(ar ? "تجاهل التعديلات غير المحفوظة؟" : "Discard unsaved changes?");
   const visible = items.filter(
@@ -79,7 +95,7 @@ export function NewsWorkspace({ standalone = false }: { standalone?: boolean }) 
           key={editing?.id || "new-news"}
           kind="news"
           item={editing}
-          onDirtyChange={onDirty}
+          onDirtyChange={setDirty}
           onCancel={() => {
             if (discard()) {
               setEditing(undefined);
@@ -95,6 +111,7 @@ export function NewsWorkspace({ standalone = false }: { standalone?: boolean }) 
                 : "News saved with the selected publication status.",
             );
             void queryClient.invalidateQueries({ queryKey: clubPublicKey });
+            void queryClient.invalidateQueries({ queryKey: ["dashboard-news"] });
           }}
         />
       ) : (
@@ -157,28 +174,15 @@ export function NewsWorkspace({ standalone = false }: { standalone?: boolean }) 
                     : "No matching news. You can add a new draft."}
                 </p>
               )}
-              <div className="flex flex-col gap-3">
+              <div className="layer-grid">
                 {visible.map((item) => (
-                  <article
+                  <CollectionCard
                     key={item.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border p-5"
-                  >
-                    <div>
-                      <h2 className="font-bold">{ar ? item.title : item.title_en}</h2>
-                      <Badge variant="outline">
-                        {item.publicationStatus === "published"
-                          ? ar
-                            ? "منشور"
-                            : "Published"
-                          : ar
-                            ? "مسودة"
-                            : "Draft"}
-                      </Badge>
-                    </div>
-                    <BrandButton variant="outline" onClick={() => setEditing(item)}>
-                      {ar ? "تحرير ومعاينة" : "Edit and preview"}
-                    </BrandButton>
-                  </article>
+                    ar={ar}
+                    item={item}
+                    kind="news"
+                    open={() => setEditing(item)}
+                  />
                 ))}
               </div>
             </>
