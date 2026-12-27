@@ -106,15 +106,14 @@ export function ApplicantSignup({ ar, onBack }: Props) {
           </p>
           <label className="block">
             <span className="mb-2 block">
-              {ar ? "رمز التحقق من 6 أرقام" : "6-digit verification code"}
+              {ar ? "رمز التحقق كاملًا" : "Full verification code"}
             </span>
             <Input
               name="code"
               dir="ltr"
               inputMode="numeric"
               autoComplete="one-time-code"
-              pattern="[0-9]{6}"
-              maxLength={6}
+              pattern="[0-9]{6,10}"
               required
             />
           </label>

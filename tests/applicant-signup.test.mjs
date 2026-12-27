@@ -22,7 +22,7 @@ const password = "example-passphrase";
 const token = "001234";
 const session = { user: { email, email_confirmed_at: "2026-01-01" } };
 
-async function fixture(result = { data: { session }, error: null }) {
+async function fixture(result = { data: { session }, error: null }, expectedToken = token) {
   const { signupFlow } = await load("/src/lib/club/applicant-signup.ts");
   const writes = [];
   const flow = signupFlow({
@@ -31,7 +31,7 @@ async function fixture(result = { data: { session }, error: null }) {
       return { error: null };
     },
     async verifyOtp(args) {
-      assert.deepEqual(args, { email, token, type: "email" });
+      assert.deepEqual(args, { email, token: expectedToken, type: "email" });
       return result;
     },
     async updateUser(args) {
@@ -42,6 +42,16 @@ async function fixture(result = { data: { session }, error: null }) {
   assert.equal(await flow.send(" Applicant@example.com "), email);
   return { flow, writes };
 }
+
+test("email codes reach Supabase intact for all supported lengths", async () => {
+  for (const code of ["001234", "0012345", "00123456", "001234567", "0012345678"]) {
+    const { flow } = await fixture(undefined, code);
+    await flow.verify(code);
+  }
+  const { flow } = await fixture();
+  for (const invalid of ["01234", "01234567890", "01234a", "https://example.com"])
+    await assert.rejects(flow.verify(invalid), /Invalid code/);
+});
 
 test("password is saved once after a matching verified OTP session", async () => {
   const { flow, writes } = await fixture();

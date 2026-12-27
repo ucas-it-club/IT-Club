@@ -22,7 +22,7 @@ export function signupFlow(auth: Auth) {
 
   async function verify(token: string) {
     verified = false;
-    if (!email || !/^[0-9]{6}$/.test(token)) throw new Error("Invalid code");
+    if (!email || !/^[0-9]{6,10}$/.test(token)) throw new Error("Invalid code");
     const { data, error } = await auth.verifyOtp({ email, token, type: "email" });
     if (error) throw error;
     const user = data.session?.user;
