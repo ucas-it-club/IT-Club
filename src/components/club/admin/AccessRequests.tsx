@@ -1,5 +1,6 @@
 import { useState, useEffect, type FormEvent } from "react";
 import { supabase, watchQuery } from "@/lib/club/supabase";
+import { validAccessReason } from "@/lib/club/admin-access";
 import { BrandButton } from "../BrandButton";
 import { Input } from "@/components/ui/input";
 
@@ -36,26 +37,35 @@ const field = "w-full rounded-xl border border-border bg-background px-4 py-3 te
 
 export function AccessForm({ ar, email }: Props & { email: string }) {
   const [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [requestId, setRequestId] = useState("");
   const [message, setMessage] = useState("");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || sent) return;
+    if (busy || requestId) return;
 
     const values = new FormData(event.currentTarget);
     const value = (key: string) => String(values.get(key) ?? "").trim();
+    const reason = value("reason");
+    if (!validAccessReason(reason)) {
+      setMessage(
+        ar
+          ? "اكتب سببًا من 10 إلى 1000 حرف دون احتساب المسافات في البداية والنهاية."
+          : "Enter 10 to 1000 characters for the reason, excluding leading and trailing spaces.",
+      );
+      return;
+    }
 
     setBusy(true);
     setMessage("");
 
     try {
-      const { error } = await supabase().rpc("submit_admin_request", {
+      const { data, error } = await supabase().rpc("submit_admin_request", {
         p_name: value("name"),
         p_phone: value("phone"),
         p_committee: value("committee"),
         p_position: value("position"),
-        p_reason: value("reason"),
+        p_reason: reason,
       });
 
       if (error) {
@@ -73,10 +83,37 @@ export function AccessForm({ ar, email }: Props & { email: string }) {
           return;
         }
 
+        if (error.code === "23514") {
+          setMessage(
+            ar
+              ? "تحقق من رقم التواصل والاسم والمنصب، واكتب سببًا من 10 أحرف على الأقل بعد حذف المسافات الزائدة."
+              : "Check the phone, name and position. Use at least 10 characters for the reason after trimming spaces.",
+          );
+          return;
+        }
+        if (error.code === "PGRST202" || error.code === "42883") {
+          setMessage(
+            ar
+              ? "خدمة تقديم الطلبات غير متاحة حاليًا. تواصل مع إدارة النادي."
+              : "Request submission is unavailable. Contact the club administrator.",
+          );
+          return;
+        }
         throw error;
       }
 
-      setSent(true);
+      if (
+        typeof data !== "string" ||
+        !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(data)
+      ) {
+        setMessage(
+          ar
+            ? "لم يصل رقم الطلب. تأكد من حالة الطلب مع الإدارة قبل إعادة الإرسال."
+            : "No request ID received. Check with the administrator before resubmitting.",
+        );
+        return;
+      }
+      setRequestId(data);
     } catch {
       setMessage(
         ar
@@ -88,7 +125,7 @@ export function AccessForm({ ar, email }: Props & { email: string }) {
     }
   }
 
-  if (sent)
+  if (requestId)
     return (
       <div
         role="status"
@@ -101,6 +138,9 @@ export function AccessForm({ ar, email }: Props & { email: string }) {
           {ar
             ? "طلبك الآن قيد المراجعة من مالك النادي."
             : "The club owner will review your request."}
+        </p>
+        <p className="mt-3 text-sm">
+          {ar ? "رقم الطلب" : "Request ID"} <bdi dir="ltr">{requestId}</bdi>
         </p>
       </div>
     );
@@ -170,12 +210,17 @@ export function AccessForm({ ar, email }: Props & { email: string }) {
         <span>{ar ? "سبب طلب الصلاحية" : "Reason for requesting access"}</span>
         <textarea
           name="reason"
+          aria-describedby="access-reason-hint"
           className={field}
           rows={4}
-          minLength={10}
           maxLength={1000}
           required
         />
+        <span id="access-reason-hint" className="block text-sm text-muted-foreground">
+          {ar
+            ? "10 أحرف على الأقل، دون احتساب المسافات في البداية والنهاية."
+            : "At least 10 characters, excluding leading and trailing spaces."}
+        </span>
       </label>
 
       {message && (

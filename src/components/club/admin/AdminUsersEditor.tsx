@@ -91,27 +91,40 @@ export function AdminUsersEditor({ ar, currentUserId, onLoadError, run }: Props)
   const [busy, setBusy] = useState(false);
   const [changingId, setChangingId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
-  const [verifiedOwnerId, setVerifiedOwnerId] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [check, setCheck] = useState<{
+    id: string;
+    attempt: number;
+    status: "owner" | "denied" | "missing" | "failed";
+  } | null>(null);
+  const status =
+    check?.id === currentUserId && check.attempt === attempt ? check.status : "checking";
+  const verifiedOwnerId = status === "owner" ? currentUserId : null;
 
   useEffect(() => {
     let active = true;
-
     async function verifyOwner() {
       try {
         const { data, error } = await supabase().rpc("is_club_owner");
-
-        if (active) setVerifiedOwnerId(!error && data === true ? currentUserId : null);
+        if (!active) return;
+        const result =
+          error?.code === "PGRST202" || error?.code === "42883"
+            ? "missing"
+            : error || typeof data !== "boolean"
+              ? "failed"
+              : data
+                ? "owner"
+                : "denied";
+        setCheck({ id: currentUserId, attempt, status: result });
       } catch {
-        if (active) setVerifiedOwnerId(null);
+        if (active) setCheck({ id: currentUserId, attempt, status: "failed" });
       }
     }
-
     void verifyOwner();
-
     return () => {
       active = false;
     };
-  }, [currentUserId]);
+  }, [currentUserId, attempt]);
   useEffect(() => watchQuery(loadAdmins, setAdmins, onLoadError), [onLoadError]);
 
   async function createAccount(event: FormEvent<HTMLFormElement>) {
@@ -160,7 +173,34 @@ export function AdminUsersEditor({ ar, currentUserId, onLoadError, run }: Props)
 
   return (
     <div className="flex flex-col gap-6">
-      {verifiedOwnerId === currentUserId && <OwnerRequests key={currentUserId} ar={ar} />}
+      {verifiedOwnerId === currentUserId ? (
+        <OwnerRequests key={currentUserId} ar={ar} />
+      ) : (
+        <div className="rounded-xl border border-border p-4 space-y-3">
+          <p role={status === "missing" || status === "failed" ? "alert" : "status"}>
+            {status === "checking"
+              ? ar
+                ? "جارٍ التحقق من حساب المالك…"
+                : "Checking owner access…"
+              : status === "missing"
+                ? ar
+                  ? "دالة التحقق من المالك غير متاحة. اطلب من المشرف مراجعة ترحيلات قاعدة البيانات."
+                  : "Owner check unavailable. Ask the supervisor to verify database migrations."
+                : status === "denied"
+                  ? ar
+                    ? "الحساب الحالي غير مرتبط بمالك النادي. مراجعة طلبات الإدارة متاحة للمالك فقط."
+                    : "This account is not linked as club owner. Only the owner can review requests."
+                  : ar
+                    ? "تعذر التحقق من صلاحية المالك. تحقق من الاتصال وأعد المحاولة."
+                    : "Could not verify owner access. Check your connection and retry."}
+          </p>
+          {status !== "checking" && (
+            <BrandButton type="button" variant="outline" onClick={() => setAttempt((n) => n + 1)}>
+              {ar ? "إعادة التحقق" : "Retry owner check"}
+            </BrandButton>
+          )}
+        </div>
+      )}
       <div>
         <h2 className="text-2xl font-bold">{ar ? "إدارة الحسابات" : "Account management"}</h2>
         <p className="text-muted-foreground">
