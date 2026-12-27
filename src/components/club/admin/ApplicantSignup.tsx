@@ -1,283 +1,216 @@
-import { useState, type FormEvent } from "react";
-import { supabase } from "@/lib/club/supabase";
-import { loginEmail } from "@/lib/club/admin-access";
+import { useRef, useState, type FormEvent } from "react";
+import { createSignupFlow } from "@/lib/club/applicant-signup";
 import { BrandButton } from "../BrandButton";
 import { PasswordInput } from "../PasswordInput";
 import { Input } from "@/components/ui/input";
 
-type Props = {
-  ar: boolean;
-  onBack: () => void;
-};
+type Props = { ar: boolean; onBack: () => void };
+type Step = "email" | "code" | "password" | "done";
 
 export function ApplicantSignup({ ar, onBack }: Props) {
+  const flow = useRef<ReturnType<typeof createSignupFlow> | null>(null);
+  const [step, setStep] = useState<Step>("email");
+  const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [email, setEmail] = useState("");
   const [resent, setResent] = useState(false);
 
-  async function register(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
-    if (busy) return;
-
+    if (busy || step === "done") return;
     const form = new FormData(event.currentTarget);
-    const password = String(form.get("password") ?? "");
-    const confirm = String(form.get("confirm") ?? "");
-
-    setError("");
-
-    if (password.length < 14 || password.length > 128) {
-      setError(
-        ar
-          ? "يجب أن تتكون كلمة المرور من 14 إلى 128 حرفًا."
-          : "Password must contain 14 to 128 characters.",
-      );
-      return;
-    }
-
-    if (password !== confirm) {
-      setError(ar ? "كلمتا المرور غير متطابقتين." : "Passwords do not match.");
-      return;
-    }
-
-    setBusy(true);
-
-    try {
-      const address = loginEmail(String(form.get("email") ?? ""));
-
-      const { data, error: signupError } = await supabase().auth.signUp({
-        email: address,
-        password,
-        options: {
-          emailRedirectTo: window.location.origin + window.location.pathname,
-        },
-      });
-
-      if (signupError) {
-        if (signupError.status === 429) {
-          setError(
-            ar
-              ? "طلبات كثيرة. انتظر قليلًا ثم حاول مجددًا."
-              : "Too many requests. Please try again later.",
-          );
-          return;
-        }
-
-        if (signupError.code === "weak_password") {
-          setError(ar ? "اختر كلمة مرور أقوى." : "Please choose a stronger password.");
-          return;
-        }
-
-        if (signupError.code === "signup_disabled") {
-          setError(
-            ar ? "إنشاء الحسابات غير متاح حاليًا." : "Registration is currently unavailable.",
-          );
-          return;
-        }
-
-        if (signupError.code !== "user_already_exists") throw signupError;
-      }
-
-      if (data.session) {
-        onBack();
-        return;
-      }
-
-      setEmail(address);
-    } catch {
-      setError(
-        ar
-          ? "تعذر إكمال التسجيل. تحقق من البريد أو حاول تسجيل الدخول."
-          : "Unable to complete registration. Check your email or try signing in.",
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function resend() {
-    if (busy || !email) return;
-
+    const resend = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("name") === "resend";
     setBusy(true);
     setError("");
     setResent(false);
-
     try {
-      const { error: resendError } = await supabase().auth.resend({
-        type: "signup",
-        email,
-        options: {
-          emailRedirectTo: window.location.origin + window.location.pathname,
-        },
-      });
-
-      if (resendError) throw resendError;
-
-      setResent(true);
-    } catch {
-      setError(
-        ar
-          ? "تعذر إعادة الإرسال. انتظر قليلًا ثم حاول مجددًا."
-          : "Unable to resend. Please wait and try again.",
-      );
+      const signup = (flow.current ??= createSignupFlow());
+      if (step === "email" || resend) {
+        setEmail(await signup.send(resend ? email : String(form.get("email"))));
+        setStep("code");
+        setResent(resend);
+      } else if (step === "code") {
+        await signup.verify(String(form.get("code")).trim());
+        setStep("password");
+      } else {
+        const password = String(form.get("password") ?? "");
+        const confirm = String(form.get("confirm") ?? "");
+        if (password !== confirm) {
+          setError(ar ? "كلمتا المرور غير متطابقتين." : "Passwords do not match.");
+          return;
+        }
+        await signup.save(password, confirm);
+        flow.current = null;
+        setStep("done");
+      }
+    } catch (err) {
+      if (err && typeof err === "object" && "status" in err && err.status === 429)
+        setError(ar ? "انتظر قليلًا قبل المحاولة مجددًا." : "Please wait before trying again.");
+      else if (step === "email" || resend)
+        setError(
+          ar
+            ? "تعذر إرسال الرمز. تحقق من البريد وحاول مجددًا."
+            : "Could not send a code. Check your email and retry.",
+        );
+      else if (step === "code")
+        setError(
+          ar
+            ? "تعذر التحقق. راجع الرمز أو اطلب رمزًا جديدًا."
+            : "Check the code or request a new one.",
+        );
+      else
+        setError(
+          ar
+            ? "تعذر الحفظ. جرّب كلمة مرور أقوى أو أعد التحقق من بريدك."
+            : "Could not save. Try a stronger password or verify your email again.",
+        );
     } finally {
       setBusy(false);
     }
   }
 
-  if (email)
-    return (
-      <section
-        dir={ar ? "rtl" : "ltr"}
-        className="club-login mx-auto max-w-md space-y-5 rounded-3xl border border-border bg-card p-8 text-center shadow-card"
-      >
-        <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-primary/10 text-3xl text-primary">
-          <span aria-hidden="true">✉</span>
-        </div>
-
-        <h1 className="text-2xl font-black">
-          {ar ? "تحقق من بريدك الإلكتروني" : "Check your email"}
-        </h1>
-
-        <p className="text-muted-foreground">
-          {ar
-            ? "إذا كان البريد مؤهلًا للتسجيل، ستصلك رسالة تحتوي على رابط التأكيد."
-            : "If this email is eligible for registration, you will receive a confirmation link."}
-        </p>
-
-        <p dir="ltr" className="break-all rounded-xl bg-muted p-3 font-semibold">
-          {email}
-        </p>
-
-        <p className="text-sm text-muted-foreground">
-          {ar
-            ? "بعد تأكيد البريد، سجّل الدخول لتقديم طلب صلاحية الإدارة. إذا كان لديك حساب بالفعل، يمكنك تسجيل الدخول مباشرة."
-            : "After verification, sign in to request admin access. Existing users can sign in directly."}
-        </p>
-
-        {resent && (
-          <p role="status" className="text-primary">
-            {ar ? "تم إرسال طلب تأكيد جديد." : "A new confirmation was requested."}
-          </p>
-        )}
-
-        {error && (
-          <p role="alert" className="text-destructive">
-            {error}
-          </p>
-        )}
-
-        <BrandButton type="button" className="w-full" onClick={onBack} disabled={busy}>
-          {ar ? "العودة لتسجيل الدخول" : "Back to sign in"}
-        </BrandButton>
-
-        <BrandButton
-          type="button"
-          variant="outline"
-          className="w-full"
-          disabled={busy}
-          onClick={() => void resend()}
-        >
-          {busy
-            ? ar
-              ? "جارٍ الإرسال…"
-              : "Sending…"
-            : ar
-              ? "إعادة إرسال رابط التأكيد"
-              : "Resend confirmation"}
-        </BrandButton>
-      </section>
-    );
+  const titles = {
+    email: ar ? "إنشاء حساب" : "Create account",
+    code: ar ? "تأكيد البريد الإلكتروني" : "Verify your email",
+    password: ar ? "تعيين كلمة المرور" : "Set password",
+    done: ar ? "تم حفظ كلمة المرور" : "Password saved",
+  };
 
   return (
     <form
-      onSubmit={register}
+      onSubmit={submit}
       dir={ar ? "rtl" : "ltr"}
       className="club-login mx-auto max-w-md space-y-5 rounded-3xl border border-border bg-card p-8 shadow-card"
     >
-      <div>
-        <h1 className="text-3xl font-black">{ar ? "إنشاء حساب جديد" : "Create account"}</h1>
-
-        <p className="mt-3 text-sm text-muted-foreground">
-          {ar
-            ? "أنشئ حسابك لتقديم طلب الانضمام إلى فريق إدارة النادي."
-            : "Create an account to request access to the club administration team."}
-        </p>
-      </div>
-
-      <label className="block">
-        <span className="mb-2 block">{ar ? "البريد الإلكتروني" : "Email"}</span>
-
-        <Input
-          name="email"
-          type="email"
-          autoComplete="email"
-          dir="ltr"
-          maxLength={254}
-          placeholder="name@example.com"
-          required
-        />
-      </label>
-
-      <div>
-        <label htmlFor="signup-password" className="mb-2 block">
-          {ar ? "كلمة المرور" : "Password"}
+      <h1 aria-live="polite" className="text-3xl font-black">
+        {titles[step]}
+      </h1>
+      {step === "email" && (
+        <label className="block">
+          <span className="mb-2 block">{ar ? "البريد الإلكتروني" : "Email"}</span>
+          <Input
+            name="email"
+            type="email"
+            autoComplete="email"
+            dir="ltr"
+            maxLength={254}
+            placeholder="name@example.com"
+            required
+          />
         </label>
-
-        <PasswordInput
-          ar={ar}
-          id="signup-password"
-          name="password"
-          autoComplete="new-password"
-          minLength={14}
-          maxLength={128}
-          required
-        />
-
-        <p className="mt-2 text-xs text-muted-foreground">
-          {ar ? "استخدم 14 حرفًا على الأقل." : "Use at least 14 characters."}
-        </p>
-      </div>
-
-      <div>
-        <label htmlFor="signup-confirm" className="mb-2 block">
-          {ar ? "تأكيد كلمة المرور" : "Confirm password"}
-        </label>
-
-        <PasswordInput
-          ar={ar}
-          id="signup-confirm"
-          name="confirm"
-          autoComplete="new-password"
-          minLength={14}
-          maxLength={128}
-          required
-        />
-      </div>
-
-      <div className="rounded-xl bg-primary/5 p-4 text-sm text-muted-foreground">
+      )}
+      {step === "code" && (
+        <>
+          <p>
+            {ar ? "أدخل الرمز المرسل إلى" : "Enter the code sent to"} <bdi dir="ltr">{email}</bdi>
+          </p>
+          <label className="block">
+            <span className="mb-2 block">
+              {ar ? "رمز التحقق من 6 أرقام" : "6-digit verification code"}
+            </span>
+            <Input
+              name="code"
+              dir="ltr"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9]{6}"
+              maxLength={6}
+              required
+            />
+          </label>
+          {resent && <p role="status">{ar ? "تم طلب رمز جديد." : "New code requested."}</p>}
+        </>
+      )}
+      {step === "password" && (
+        <>
+          <p>
+            {ar
+              ? "استخدم من 14 إلى 128 حرفًا. إذا كان لديك حساب، فستُستبدل كلمة مروره."
+              : "Use 14 to 128 characters. This replaces the password if you already have an account."}
+          </p>
+          {(["password", "confirm"] as const).map((name) => (
+            <div key={name}>
+              <label htmlFor={"signup-" + name} className="mb-2 block">
+                {name === "password"
+                  ? ar
+                    ? "كلمة المرور"
+                    : "Password"
+                  : ar
+                    ? "تأكيد كلمة المرور"
+                    : "Confirm password"}
+              </label>
+              <PasswordInput
+                ar={ar}
+                id={"signup-" + name}
+                name={name}
+                autoComplete="new-password"
+                minLength={14}
+                maxLength={128}
+                required
+              />
+            </div>
+          ))}
+        </>
+      )}
+      {step === "done" && (
+        <p role="status">{ar ? "سجّل الدخول لتقديم طلب الوصول." : "Sign in to request access."}</p>
+      )}
+      <p className="rounded-xl bg-primary/5 p-4 text-sm text-muted-foreground">
         {ar
-          ? "إنشاء الحساب لا يمنحك صلاحيات الإدارة. يجب أن يوافق مالك النادي على طلبك."
+          ? "يتطلب الوصول إلى لوحة الإدارة موافقة مالك النادي."
           : "Registration does not grant admin access. The club owner must approve your request."}
-      </div>
-
+      </p>
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}
-
-      <BrandButton type="submit" className="w-full" disabled={busy}>
-        {busy
-          ? ar
-            ? "جارٍ إنشاء الحساب…"
-            : "Creating account…"
-          : ar
-            ? "إنشاء الحساب"
-            : "Create account"}
-      </BrandButton>
-
+      {step !== "done" && (
+        <BrandButton type="submit" className="w-full" disabled={busy}>
+          {busy
+            ? ar
+              ? "يرجى الانتظار…"
+              : "Please wait…"
+            : step === "email"
+              ? ar
+                ? "إرسال رمز التحقق"
+                : "Send code"
+              : step === "code"
+                ? ar
+                  ? "تأكيد الرمز"
+                  : "Verify code"
+                : ar
+                  ? "حفظ كلمة المرور"
+                  : "Save password"}
+        </BrandButton>
+      )}
+      {step === "code" && (
+        <BrandButton
+          name="resend"
+          formNoValidate
+          type="submit"
+          variant="outline"
+          className="w-full"
+          disabled={busy}
+        >
+          {ar ? "إعادة إرسال الرمز" : "Resend code"}
+        </BrandButton>
+      )}
+      {(step === "code" || step === "password") && (
+        <BrandButton
+          type="button"
+          variant="ghost"
+          disabled={busy}
+          onClick={() => {
+            flow.current = null;
+            setError("");
+            setResent(false);
+            setStep("email");
+          }}
+        >
+          {ar ? "البدء من جديد" : "Start over"}
+        </BrandButton>
+      )}
       <BrandButton
         variant="ghost"
         type="button"
@@ -285,7 +218,7 @@ export function ApplicantSignup({ ar, onBack }: Props) {
         disabled={busy}
         onClick={onBack}
       >
-        {ar ? "لديك حساب؟ سجّل الدخول" : "Already registered? Sign in"}
+        {ar ? "العودة لتسجيل الدخول" : "Back to sign in"}
       </BrandButton>
     </form>
   );
