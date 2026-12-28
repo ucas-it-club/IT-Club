@@ -41,7 +41,8 @@ import {
 } from "@/lib/club/form-responses";
 import { checkImport, importErrorLabels } from "@/lib/club/member-import";
 import { committees, inLang, pick } from "@/lib/club/model";
-import { clubPublicKey, formResponsesKey, responseFormsKey } from "@/lib/club/query-keys";
+import { formResponsesKey, responseFormsKey } from "@/lib/club/admin-queries";
+import { clubPublicKey } from "@/lib/club/public-api";
 import {
   importMembers,
   loadFormResponses,

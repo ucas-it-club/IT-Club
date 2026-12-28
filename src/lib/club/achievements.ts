@@ -69,7 +69,6 @@ export async function saveAchievement(value: AchievementInput, id?: string) {
   const result = await query.select("id").single();
   check(result.error);
   if (!result.data) throw new Error("Achievement was not returned");
-  window.dispatchEvent(new Event("club-data-changed"));
   return String(result.data.id);
 }
 
@@ -81,5 +80,4 @@ export async function removeAchievement(id: string) {
     .select("id")
     .single();
   check(result.error);
-  window.dispatchEvent(new Event("club-data-changed"));
 }

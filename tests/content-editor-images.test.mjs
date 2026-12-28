@@ -8,12 +8,15 @@ after(close);
 
 for (const kind of ["news", "events"])
   test(`the ${kind} editor takes uploaded images, not Drive links`, async () => {
-    const { ContentEditor } = await load("/src/components/club/admin/ContentEditor.tsx");
+    const Editor =
+      kind === "news"
+        ? (await load("/src/components/club/admin/NewsEditor.tsx")).NewsEditor
+        : (await load("/src/components/club/admin/ContentEditor.tsx")).ContentEditor;
     const markup = await render(
       h(
         QueryClientProvider,
         { client: new QueryClient() },
-        h(ContentEditor, { kind, item: null, onDirtyChange() {}, onCancel() {}, onSaved() {} }),
+        h(Editor, { kind, item: null, onDirtyChange() {}, onCancel() {}, onSaved() {} }),
       ),
       { lang: "en" },
     );

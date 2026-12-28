@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { blankPairsToNull, categories, safeUrl, type Pair } from "./model";
-import { changed, supabase } from "./supabase";
+import { supabase } from "./supabase";
 
 export const resourceTracks = [
   ...categories,
@@ -137,7 +137,6 @@ export async function saveResource({ id, ...value }: Resource) {
     : supabase().from("club_resources").insert(row);
   const { error } = await query.select("id").single();
   check(error);
-  changed();
 }
 
 export async function removeResource(id: string) {
@@ -148,5 +147,4 @@ export async function removeResource(id: string) {
     .select("id")
     .single();
   check(error);
-  changed();
 }

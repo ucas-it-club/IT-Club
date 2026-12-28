@@ -8,7 +8,7 @@ after(close);
 
 test("the board shows each response under its questions, and accepted applications can join", async () => {
   const { ResponsesWorkspace } = await load("/src/components/club/admin/ResponsesWorkspace.tsx");
-  const { responseFormsKey, formResponsesKey } = await load("/src/lib/club/query-keys.ts");
+  const { responseFormsKey, formResponsesKey } = await load("/src/lib/club/admin-queries.ts");
   const queryClient = new QueryClient();
   queryClient.setQueryData(responseFormsKey, [
     {

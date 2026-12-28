@@ -1,0 +1,72 @@
+import { NewsDetail } from "../NewsDetail";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+} from "@/components/ui/select";
+import { useState } from "react";
+import { useClub } from "../club-context";
+import { EditorForm, type EditorProps } from "./EditorForm";
+import { ArticleFields, ArticlePreview } from "./ArticleFields";
+import { articleData } from "./editor-save";
+
+export function NewsEditor(props: EditorProps) {
+  const { item } = props;
+  const { lang } = useClub();
+  const ar = lang === "ar";
+  const [publicationStatus, setPublicationStatus] = useState<"draft" | "published">(
+    item?.publicationStatus || "draft",
+  );
+
+  return (
+    <EditorForm
+      {...props}
+      kind="news"
+      article
+      extraFields={[{ key: "date", ar: "تاريخ الخبر", en: "News date", type: "date" }]}
+      onSave={async (input) => {
+        await input.persist({ ...input.value, ...articleData(input), publicationStatus });
+        return undefined;
+      }}
+      renderPreview={(previewItem, _draft, preview) => (
+        <ArticlePreview articleKind="news" previewItem={previewItem} preview={preview}>
+          <NewsDetail news={previewItem} lang={lang} previewImage={preview} />
+        </ArticlePreview>
+      )}
+      footer={(markDirty) => (
+        <label className="block">
+          <span className="mb-2 block">{ar ? "حالة النشر" : "Publication status"}</span>
+          <Select
+            value={publicationStatus}
+            onValueChange={(value) => {
+              if (value === "draft" || value === "published") {
+                setPublicationStatus(value);
+                markDirty();
+              }
+            }}
+            dir={ar ? "rtl" : "ltr"}
+          >
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="draft">
+                  {ar ? "مسودة — غير ظاهرة للزوار" : "Draft — private"}
+                </SelectItem>
+                <SelectItem value="published">
+                  {ar ? "منشور — ظاهر للزوار" : "Published — public"}
+                </SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </label>
+      )}
+    >
+      {() => <ArticleFields item={item} />}
+    </EditorForm>
+  );
+}

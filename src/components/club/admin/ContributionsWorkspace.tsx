@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { LayerCard } from "./LayerCard";
+import { contentImageUrls } from "@/lib/club/content-images";
+import { BrandButton } from "../BrandButton";
 import { useQuery } from "@tanstack/react-query";
 import {
   Select,
@@ -34,9 +37,12 @@ export function ContributionsWorkspace({ ar }: { ar: boolean }) {
   const { data } = useClub();
   const t = inLang(ar ? "ar" : "en");
   const [memberId, setMemberId] = useState("");
+  const [selectedId, setSelectedId] = useState("");
   const contributions = useQuery({ queryKey: ["club-contributions"], queryFn: loadContributions });
   const events = new Map(data.events.map((event) => [event.id, event]));
-  const mine = (contributions.data ?? []).filter((row) => row.memberId === memberId);
+  const mine = (contributions.data ?? [])
+    .filter((row) => row.memberId === memberId)
+    .map((row, index) => ({ ...row, id: row.id || row.eventId + "-" + index }));
   const totals = hoursByCommittee(contributions.data ?? [], data.members);
 
   if (contributions.isPending)
@@ -74,7 +80,14 @@ export function ContributionsWorkspace({ ar }: { ar: boolean }) {
 
       <section className="space-y-3">
         <h2 className="text-xl font-black">{t(["مساهمات عضو", "A member's contributions"])}</h2>
-        <Select dir={ar ? "rtl" : "ltr"} value={memberId} onValueChange={setMemberId}>
+        <Select
+          dir={ar ? "rtl" : "ltr"}
+          value={memberId}
+          onValueChange={(id) => {
+            setMemberId(id);
+            setSelectedId("");
+          }}
+        >
           <SelectTrigger className="max-w-sm" aria-label={t(["اختر عضوًا", "Choose a member"])}>
             <SelectValue placeholder={t(["اختر عضوًا", "Choose a member"])} />
           </SelectTrigger>
@@ -92,57 +105,94 @@ export function ContributionsWorkspace({ ar }: { ar: boolean }) {
               {t(["المجموع", "Total"])}: {mine.reduce((sum, row) => sum + (row.hours ?? 0), 0)}{" "}
               {t(["ساعة", "hours"])}
             </p>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="text-start">{t(["الفعالية", "Event"])}</TableHead>
-                  <TableHead className="text-start">{t(["الدور", "Role"])}</TableHead>
-                  <TableHead className="text-start">{t(["ما قام به", "What they did"])}</TableHead>
-                  <TableHead className="text-start">{t(["الساعات", "Hours"])}</TableHead>
-                  <TableHead className="text-start">{t(["الإثبات", "Proof"])}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {mine.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={5} className="text-center">
-                      {t(["لا توجد مساهمات.", "No contributions."])}
-                    </TableCell>
-                  </TableRow>
-                )}
+            {!mine.some((row) => row.id === selectedId) ? (
+              <div className="layer-grid">
+                {mine.length === 0 && <p>{t(["لا توجد مساهمات.", "No contributions."])}</p>}
                 {mine.map((row) => {
                   const event = events.get(row.eventId);
-                  const proof = safeUrl(row.proofUrl);
                   return (
-                    <TableRow key={row.id}>
-                      <TableCell>
-                        {event ? pick(ar ? "ar" : "en", event.title, event.title_en) : "—"}
-                        {event?.date && (
-                          <span className="block text-xs text-muted-foreground">{event.date}</span>
-                        )}
-                      </TableCell>
-                      <TableCell>{t(roleNames[row.role] ?? [row.role, row.role])}</TableCell>
-                      <TableCell className="whitespace-pre-line">{row.details || "—"}</TableCell>
-                      <TableCell>{row.hours ?? "—"}</TableCell>
-                      <TableCell>
-                        {proof ? (
-                          <a
-                            href={proof}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-primary underline"
-                          >
-                            {t(["فتح", "Open"])}
-                          </a>
-                        ) : (
-                          "—"
-                        )}
-                      </TableCell>
-                    </TableRow>
+                    <LayerCard
+                      key={row.id}
+                      kind="contributions"
+                      ar={ar}
+                      title={
+                        event
+                          ? pick(ar ? "ar" : "en", event.title, event.title_en)
+                          : t(["مساهمة", "Contribution"])
+                      }
+                      image={event ? contentImageUrls(event)[0] : undefined}
+                      meta={event?.date}
+                      caption={
+                        t(roleNames[row.role] ?? [row.role, row.role]) +
+                        " · " +
+                        (row.hours ?? "—") +
+                        " " +
+                        t(["ساعة", "hours"])
+                      }
+                      open={() => setSelectedId(row.id)}
+                    />
                   );
                 })}
-              </TableBody>
-            </Table>
+              </div>
+            ) : (
+              <>
+                <BrandButton variant="outline" onClick={() => setSelectedId("")}>
+                  {t(["العودة إلى المساهمات", "Back to contributions"])}
+                </BrandButton>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="text-start">{t(["الفعالية", "Event"])}</TableHead>
+                      <TableHead className="text-start">{t(["الدور", "Role"])}</TableHead>
+                      <TableHead className="text-start">
+                        {t(["ما قام به", "What they did"])}
+                      </TableHead>
+                      <TableHead className="text-start">{t(["الساعات", "Hours"])}</TableHead>
+                      <TableHead className="text-start">{t(["الإثبات", "Proof"])}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {mine
+                      .filter((row) => row.id === selectedId)
+                      .map((row) => {
+                        const event = events.get(row.eventId);
+                        const proof = safeUrl(row.proofUrl);
+                        return (
+                          <TableRow key={row.id}>
+                            <TableCell>
+                              {event ? pick(ar ? "ar" : "en", event.title, event.title_en) : "—"}
+                              {event?.date && (
+                                <span className="block text-xs text-muted-foreground">
+                                  {event.date}
+                                </span>
+                              )}
+                            </TableCell>
+                            <TableCell>{t(roleNames[row.role] ?? [row.role, row.role])}</TableCell>
+                            <TableCell className="whitespace-pre-line">
+                              {row.details || "—"}
+                            </TableCell>
+                            <TableCell>{row.hours ?? "—"}</TableCell>
+                            <TableCell>
+                              {proof ? (
+                                <a
+                                  href={proof}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-primary underline"
+                                >
+                                  {t(["فتح", "Open"])}
+                                </a>
+                              ) : (
+                                "—"
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                  </TableBody>
+                </Table>
+              </>
+            )}
           </>
         )}
       </section>

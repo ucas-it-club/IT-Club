@@ -14,7 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { inLang, pick, type Pair } from "@/lib/club/model";
-import { resourcesKey } from "@/lib/club/query-keys";
+import { resourcesKey } from "@/lib/club/admin-queries";
 import {
   groupResources,
   loadResources,

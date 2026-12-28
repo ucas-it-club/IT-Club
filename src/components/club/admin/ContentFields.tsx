@@ -1,7 +1,12 @@
 import { RichTextEditor } from "../RichTextEditor";
 import { type Content } from "@/lib/club/model";
 import { Input } from "@/components/ui/input";
-import type { ContentEditorField } from "./content-editor-strategies";
+export type ContentEditorField = {
+  key: keyof Content;
+  ar: string;
+  en: string;
+  type: string;
+};
 
 export function ContentFields({
   ar,

@@ -1,17 +1,13 @@
+import { ApplicantSignup } from "./admin/ApplicantSignup";
+import { AccessForm } from "./admin/AccessRequests";
 import { adminSections } from "@/lib/club/admin-sections";
 import { NewsWorkspace } from "./admin/NewsWorkspace";
 import { useEffect, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
-import { useQueryClient } from "@tanstack/react-query";
+import { adminPolling, clearAdminData } from "@/lib/club/admin-queries";
+import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { useClub } from "./club-context";
-import {
-  configured,
-  observeAuth,
-  signIn,
-  signOut,
-  loadRole,
-  watchQuery,
-} from "@/lib/club/supabase";
+import { configured, observeAuth, signIn, signOut, loadRole } from "@/lib/club/supabase";
 import { BrandButton } from "@/components/club/BrandButton";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "./PasswordInput";
@@ -22,48 +18,30 @@ export function AdminPanel() {
   const { lang, setupRequired } = useClub();
   const ar = lang === "ar";
   const [user, setUser] = useState<User | null>(null);
-  const [role, setRole] = useState("");
   const [checking, setChecking] = useState(configured);
+  const access = useQuery({
+    ...adminPolling,
+    queryKey: ["club-admin", "role", user?.id],
+    queryFn: () => (user ? loadRole(user.id) : Promise.resolve("")),
+    enabled: !!user,
+    refetchInterval: 30000,
+  });
+  const role = access.isError ? "" : (access.data ?? "");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [registering, setRegistering] = useState(false);
   useEffect(() => {
     if (!configured) return;
-    let stopRole = () => {};
     let currentUserId: string | null | undefined;
 
-    const stopAuth = observeAuth((current) => {
+    return observeAuth((current) => {
       if (currentUserId === (current?.id ?? null)) return;
       currentUserId = current?.id ?? null;
-      queryClient.removeQueries({ queryKey: ["club-media"] });
-      stopRole();
+      clearAdminData(queryClient);
       setUser(current);
-      setRole("");
-
-      if (!current) {
-        setChecking(false);
-
-        return;
-      }
-
-      setChecking(true);
-      stopRole = watchQuery(
-        () => loadRole(current.id),
-        (value) => {
-          setRole(value);
-          setChecking(false);
-        },
-        () => {
-          setRole("");
-          setChecking(false);
-        },
-        30000,
-      );
+      setChecking(false);
+      if (current) setRegistering(false);
     });
-
-    return () => {
-      stopAuth();
-      stopRole();
-    };
   }, [queryClient]);
 
   async function login(e: FormEvent<HTMLFormElement>) {
@@ -111,7 +89,10 @@ export function AdminPanel() {
       </div>
     );
 
-  if (checking) return <p role="status">{ar ? "جارٍ التحقق من الصلاحيات…" : "Checking access…"}</p>;
+  if (checking || (user && access.isPending))
+    return <p role="status">{ar ? "جارٍ التحقق من الصلاحيات…" : "Checking access…"}</p>;
+
+  if (!user && registering) return <ApplicantSignup ar={ar} onBack={() => setRegistering(false)} />;
 
   if (!user)
     return (
@@ -145,6 +126,20 @@ export function AdminPanel() {
         <BrandButton disabled={busy} type="submit">
           {busy ? (ar ? "جارٍ الدخول…" : "Signing in…") : ar ? "دخول" : "Sign in"}
         </BrandButton>
+        <div className="border-t border-border pt-4">
+          <BrandButton
+            type="button"
+            variant="outline"
+            className="w-full"
+            disabled={busy}
+            onClick={() => {
+              setError("");
+              setRegistering(true);
+            }}
+          >
+            {ar ? "إنشاء حساب جديد" : "Create account"}
+          </BrandButton>
+        </div>
       </form>
     );
 
@@ -157,12 +152,15 @@ export function AdminPanel() {
             ? "هذا الحساب غير مخوّل بإدارة الموقع."
             : "This account does not have administrative access."}
         </p>
+        {user.email && user.email_confirmed_at && (
+          <AccessForm key={user.id} ar={ar} email={user.email} />
+        )}
         <BrandButton className="mt-5" onClick={() => void signOut()}>
           {ar ? "تسجيل الخروج" : "Sign out"}
         </BrandButton>
       </div>
     );
 
-  if (sections.standalone) return <NewsWorkspace key={user.id} standalone />;
+  if (sections.standalone) return <NewsWorkspace key={user.id} userId={user.id} standalone />;
   return <AdminWorkspace key={user.id + role} role={role} user={user} sections={sections} />;
 }

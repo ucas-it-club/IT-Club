@@ -31,7 +31,7 @@ export function SiteFooter() {
 
   return (
     <footer className="mt-20 border-t border-border bg-brand-gradient-soft text-foreground">
-      <div className="mx-auto max-w-6xl px-4 py-3">
+      <div className="mx-auto max-w-6xl px-4 py-3 lg:py-9">
         <div className="flex flex-col items-start gap-x-6 gap-y-1 md:flex-row md:flex-wrap md:items-center md:justify-between">
           <div className="flex min-h-11 items-center gap-2">
             <img src={logo} alt="" width={40} height={40} className="size-10 object-contain" />
@@ -74,7 +74,7 @@ export function SiteFooter() {
           </ul>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-x-6 text-sm text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 text-sm text-muted-foreground lg:mt-6">
           <div className="flex flex-wrap items-center gap-x-4">
             <p>© {new Date().getFullYear()}</p>
             <Link to={hrefOf(lang, "privacy")} className={item}>

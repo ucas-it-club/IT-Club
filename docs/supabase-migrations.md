@@ -64,6 +64,14 @@ and restarts the stack.
    bearer token, `"email_confirm": true`) or in Studio at http://127.0.0.1:54323,
    then pipe `supabase/bootstrap-admin.sql` into the `psql` command above.
 
+   After the admin access requests migration, this script binds
+   the confirmed account as the single club owner.
+   Repeating the script cannot transfer ownership.
+   Owner-only access stays disabled until setup succeeds.
+   Verify that a separate super admin cannot access requests.
+   Never run the bootstrap script against production.
+   The supervisor must verify the production owner binding.
+
 6. Run the site against the local stack:
 
    ```bash
@@ -95,6 +103,47 @@ npx supabase@latest migration list --remote
 
 Merge a PR whose site code needs a new table or function only after its migration
 is live; otherwise the live site asks for something that does not exist yet.
+
+### Admin access requests rollout (#186)
+
+Before the supervisor applies these migrations on production, run this read-only
+check. Continue only if it returns true. A confirmed super admin is required at
+migration time to bind the club owner.
+
+```sql
+select count(*) = 1 as owner_ready
+from auth.users u join public.club_admins a on a.id = u.id
+where lower(u.email) = 'itclub@ucas.edu.ps'
+  and u.email_confirmed_at is not null and a.role = 'super_admin';
+```
+
+Review the dry run for the request tables (20261223190000), review functions
+(20261225010000) and member read policies (20261227010000). Reconcile any other
+pending migrations with the supervisor before applying. After the push, confirm
+all results below are true before deploying the registration UI.
+
+```sql
+select
+  exists (
+    select 1 from club_private.admin_owner o
+    join auth.users u on u.id = o.user_id
+    join public.club_admins a on a.id = o.user_id
+    where lower(u.email) = 'itclub@ucas.edu.ps'
+      and u.email_confirmed_at is not null and a.role = 'super_admin'
+  ) as owner_bound,
+  to_regclass('public.club_admin_requests') is not null as requests_table,
+  to_regprocedure('public.is_club_owner()') is not null as owner_check,
+  to_regprocedure('public.submit_admin_request(text,text,text,text,text)') is not null as submission,
+  to_regprocedure('public.review_admin_request(uuid,text,text,text)') is not null as review,
+  exists (select 1 from supabase_migrations.schema_migrations
+          where version = '20261227010000') as member_reads_applied;
+```
+
+If any check fails, pause the UI rollout and investigate with the supervisor.
+Verify the owner can see a new test request in Editors and another super admin
+cannot. Check public profiles as a visitor, then verify a pending applicant gets
+no member or skill rows. Use separate sessions for the applicant and owner.
+
 
 ## After a PR that changes an Edge Function merges
 

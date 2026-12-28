@@ -76,9 +76,16 @@ test("the board shows on large screens too, unless the team is hidden", async ()
   assert.equal(boards(await page(false)), 0);
 });
 
-test("the news row leaves out news with no picture", async () => {
-  const news = [{ id: "n1", title: "Bare", titleEn: "Bare" }];
-  const markup = await top({ news }, {});
+test("events and news with no picture show the club's own art", async () => {
+  const bare = (id, date) => ({ id, date, title: id, titleEn: id });
+  const events = [
+    bare("soon", "2099-01-01"),
+    bare("later", "2099-02-01"),
+    bare("old", "2020-01-01"),
+  ];
+  const news = [bare("story", "2020-01-01")];
+  const markup = await top({ events, news }, {});
 
-  assert.doesNotMatch(text(markup), /Club news|Bare/);
+  assert.match(text(markup), /Club events.*soon.*later.*old.*Club news.*story/s);
+  assert.equal(markup.match(/src="\/og\/default-en\.jpg"/g)?.length, 4);
 });

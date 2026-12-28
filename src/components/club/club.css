@@ -685,14 +685,24 @@
   width: 6px;
   height: 6px;
 }
-/* Travelling the other way: flip the light so its tail still trails behind it. */
-.club-bg-dot[data-axis="x"][data-rev] {
-  scale: -1 1;
+/* Travelling the other way: swap the head and tail ends. Mirroring with `scale` would
+   also mirror the movement, which cancels the reversed animation. */
+.club-bg-dot[data-rev] {
   animation-direction: reverse;
 }
+.club-bg-dot[data-axis="x"][data-rev] {
+  background: linear-gradient(to left, transparent, var(--c));
+}
+.club-bg-dot[data-axis="x"][data-rev]::after {
+  left: -3px;
+  right: auto;
+}
 .club-bg-dot[data-axis="y"][data-rev] {
-  scale: 1 -1;
-  animation-direction: reverse;
+  background: linear-gradient(to top, transparent, var(--c));
+}
+.club-bg-dot[data-axis="y"][data-rev]::after {
+  top: -3px;
+  bottom: auto;
 }
 @keyframes club-dot-x {
   from {

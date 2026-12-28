@@ -11,7 +11,7 @@ import {
   type ImportRow,
 } from "@/lib/club/member-import";
 import { importMembers, loadMemberIdentities, memberRecordsKey } from "@/lib/club/supabase";
-import { clubPublicKey } from "@/lib/club/query-keys";
+import { clubPublicKey } from "@/lib/club/public-api";
 import { pick } from "@/lib/club/model";
 
 export function MemberImport({ ar, role }: { ar: boolean; role: string }) {

@@ -1,3 +1,5 @@
+import { mediaKey } from "@/lib/club/admin-queries";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Upload } from "lucide-react";
 import { BrandButton } from "./BrandButton";
@@ -18,6 +20,7 @@ export function ContentEditorImageUpload({
   onPendingChange: (pending: boolean) => void;
   onPreviewChange: (url: string) => void;
 }) {
+  const queryClient = useQueryClient();
   const [file, setFile] = useState<File | null>(null);
   const [cropSource, setCropSource] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -45,6 +48,7 @@ export function ContentEditorImageUpload({
 
     try {
       const url = await uploadImage(file);
+      void queryClient.invalidateQueries({ queryKey: mediaKey });
       onUploaded(url);
       setFile(null);
       onPendingChange(false);

@@ -64,7 +64,7 @@ test("resources group by track, roadmaps first, then order, level and title", as
 
 test("the admin list shows each track with its resources and their tags", async () => {
   const { ResourcesWorkspace } = await load("/src/components/club/admin/ResourcesWorkspace.tsx");
-  const { resourcesKey } = await load("/src/lib/club/query-keys.ts");
+  const { resourcesKey } = await load("/src/lib/club/admin-queries.ts");
   const queryClient = new QueryClient();
   queryClient.setQueryData(resourcesKey, [
     resource("Frontend roadmap", { type: "roadmap" }),

@@ -4,7 +4,7 @@ import { Menu, Moon, Sun, X } from "lucide-react";
 import logo from "@/assets/ucas-logo.webp";
 import { collections, isUnavailableSection, type ContentCollection } from "@/lib/club/model";
 import { otherLangHref, pageOf } from "@/lib/club/paths";
-import { readTheme, THEME_COOKIE, writePrefCookie } from "@/lib/club/prefs";
+import { useTheme } from "./useTheme";
 import { ClubProvider } from "./ClubProvider";
 import { useClub } from "./club-context";
 import { AboutPage, DetailPage, HomePage, ListingPage } from "./ClubPages";
@@ -12,7 +12,7 @@ import { ContactPage } from "./ContactPage";
 import { FeedbackPage } from "./FeedbackPage";
 import { FormPage } from "./FormPage";
 import { PrivacyPage } from "./PrivacyPage";
-import { ClubLink, Heading } from "./ClubContent";
+import { ClubLink, NotFound } from "./ClubContent";
 import { FloatingJoin } from "./FloatingJoin";
 import { IconSwap } from "./IconSwap";
 import { PrivacyNotice } from "./PrivacyNotice";
@@ -39,30 +39,6 @@ const navigationItems = [
   ["about", "من نحن", "About"],
   ["contact", "تواصل معنا", "Contact"],
 ] as const;
-
-function useTheme() {
-  const [dark, setDark] = useState(() => readTheme() === "dark");
-  useEffect(() => {
-    const sync = () => setDark(document.documentElement.classList.contains("dark"));
-    sync();
-    const observer = new MutationObserver(sync);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-    return () => observer.disconnect();
-  }, []);
-  const toggle = () => {
-    const next = !document.documentElement.classList.contains("dark");
-    document.documentElement.classList.toggle("dark", next);
-    document.documentElement.style.colorScheme = next ? "dark" : "light";
-    setDark(next);
-    writePrefCookie(THEME_COOKIE, next ? "dark" : "light");
-    try {
-      localStorage.setItem("ucas-theme", next ? "dark" : "light");
-    } catch {
-      /* Optional storage. */
-    }
-  };
-  return { dark, toggle };
-}
 
 function SiteHeader({ status }: { status: boolean }) {
   const location = useLocation();
@@ -97,7 +73,7 @@ function SiteHeader({ status }: { status: boolean }) {
       ? navigationItems
       : navigationItems.filter(([path]) => !isUnavailableSection(path, data, settings));
   return (
-    <header className="club-header sticky top-3 z-40 mx-auto max-w-7xl px-3 sm:px-4">
+    <header className="club-header sticky top-3 z-40 mx-auto w-full max-w-7xl px-3 sm:px-4">
       <div className="club-header-surface">
         <div className="club-header-row flex items-center justify-between gap-2 px-3 py-2 sm:px-4">
           <ClubLink className="club-header-brand flex shrink-0 items-center gap-2">
@@ -231,7 +207,10 @@ function Shell({ children }: { children: ReactNode }) {
       </div>
     );
   return (
-    <div dir={lang === "ar" ? "rtl" : "ltr"} className="club-site relative isolate min-h-screen">
+    <div
+      dir={lang === "ar" ? "rtl" : "ltr"}
+      className="club-site relative isolate flex min-h-screen flex-col"
+    >
       {!isAdmin && <SiteBackground />}
       <a href="#club-main" className="sr-only focus:not-sr-only">
         {lang === "ar" ? "انتقل للمحتوى" : "Skip to content"}
@@ -240,7 +219,7 @@ function Shell({ children }: { children: ReactNode }) {
       <main
         id="club-main"
         tabIndex={-1}
-        className={`mx-auto max-w-6xl px-4 animate-stage-in ${page === "" ? "pt-4 pb-12 sm:pt-5 sm:pb-16" : "py-2"}`}
+        className={`mx-auto w-full max-w-6xl flex-1 px-4 animate-stage-in has-[>[data-center]]:grid has-[>[data-center]]:place-content-center ${page === "" ? "pt-4 pb-12 sm:pt-5 sm:pb-16" : "py-2"}`}
       >
         {children}
       </main>
@@ -256,16 +235,7 @@ function Shell({ children }: { children: ReactNode }) {
 
 export function Missing() {
   const { lang } = useClub();
-  return (
-    <>
-      <Heading ar="الصفحة غير موجودة" en="Page not found" />
-      <div className="flex flex-wrap justify-center gap-3">
-        <ClubLink>{lang === "ar" ? "العودة للرئيسية" : "Back to home"}</ClubLink>
-        <ClubLink path="events">{lang === "ar" ? "الفعاليات" : "Events"}</ClubLink>
-        <ClubLink path="contact">{lang === "ar" ? "تواصل معنا" : "Contact"}</ClubLink>
-      </div>
-    </>
-  );
+  return <NotFound>{lang === "ar" ? "الصفحة غير موجودة" : "Page not found"}</NotFound>;
 }
 
 function LoadingView({ admin = false }: { admin?: boolean }) {
