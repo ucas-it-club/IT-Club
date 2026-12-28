@@ -145,7 +145,7 @@ export function AboutPage() {
               <span aria-hidden="true" className="h-1.5 w-12 rounded-full bg-brand-gradient" />
               <h3 className="mt-5 text-xl font-extrabold">{ar ? arabic : english}</h3>
               <p className="mt-2 text-sm font-bold text-muted-foreground">
-                <CountUp value={count} />{" "}
+                <CountUp value={count} locale={lang} />{" "}
                 {ar ? (count === 1 ? "عضو" : "أعضاء") : count === 1 ? "member" : "members"}
               </p>
             </>
