@@ -87,7 +87,9 @@ test("an application maps to one import row; an unlisted skill is set aside", ()
 });
 
 test("accepting creates one member with the Committee row and skills, once", async () => {
-  assert.equal((await accept([response("1")])).accept.length, 1);
+  const first = await accept([response("1")]);
+  assert.equal(first.accept.length, 1);
+  assert.match(first.patches[0].joined_on, /^\d{4}-\d\d-\d\d$/);
   const again = await accept([response("1")]);
   assert.deepEqual([again.patches.length, again.accept, again.held.length], [0, ["1"], 0]);
   assert.equal(await count("club_members"), 1);

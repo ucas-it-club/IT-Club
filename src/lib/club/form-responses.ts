@@ -214,10 +214,16 @@ export function applicationRecord(
   return { record, unknownSkills };
 }
 
+function localToday() {
+  const now = new Date();
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+}
+
 export function withJoinDate(record: Record<string, string>, members: ImportState["members"]) {
   return members.some((m) => m.student_id === record["student_id"]?.trim())
     ? record
-    : { ...record, joined_on: new Date().toLocaleDateString("en-CA") };
+    : { ...record, joined_on: localToday() };
 }
 
 export function planApplications(

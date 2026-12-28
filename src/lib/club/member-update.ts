@@ -264,7 +264,7 @@ export function planImport(
       if (!part.trim()) continue;
       const [name = "", wanted = ""] = part.split(":").map((piece) => piece.trim().toLowerCase());
       const skill = state.skills.find((s) =>
-        [s.name, s.name_en].some((n) => n && n.toLowerCase() === name),
+        [s.name, s.name_en].some((n) => n && n.trim().toLowerCase() === name),
       );
       const current = state.levels.find(
         (l) => l.member_id === member?.id && l.skill_id === skill?.id,
