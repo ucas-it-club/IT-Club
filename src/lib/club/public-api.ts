@@ -240,7 +240,7 @@ const columnKeys = {
 
 type ColumnKind = keyof typeof columnKeys;
 
-const columnOf = (key: string) => key.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
+export const columnOf = (key: string) => key.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 
 export const columnList = (kind: ColumnKind) => columnKeys[kind].map(columnOf).join(",");
 

@@ -15,6 +15,7 @@ export const ClubContext = createContext({
   lang: "ar" as Lang,
   data: emptyClubData,
   settings: emptySettings,
+  settingsLoaded: false,
   visitorCount: null as number | null,
   loading: false,
   error: false,

@@ -8,6 +8,7 @@ import {
   articleFromRow,
   articleToRow,
   columnList,
+  columnOf,
   fromColumns,
   toColumns,
 } from "./public-api";
@@ -316,10 +317,12 @@ export async function removeContent(kind: ContentCollection, id: string) {
   check(error);
 }
 
-export async function saveSettings(data: Settings) {
+export async function saveSettings(data: Partial<Settings>) {
+  const sent = Object.keys(data).map(columnOf);
+  const columns = Object.entries(toColumns("settings", data)).filter(([c]) => sent.includes(c));
   const { error } = await supabase()
     .from("club_settings")
-    .upsert({ id: "public", ...toColumns("settings", data) });
+    .upsert({ id: "public", ...Object.fromEntries(columns) });
   check(error);
 }
 

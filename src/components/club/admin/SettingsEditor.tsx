@@ -28,12 +28,12 @@ const shownFields = Object.entries(settingFields).filter(
 
 type SettingsEditorProps = {
   initial: Settings;
-  onSave: (value: Settings) => Promise<void>;
+  onSave: (value: Partial<Settings>) => Promise<void>;
   onDirtyChange: (dirty: boolean) => void;
 };
 
 export function SettingsEditor({ initial, onSave, onDirtyChange }: SettingsEditorProps) {
-  const { lang } = useClub();
+  const { lang, settingsLoaded, loading } = useClub();
   const ar = lang === "ar";
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -50,6 +50,17 @@ export function SettingsEditor({ initial, onSave, onDirtyChange }: SettingsEdito
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
+  if (!settingsLoaded)
+    return loading ? (
+      <p role="status">{ar ? "جارٍ تحميل الإعدادات…" : "Loading settings…"}</p>
+    ) : (
+      <p role="alert" className="rounded-xl bg-brand-gradient-soft p-4">
+        {ar
+          ? "تعذر تحميل الإعدادات، لذلك لا يمكن حفظها. تحقق من الاتصال وأعد تحميل الصفحة."
+          : "Settings could not be loaded, so they cannot be saved. Check your connection and reload the page."}
+      </p>
+    );
+
   return (
     <form
       className="grid gap-5 rounded-3xl border border-border bg-card p-6 sm:grid-cols-2"
@@ -63,7 +74,7 @@ export function SettingsEditor({ initial, onSave, onDirtyChange }: SettingsEdito
         >;
 
         try {
-          await onSave({ ...initial, ...values });
+          await onSave(values);
           setDirty(false);
         } finally {
           setBusy(false);

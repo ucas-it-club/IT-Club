@@ -45,6 +45,7 @@ export function ClubProvider({ children }: { children: ReactNode }) {
     [query.data?.settings],
   );
 
+  const settingsLoaded = Boolean(query.data?.settings);
   const loading = configured && query.isLoading;
   const setupRequired = query.error instanceof SetupRequiredError;
   const error = Boolean(query.error) && !setupRequired;
@@ -58,8 +59,17 @@ export function ClubProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ lang, data, settings, loading, error, setupRequired, visitorCount }),
-    [lang, data, settings, loading, error, setupRequired, visitorCount],
+    () => ({
+      lang,
+      data,
+      settings,
+      settingsLoaded,
+      loading,
+      error,
+      setupRequired,
+      visitorCount,
+    }),
+    [lang, data, settings, settingsLoaded, loading, error, setupRequired, visitorCount],
   );
 
   return <ClubContext.Provider value={value}>{children}</ClubContext.Provider>;

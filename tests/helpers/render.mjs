@@ -57,7 +57,17 @@ async function html(url, element) {
   return markup;
 }
 
-export async function render(element, { lang = "ar", data = club().data, settings = {} } = {}) {
+export async function render(
+  element,
+  {
+    lang = "ar",
+    data = club().data,
+    settings = {},
+    settingsLoaded = true,
+    loading = false,
+    error = false,
+  } = {},
+) {
   const { ClubContext } = await load("/src/components/club/club-context.ts");
   const { emptySettings } = await load("/src/lib/club/model.ts");
   const value = {
@@ -65,8 +75,9 @@ export async function render(element, { lang = "ar", data = club().data, setting
     data,
     settings: { ...emptySettings, ...settings },
     visitorCount: null,
-    loading: false,
-    error: false,
+    settingsLoaded,
+    loading,
+    error,
     setupRequired: false,
   };
 
