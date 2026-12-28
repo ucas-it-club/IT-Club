@@ -61,11 +61,11 @@ export async function loadPage(
     if (!isUnavailableSection(kind, loaded.data, loaded.settings)) return {};
     if (kind === "members" && loaded.settings?.teamVisible === false) throw notFound();
 
-    const found = await hasContent(kind).catch(() => undefined);
+    const exists = await hasContent(kind).catch(() => undefined);
 
-    if (found === false) throw notFound();
+    if (exists === false) throw notFound();
 
-    if (found === undefined) return {};
+    if (exists === undefined) return {};
 
     const fresh = await refreshClubData(queryClient);
 
