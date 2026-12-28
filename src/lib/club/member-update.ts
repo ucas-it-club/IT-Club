@@ -190,6 +190,7 @@ export function planImport(
     if (owner && owner !== member) errors.push(emailTaken);
     else if (email && fileEmails.has(email)) errors.push(importErrorLabels.duplicate_file);
 
+    const onBoard = !!member && (member.is_founder || member.committee === "administrative");
     const open = state.roles.find((row) => row.member_id === member?.id);
     const committee = value("committee")
       ? committeeKey(value("committee"), options.committees)
@@ -206,14 +207,13 @@ export function planImport(
       if (!unit && !hasNoCommittee(position)) errors.push(needCommittee);
       else next = { position, committee: unit };
     } else if (committee && open?.committee !== committee) {
-      if (member && (open ? open.position !== "member" : member.is_founder))
-        errors.push(needPosition);
+      if (member && (open ? open.position !== "member" : onBoard)) errors.push(needPosition);
       else next = { position: "member", committee };
     }
     if (next && open?.position === next.position && open.committee === next.committee)
       next = undefined;
 
-    const board = next ? isBoardPosition(next.position) : (member?.is_founder ?? false);
+    const board = next ? isBoardPosition(next.position) : onBoard;
     if (next) {
       if (next.committee !== (open?.committee ?? null))
         changes.push({
@@ -232,7 +232,11 @@ export function planImport(
         const typed = value(header);
         if (typed) patch[column] = typed;
         else if (from)
-          changes.push({ field: header, from, to: next.position === "member" ? "—" : "auto" });
+          changes.push({
+            field: header,
+            from,
+            to: next.position === "member" ? "—" : "من المنصب · set by the position",
+          });
       }
     }
 
@@ -301,7 +305,7 @@ export function planImport(
       status: errors.length ? "rejected" : !member ? "new" : changes.length ? "update" : "same",
       errors,
       changes,
-      replacesTitle: !!member && !!next,
+      replacesTitle: !!member && !!next && !(value("role_ar") && value("role_en")),
       patch,
     };
   });

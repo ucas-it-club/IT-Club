@@ -71,6 +71,10 @@ test("a position change keeps a typed title in the file and shows one it replace
   const run = (csv) => planImport(parseUpdateCsv(csv).records, titled, { role: "super_admin" })[0];
   const kept = run("student_id,committee,role_en\n120230001,activities,Designer");
   assert.equal(kept.patch.role_en, "Designer");
+  assert.equal(
+    run("student_id,committee,role_ar,role_en\n120230001,activities,x,y").replacesTitle,
+    false,
+  );
   const replaced = run("student_id,committee\n120230001,activities");
   assert.deepEqual(
     replaced.changes.find((change) => change.field === "role_en"),
