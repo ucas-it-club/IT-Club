@@ -26,11 +26,13 @@ const save = (value: string) => {
 
 const DISMISSED = "ucas-peek-dismissed";
 
+let gone = false;
+
 const dismissedBefore = () => {
   try {
-    return localStorage.getItem(DISMISSED) !== null;
+    return gone || localStorage.getItem(DISMISSED) !== null;
   } catch {
-    return false;
+    return gone;
   }
 };
 
@@ -71,8 +73,10 @@ export function FloatingJoin({ ar }: { ar: boolean }) {
   const open = applicationsOpen(settings);
   const root = useRef<HTMLDivElement>(null);
   const [out, setOut] = useState(false);
-  const [dismissed, setDismissed] = useState(dismissedBefore);
+  const [dismissed, setDismissed] = useState(true);
   const shown = open && !dismissed;
+
+  useEffect(() => setDismissed(dismissedBefore()), []);
 
   useEffect(() => {
     if (!shown) return;
@@ -105,6 +109,7 @@ export function FloatingJoin({ ar }: { ar: boolean }) {
   if (!shown) return null;
 
   const dismiss = () => {
+    gone = true;
     try {
       localStorage.setItem(DISMISSED, "1");
     } catch {}
