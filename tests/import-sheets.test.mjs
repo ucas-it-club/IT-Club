@@ -71,7 +71,8 @@ const files = [
 
 let db;
 const count = async () => (await one(db, "select count(*)::int n from club_form_responses")).n;
-const run = (input, options) => db.exec(importSql(readSheets(input), options));
+const run = async (input, options) =>
+  (await db.exec(importSql(readSheets(input), options))).at(-1).rows[0].report;
 const answers = async (n) =>
   (await one(db, "select answers from club_form_responses where id = $1", [request(n)])).answers;
 const q = (n) => `60000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -97,12 +98,10 @@ before(async () => {
 after(() => db.close());
 
 test("a dry run reports each sheet and saves nothing", async () => {
-  await assert.rejects(run(files), (error) => {
-    assert.match(error.message, /DRY RUN/);
-    assert.match(error.message, /activities\.csv: 2 rows = 1 new \+ 0 already .* \+ 1 repeated/);
-    assert.match(error.message, /event\.csv: 2 rows = 2 new/);
-    return true;
-  });
+  const report = await run(files);
+  assert.match(report, /^DRY RUN, nothing was saved\./);
+  assert.match(report, /activities\.csv: 2 rows = 1 new \+ 0 already .* \+ 1 repeated/);
+  assert.match(report, /event\.csv: 2 rows = 2 new/);
   assert.equal(await count(), 0);
   assert.equal((await one(db, "select form_slug from club_events")).form_slug, null);
 });
@@ -195,10 +194,26 @@ test("an event phone without a country code is refused", () => {
 });
 
 test("a sheet of a deleted event stops the whole import", async () => {
-  await assert.rejects(
-    run([{ name: "gone.csv", text: csv(eventHeader, signup(5, gone)) }], { apply: true }),
-    /deleted events.*gone\.csv/,
+  const before = await count();
+  assert.match(
+    await run([{ name: "gone.csv", text: csv(eventHeader, signup(5, gone)) }], { apply: true }),
+    /^Nothing was imported\. .*deleted events.*gone\.csv/,
   );
+  assert.equal(await count(), before);
+});
+
+test("old local mobiles get the +970 code, other numbers are left alone", () => {
+  const read = (number) => {
+    const row = applicant(13, "120230013");
+    row[5] = number;
+    return readSheets([{ name: "m.csv", text: csv(current, row) }]).rows[0].answers[q(4)];
+  };
+  assert.equal(read("0599111222"), "+970599111222");
+  assert.equal(read("599111222"), "+970599111222");
+  assert.equal(read("0561111222"), "+970561111222");
+  assert.equal(read("970599111222"), "+970599111222");
+  assert.equal(read("+972599111222"), "+972599111222");
+  assert.equal(read("0211111111"), "0211111111");
 });
 
 test("unknown headers and rows without an id are refused", () => {

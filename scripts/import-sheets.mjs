@@ -59,7 +59,11 @@ function roles(cell) {
     });
 }
 
-const phone = (value) => (/^[1-9]\d{7,15}$/.test(value) ? `+${value}` : value);
+const phone = (value) => {
+  const local = /^0?(5[69]\d{7})$/.exec(value);
+  if (local) return `+970${local[1]}`;
+  return /^[1-9]\d{7,15}$/.test(value) ? `+${value}` : value;
+};
 const realDate = (text) => {
   const day = text.slice(0, 10);
   return !Number.isNaN(Date.parse(text)) && new Date(day).toISOString().startsWith(day);
@@ -194,13 +198,15 @@ export function importSql({ rows, sheets }, { apply = false } = {}) {
   while (data.includes(`$${tag}$`)) tag += "x";
   return `do $${tag}$
 declare
-  data jsonb := '${data.replaceAll("'", "''")}';
+  data jsonb;
   event public.club_events;
   wanted record;
   sheet record;
   report text := '';
   missing text;
 begin
+  begin
+  data := '${data.replaceAll("'", "''")}';
   create temp table import_rows on commit drop as
     select r.*, case when r.event is null then '${joinForm}'::uuid end as form_id,
       case when r.created like '%Z' then r.created::timestamptz
@@ -223,7 +229,7 @@ begin
   select string_agg(distinct (data->'sheets'->i.sheet->>'name') || ' (event ' || i.event || ')', ', ')
     into missing from import_rows i where i.form_id is null;
   if missing is not null then
-    raise exception 'Nothing was imported. These sheets belong to deleted events, take their files out of the folder: %', missing;
+    raise exception 'These sheets belong to deleted events, take their files out of the folder: %', missing;
   end if;
 
   for wanted in
@@ -272,15 +278,20 @@ begin
     group by s.n, s.value order by s.n
   loop
     if sheet.found <> sheet.expected or sheet.expected + sheet.repeated <> sheet.rows then
-      raise exception 'Nothing was imported. Count mismatch in %: % rows, % repeated, % found',
+      raise exception 'Count mismatch in %: % rows, % repeated, % found',
         sheet.name, sheet.rows, sheet.repeated, sheet.found;
     end if;
     report := report || format(E'\\n%s: %s rows = %s new + %s already in the database + %s repeated',
       sheet.name, sheet.rows, sheet.found - sheet.already, sheet.already, sheet.repeated);
   end loop;
-  ${apply ? "raise notice 'Imported.%', report;" : "raise exception 'DRY RUN, nothing was saved.%', report;"}
+  ${apply ? "report := 'Imported.' || report;" : "raise exception 'DRY RUN, nothing was saved.%', report;"}
+  exception when others then
+    report := case when sqlerrm like 'DRY RUN%' then sqlerrm else 'Nothing was imported. ' || sqlerrm end;
+  end;
+  perform set_config('club.import_report', report, false);
 end
 $${tag}$;
+select current_setting('club.import_report') as report;
 `;
 }
 
