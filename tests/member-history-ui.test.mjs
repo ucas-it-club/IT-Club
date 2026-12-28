@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
-import { club, close, load, renderPage, text } from "./helpers/render.mjs";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { club, close, load, render, renderPage, text } from "./helpers/render.mjs";
 
 after(close);
 
@@ -16,6 +17,50 @@ test("the Team page uses the edited Committee names and names a deputy by positi
 
   assert.match(page, /Press committee deputy/);
   assert.match(page, /Omar\s+Press committee/);
+});
+
+async function editorFor(role, item, rows) {
+  const { createElement: h } = await import("react");
+  const { MemberEditor } = await load("/src/components/club/admin/MemberEditor.tsx");
+  const { memberHistoryKey } = await load("/src/lib/club/member-history.ts");
+  const client = new QueryClient();
+  if (item) client.setQueryData(memberHistoryKey(item.id), rows);
+  const markup = await render(
+    h(QueryClientProvider, { client }, h(MemberEditor, { memberRole: role, item, onSaved() {} })),
+    { lang: "en" },
+  );
+  client.clear();
+  return markup;
+}
+const row = (id, position, extra = {}) => ({
+  id,
+  member_id: "omar",
+  kind: "role",
+  committee: "media",
+  position,
+  from_date: "2026-01-01",
+  to_date: null,
+  ...extra,
+});
+
+test("the editor offers only the history actions the admin's role can carry out", async () => {
+  const actions = async (role, position) =>
+    [...(await editorFor(role, omar, [row("r", position)])).matchAll(/aria-label="(Edit|End) /g)]
+      .map(([, action]) => action)
+      .join();
+
+  assert.equal(await actions("super_admin", "member"), "Edit,End");
+  assert.equal(await actions("communications_editor", "member"), "Edit");
+  assert.equal(await actions("communications_editor", "head"), "");
+});
+
+test("a new member picks a Committee, a saved member gets the history instead", async () => {
+  const saved = text(await editorFor("super_admin", omar, []));
+  const fresh = text(await editorFor("super_admin", null, []));
+
+  assert.match(saved, /Committee, position and Development team/);
+  assert.doesNotMatch(fresh, /Committee, position and Development team/);
+  assert.match(fresh, /Committee/);
 });
 
 test("updating a member never writes the Committee, and the title only when retyped", async () => {

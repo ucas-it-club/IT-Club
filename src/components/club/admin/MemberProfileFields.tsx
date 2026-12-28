@@ -18,8 +18,8 @@ export function MemberProfileFields({
         </legend>
         <p className="mb-4 text-sm font-normal text-muted-foreground">
           {ar
-            ? "اكتب الصفة التي تظهر أسفل اسم العضو، مثل: نائب الرئيس. تغيير المنصب يستبدله."
-            : "Enter the position shown below the member’s name, such as Vice President. Changing the position replaces it."}
+            ? "نص البطاقة أسفل اسم العضو فقط. المنصب يُحدَّد في سطور اللجنة والمنصب، وتغييره يستبدل هذا النص."
+            : "Only the card text below the member’s name. Set the position in the committee and position rows; changing it replaces this text."}
         </p>
         <div className="grid gap-5 sm:grid-cols-2">
           {(
