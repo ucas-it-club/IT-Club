@@ -24,6 +24,7 @@ import { canManageMember, isSuperAdmin } from "@/lib/club/admin-access";
 import {
   answerText,
   applicationRecord,
+  withJoinDate,
   filterResponses,
   isChoice,
   noFilters,
@@ -54,6 +55,7 @@ import {
 } from "@/lib/club/supabase";
 
 type Lang = "ar" | "en";
+const importStateKey = ["member-import-state"] as const;
 
 const formTitle = (form: ResponseForm, lang: Lang) =>
   pick(lang, form.title, form.title_en ?? undefined);
@@ -737,7 +739,7 @@ function AddMember(props: {
   const t = inLang(props.ar ? "ar" : "en");
   const superAdmin = isSuperAdmin(props.role);
   const state = useQuery({
-    queryKey: ["member-import-state"],
+    queryKey: importStateKey,
     queryFn: () => loadImportState(superAdmin),
     gcTime: 0,
   });
@@ -779,7 +781,7 @@ export function AcceptForm({
   const [values, setValues] = useState(record);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
-  const row = planImport([values], state, { role, committees })[0]!;
+  const row = planImport([withJoinDate(values, state.members)], state, { role, committees })[0]!;
   const superAdmin = isSuperAdmin(role);
   const fields: [string, [string, string]][] = [
     ["name_ar", ["الاسم بالعربية", "Arabic name"]],
@@ -815,6 +817,7 @@ export function AcceptForm({
             : t(["هذا الشخص عضو بالفعل.", "Already a member."]),
       );
     } catch {
+      await queryClient.invalidateQueries({ queryKey: importStateKey });
       setFailure(
         saved
           ? t([

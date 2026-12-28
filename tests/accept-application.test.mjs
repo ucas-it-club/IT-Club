@@ -80,6 +80,8 @@ test("an application maps to one import row; an unlisted skill is set aside", ()
   assert.equal(record.major, "تكنولوجيا الوسائط المتعددة");
   assert.equal(record.skills, "التصميم");
   assert.deepEqual(unknownSkills, ["التصوير"]);
+  const variant = { skills: [{ id: "v", name: "تصميم", name_en: "Design" }] };
+  assert.equal(applicationRecord(questions, answers(), variant).record.skills, "تصميم");
   const english = applicationRecord(questions, answers({ fullName: "Sara Ahmad" }), empty);
   assert.equal(english.record.name_en, "Sara Ahmad");
 });

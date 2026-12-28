@@ -1,6 +1,7 @@
 import Papa from "papaparse";
 import { normalizeAdminSearch } from "./admin-search.ts";
 import type { FormAnswers, QuestionKind } from "./forms.ts";
+import { committees as joinForms } from "./committee-forms.ts";
 import { joinQuestionId } from "./join-form.ts";
 import { committeeKey } from "./member-import.ts";
 import { planImport, type ImportState } from "./member-update.ts";
@@ -177,10 +178,16 @@ export function memberFromAnswers(questions: ResponseQuestion[], answers: FormAn
   };
 }
 
+const joinSkills: (readonly string[])[] = joinForms
+  .flatMap((form) => form.steps.flatMap((step) => [...step.questions]))
+  .flatMap((question) =>
+    question.kind === "chips" && question.name === "skillList" ? question.options : [],
+  );
+
 export function applicationRecord(
   questions: ResponseQuestion[],
   answers: FormAnswers,
-  state: Pick<ImportState, "members" | "skills">,
+  state: Pick<ImportState, "skills">,
 ) {
   const found = memberFromAnswers(questions, answers);
   const text = (field: Parameters<typeof joinQuestionId>[0]) =>
@@ -190,9 +197,11 @@ export function applicationRecord(
   const skills: string[] = [];
   const unknownSkills: string[] = [];
   for (const ticked of [answers[joinQuestionId("skillList")] ?? []].flat().map(String)) {
-    const wanted = ticked.trim().toLowerCase();
+    const names = (joinSkills.find((option) => option.includes(ticked)) ?? [ticked]).map((n) =>
+      n.trim().toLowerCase(),
+    );
     const skill = state.skills.find((s) =>
-      [s.name, s.name_en].some((n) => n?.trim().toLowerCase() === wanted),
+      [s.name, s.name_en].some((n) => n && names.includes(n.trim().toLowerCase())),
     );
     if (skill) skills.push(skill.name || skill.name_en);
     else unknownSkills.push(ticked);
@@ -204,9 +213,13 @@ export function applicationRecord(
     ...(skills.length && { skills: skills.join(";") }),
     status: "active",
   };
-  if (!state.members.some((m) => m.student_id === found.student_id.trim()))
-    record["joined_on"] = new Date().toLocaleDateString("en-CA");
   return { record, unknownSkills };
+}
+
+export function withJoinDate(record: Record<string, string>, members: ImportState["members"]) {
+  return members.some((m) => m.student_id === record["student_id"]?.trim())
+    ? record
+    : { ...record, joined_on: new Date().toLocaleDateString("en-CA") };
 }
 
 export function planApplications(
@@ -218,7 +231,7 @@ export function planApplications(
   const waiting = responses.filter((r) => r.status !== "accepted");
   const mapped = waiting.map((r) => applicationRecord(questions, r.answers, state));
   const rows = planImport(
-    mapped.map((m) => m.record),
+    mapped.map((m) => withJoinDate(m.record, state.members)),
     state,
     options,
   );
