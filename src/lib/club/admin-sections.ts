@@ -20,7 +20,6 @@ export type AdminSections = {
   label: Name;
   tabs: readonly [Tab, ...Tab[]];
   stats: readonly ContentCollection[];
-  standalone: boolean;
 };
 
 const achievements: Tab = ["achievements", ["إنجازات النادي", "Achievements"]];
@@ -58,14 +57,12 @@ const workspaces: Record<string, AdminSections> = {
       ["admins", ["المحررون", "Editors"]],
     ],
     stats: collections,
-    standalone: false,
   },
   editor: {
     title: club,
     label: ["محرر", "Editor"],
     tabs: generalTabs("editor"),
     stats: collections,
-    standalone: false,
   },
   events_editor: {
     title: events,
@@ -78,7 +75,6 @@ const workspaces: Record<string, AdminSections> = {
       ["media", ["صور الفعاليات", "Event media"]],
     ],
     stats: ["events"],
-    standalone: false,
   },
   communications_editor: {
     title: communications,
@@ -91,21 +87,18 @@ const workspaces: Record<string, AdminSections> = {
       media,
     ],
     stats: ["news", "partners"],
-    standalone: false,
   },
   partnerships_editor: {
     title: ["لوحة لجنة الشراكات", "Partnerships committee"],
     label: ["لجنة الشراكات", "Partnerships committee"],
     tabs: [partners, achievements, ["media", ["صور الشراكات", "Partnership media"]]],
     stats: ["partners"],
-    standalone: false,
   },
   media_editor: {
     title: mediaTitle,
     label: ["لجنة الإعلام", "Media committee"],
     tabs: [news],
-    stats: [],
-    standalone: true,
+    stats: ["news"],
   },
 };
 
