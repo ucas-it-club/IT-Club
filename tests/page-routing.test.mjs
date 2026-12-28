@@ -90,7 +90,38 @@ test("a member whose profile is off answers not found", async () => {
   assert.deepEqual(await answer("en", "team/hidden"), { notFound: true });
 });
 
+test("the first item of an empty section is shown before the cache expires", async () => {
+  const first = { id: "55555555-5555-4555-8555-555555555555", slug: "first", images: [] };
+  const tables = [];
+  globalThis.fetch = async (url) => {
+    const table = new URL(url).pathname.split("/").at(-1);
+    tables.push(table);
+    return Response.json(table === "club_partners" ? [first] : []);
+  };
+
+  assert.deepEqual(await answer("en", "partners"), { page: "shown" });
+  assert.equal(tables[0], "club_partners");
+  assert.ok(tables.includes("club_settings"), "the stale data is reloaded");
+});
+
+test("an empty section is not turned into a 404 when the check fails", async () => {
+  globalThis.fetch = async () => {
+    throw new Error("offline");
+  };
+
+  assert.deepEqual(await answer("en", "partners"), { page: "shown" });
+});
+
+test("a hidden team answers not found without asking the database", async () => {
+  globalThis.fetch = async () => assert.fail("no request expected");
+
+  const hiddenTeam = club({ members: [sara] }, { teamVisible: false });
+  assert.deepEqual(await answer("en", "team", hiddenTeam), { notFound: true });
+});
+
 test("a hidden or empty section answers not found", async () => {
+  globalThis.fetch = async () => Response.json([]);
+
   const hiddenTeam = club({ members: [sara] }, { teamVisible: false });
 
   assert.deepEqual(await answer("en", "team", hiddenTeam), { notFound: true });
