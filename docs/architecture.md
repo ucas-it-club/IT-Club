@@ -42,10 +42,20 @@ and `club_form_responses`. Visitors have no table rights:
 
 ### Registration
 
-Committee applications go to the Committee applications Google Apps Script;
-event registrations go to the join Apps Script (`Code.gs`), which serves nothing
-else. Database forms are the path meant to replace both (#60). Administrative
-requests include the current Supabase access token, which the script verifies.
+Both are database forms; the site calls no Apps Script.
+
+- The join form is the form with slug `committee-application`. The committee wizard
+  is its UI and `src/lib/club/join-form.ts` maps the wizard's fields onto fixed
+  question ids. Questions only one committee answers are optional in the database,
+  so only the browser requires them. Site settings `registrationOpen` opens and
+  closes it; its `max_responses` is the limit.
+- An event with registration on gets a form, linked by `club_events.form_slug` and
+  created by a trigger. The default template is defined in
+  `club_private.create_event_form`. The form closes with the event.
+
+Release order: `supabase db push`, then deploy the site, then import the old
+Sheet rows (#60 stage 2). The Sheets are a read-only archive; the code under
+`integrations/google-sheets` is removed in stage 3.
 
 ## Module boundaries
 
@@ -53,9 +63,8 @@ requests include the current Supabase access token, which the script verifies.
 | --- | --- | --- |
 | `src/routes` | URL parsing, loaders, page metadata | Business forms or database mutations |
 | `src/lib/club/model.ts` | Shared domain types, schemas, pure rules | Network calls or React state |
-| `src/lib/club/public-api.ts` | Anonymous public reads, the Site Feedback RPC, `loadForm` and `submitForm` | Authenticated administration |
+| `src/lib/club/public-api.ts` | Anonymous public reads, the Site Feedback RPC, `loadForm`, `loadEventForm` and `submitForm` | Authenticated administration |
 | `src/lib/club/supabase.ts` | Authenticated CRUD, auth, and storage | Page rendering |
-| `src/lib/club/sheets.ts` | Apps Script transport and response validation | UI messages beyond error mapping |
 | `src/components/club` | Rendering and interaction orchestration | Authorization guarantees |
 | `supabase/migrations` | Database invariants and authorization | Presentation behavior |
 
@@ -73,8 +82,7 @@ Before merging a change:
 4. Keep service-role keys and passwords out of source and all `VITE_*` values.
 5. Update both browser-side validation and database constraints when changing
    persisted content.
-6. Update Apps Script contract tests when its deployment or response changes.
-7. Run `npm run typecheck`, `npm test`, `npm run lint`, and `npm run build`.
+6. Run `npm run typecheck`, `npm test`, `npm run lint`, and `npm run build`.
 
 ## Generated and local artifacts
 

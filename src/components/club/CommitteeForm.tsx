@@ -36,7 +36,9 @@ import {
   type Lang,
 } from "@/lib/club/model";
 import { hrefOf } from "@/lib/club/paths";
-import { submissionError, submitApplication } from "@/lib/club/sheets";
+import { formError } from "@/lib/club/forms";
+import { joinAnswers, joinSlug } from "@/lib/club/join-form";
+import { submitForm } from "@/lib/club/public-api";
 import { cn } from "@/lib/utils";
 import { ZodError } from "zod";
 
@@ -68,7 +70,10 @@ const fieldLabels: Record<string, Pair> = {
 const fieldsOf = (q: Question) => (q.kind === "study" ? ["major", "studyYear"] : [q.name]);
 const hints: Record<string, Pair> = {
   fullName: ["اكتب الاسم من حرفين إلى 200 حرف.", "Enter your name (2 to 200 characters)."],
-  studentId: ["الرقم الجامعي 9 أرقام بالضبط.", "The student ID is exactly 9 digits."],
+  studentId: [
+    "الرقم الجامعي 9 أرقام ويبدأ بـ 1 أو 2.",
+    "The student ID is 9 digits, starting with 1 or 2.",
+  ],
   whatsapp: ["رمز الدولة ثم من 8 إلى 16 رقمًا.", "Country code, then 8 to 16 digits."],
   email: [
     "استخدم بريدك الجامعي smail.ucas.edu.ps.",
@@ -164,7 +169,6 @@ export function CommitteeForm() {
   const [refused, setRefused] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const requestId = useRef<string | undefined>(undefined);
 
   const committee = committees.find((c) => c.id === cid);
   const panelsOf = (c: (typeof committees)[number]): Panel[] =>
@@ -209,6 +213,7 @@ export function CommitteeForm() {
     values["whatsapp"] = dial + String(values["whatsapp"] ?? "").replace(/^0+/, "");
     for (const [k, v] of Object.entries(picked))
       if (k.startsWith(`${cid}:`)) values[k.slice(cid!.length + 1)] = v;
+    values["skillList"] = picked["skillList"] ?? [];
     const labels = new Map(
       committee!.steps.flatMap((x) =>
         x.questions.flatMap((q) =>
@@ -299,8 +304,8 @@ export function CommitteeForm() {
     setBusy(true);
     try {
       const values = collect(e.currentTarget);
-      requestId.current ??= crypto.randomUUID();
-      await submitApplication(values, requestId.current);
+      const answers = joinAnswers(applicationSchema.parse(values));
+      await submitForm(joinSlug, answers, String(values["website"] ?? ""));
       setDone(true);
     } catch (err) {
       setError(
@@ -313,9 +318,15 @@ export function CommitteeForm() {
                 ? `تحققي من: ${names.join("، ") || "الحقول المطلوبة"}.`
                 : `Check: ${names.join(", ") || "the required fields"}.`;
             })()
-          : submissionError(err, ar),
+          : err instanceof Error && err.message === "form_duplicate"
+            ? t([
+                "تم تسجيل طلب سابق بهذا الرقم الجامعي.",
+                "An application with this student ID already exists.",
+              ])
+            : formError(err, ar),
       );
-      if (err instanceof Error && err.message === "JOIN_CLOSED") setRefused(true);
+      if (err instanceof Error && ["form_closed", "form_full"].includes(err.message))
+        setRefused(true);
     } finally {
       setBusy(false);
     }
@@ -633,6 +644,13 @@ export function CommitteeForm() {
           {p.questions.map((q) => render(q, p.scope))}
         </div>
       ))}
+
+      <div aria-hidden="true" className="absolute -start-[9999px] h-px w-px overflow-hidden">
+        <label>
+          Website
+          <input name="website" tabIndex={-1} autoComplete="off" />
+        </label>
+      </div>
 
       {error && (
         <p

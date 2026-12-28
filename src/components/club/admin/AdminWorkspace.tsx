@@ -17,7 +17,6 @@ import {
   canManageMember,
   canManageNews,
   canManageAllMembers,
-  canManageEventSheets,
   isSuperAdmin,
 } from "@/lib/club/admin-access";
 import type { AdminSections } from "@/lib/club/admin-sections";
@@ -288,7 +287,7 @@ function SectionWorkspace({
             rel="noopener noreferrer"
             className="club-action mb-5 inline-flex min-h-11 items-center rounded-xl border border-border px-5 py-3 font-bold text-primary underline"
           >
-            {ar ? "فتح شيت نتائج تسجيل الفعاليات" : "Open event registration results sheet"}
+            {ar ? "فتح أرشيف تسجيلات الفعاليات" : "Open the old event registrations sheet"}
           </a>
         )}
         {activeCollection === "events" && (
@@ -365,7 +364,6 @@ function SectionWorkspace({
             ) : (
               <>
                 <ContentEditor
-                  manageEventSheets={canManageEventSheets(role)}
                   memberRole={role}
                   key={tab + (editing?.id || "new")}
                   kind={activeCollection}

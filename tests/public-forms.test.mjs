@@ -7,20 +7,19 @@ after(close);
 
 const forms = (markup) => [...markup.matchAll(/<form\b[^>]*>/g)].map(([tag]) => tag);
 
-const event = {
-  id: "55555555-5555-4555-8555-555555555555",
+const registration = {
+  slug: "event-55555555-5555-4555-8555-555555555555",
   title: "ورشة جيت",
-  date: "2099-05-10",
-  status: "upcoming",
-  eventRegistration: { enabled: true, nameEnabled: true },
+  state: "open",
+  questions: [{ id: "q", kind: "student_id", label: "الرقم الجامعي", required: true }],
 };
 
 test("a public form never puts answers in the address if sent before JavaScript", async () => {
-  const { EventRegistrationForm } = await load("/src/components/club/EventRegistrationForm.tsx");
+  const { FormFields } = await load("/src/components/club/FormPage.tsx");
   const pages = {
     join: await renderPage("/join", club({}, { registrationOpen: true })),
     feedback: await renderPage("/feedback"),
-    registration: await render(h(EventRegistrationForm, { event })),
+    registration: await render(h(FormFields, { form: registration })),
   };
 
   for (const [name, markup] of Object.entries(pages)) {

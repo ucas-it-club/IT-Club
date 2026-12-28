@@ -75,41 +75,33 @@ test("partner save validates the website and preserves bilingual partnership typ
   assert.equal(calls[0][1].partnershipType, "شريك");
   assert.equal(calls[0][1].partnershipType_en, "Partner");
 });
-test("event save requires loaded people and only creates sheets for authorized upcoming registrations", async () => {
+test("event save requires loaded people before writing", async () => {
   const { saveEvent } = await editor("event-save");
-  for (const manageEventSheets of [true, false]) {
-    const { input, calls } = fixture({
-      date: "2099-05-10",
-      durationHours: "1.5",
-      eventTime: "14:30",
-      eventType: "ورشة",
-      eventType_en: "Workshop",
-    });
-    const options = {
-      status: "upcoming",
-      eventRegistration: { enabled: true },
-      peopleState: "loading",
-      peopleRows: [],
-      partnerIds: ["partner"],
-      manageEventSheets,
-    };
-    const api = {
-      saveEventPeople: async (...args) => calls.push(["people", ...args]),
-      saveEventPartners: async (...args) => calls.push(["partners", ...args]),
-      ensureEventSheet: async (...args) => calls.push(["sheet", ...args]),
-    };
-    assert.match(await saveEvent(input, options, api), /not loaded/);
-    assert.equal(calls.length, 0);
-    options.peopleState = "ready";
-    await saveEvent(input, options, api);
-    assert.equal(calls[0][1].durationMinutes, 90);
-    assert.deepEqual(calls[1], ["people", "id", []]);
-    assert.deepEqual(calls[2], ["partners", "id", ["partner"]]);
-    assert.equal(
-      calls.some(([key]) => key === "sheet"),
-      manageEventSheets,
-    );
-  }
+  const { input, calls } = fixture({
+    date: "2099-05-10",
+    durationHours: "1.5",
+    eventTime: "14:30",
+    eventType: "ورشة",
+    eventType_en: "Workshop",
+  });
+  const options = {
+    status: "upcoming",
+    eventRegistration: { enabled: true },
+    peopleState: "loading",
+    peopleRows: [],
+    partnerIds: ["partner"],
+  };
+  const api = {
+    saveEventPeople: async (...args) => calls.push(["people", ...args]),
+    saveEventPartners: async (...args) => calls.push(["partners", ...args]),
+  };
+  assert.match(await saveEvent(input, options, api), /not loaded/);
+  assert.equal(calls.length, 0);
+  options.peopleState = "ready";
+  await saveEvent(input, options, api);
+  assert.equal(calls[0][1].durationMinutes, 90);
+  assert.deepEqual(calls[1], ["people", "id", []]);
+  assert.deepEqual(calls[2], ["partners", "id", ["partner"]]);
 });
 test("committee roles preserve member restrictions and cannot write private fields", async () => {
   const { saveMember } = await editor("member-save");
@@ -133,7 +125,7 @@ test("committee roles preserve member restrictions and cannot write private fiel
     input.queryClient.clear();
   }
 });
-test("event contributions are checked before writing and sheet creation skips past or closed events", async () => {
+test("event contributions are checked before writing", async () => {
   const { saveEvent } = await editor("event-save");
   for (const [status, enabled] of [
     ["past", true],
@@ -151,12 +143,10 @@ test("event contributions are checked before writing and sheet creation skips pa
       peopleState: "ready",
       peopleRows: [{ key: 1, name: "Speaker", role: "presenter" }],
       partnerIds: [],
-      manageEventSheets: true,
     };
     const api = {
       saveEventPeople: async (id, people) => calls.push(people),
       saveEventPartners: async () => {},
-      ensureEventSheet: async () => assert.fail("unexpected sheet"),
     };
     assert.match(await saveEvent(input, options, api), /bio/);
     assert.equal(calls.length, 0);

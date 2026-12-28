@@ -44,8 +44,13 @@ import { useClub } from "../club-context";
 import { SiteBackground } from "../SiteBackground";
 import { useTheme } from "../useTheme";
 import { otherLangHref, hrefOf } from "@/lib/club/paths";
-import { loadNews, signOut, loadNewFeedbackCount } from "@/lib/club/supabase";
-import { loadApplications, loadRegistration } from "@/lib/club/sheets";
+import {
+  loadJoinApplications,
+  loadJoinStatus,
+  loadNews,
+  signOut,
+  loadNewFeedbackCount,
+} from "@/lib/club/supabase";
 import { normalizeAdminSearch } from "@/lib/club/admin-search";
 import {
   applicationSummary,
@@ -227,7 +232,7 @@ export function AdminDashboard({ user, sections, renderSection }: Props) {
     queryFn: ({ signal }) =>
       applicationSummary(
         shiftDay(today, -week * 7),
-        (offset) => loadApplications(offset, 100),
+        (offset) => loadJoinApplications(offset, 100),
         signal,
       ),
     enabled: canReview && (general || page === "review"),
@@ -238,7 +243,7 @@ export function AdminDashboard({ user, sections, renderSection }: Props) {
   });
   const registration = useQuery({
     queryKey: registrationKey,
-    queryFn: loadRegistration,
+    queryFn: loadJoinStatus,
     enabled: !canReview && (general || page === "review"),
     staleTime: 60000,
     refetchInterval: 120000,

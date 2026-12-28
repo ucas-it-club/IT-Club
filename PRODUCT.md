@@ -26,7 +26,7 @@ A student-run club site that is genuinely maintained by students — content, me
 - Arabic (RTL) is the default; English (LTR) is a toggle. Content needs only one of the two: where a side is missing, the other language is shown, marked with its own language and direction. Direction flips with the language.
 - Mobile-first in practice. Assume a mid-range Android on a constrained connection.
 - Editors manage content through `/admin`, backed by Supabase Postgres with RLS, Auth and Storage. The media library compresses uploads and caps the long edge at 1600px.
-- Membership applications go to Google Sheets through Google Apps Script, which also carries the open/closed flag and the registration cap. The endpoint currently answers in ~3 s.
+- Membership applications and event registrations are database forms in Supabase. Site settings open and close applications; the join form carries the registration cap.
 - Registration is closed at the time of writing.
 - A visit counter records a random `sessionStorage` id; it does not identify people.
 - Site Feedback (`/feedback`) is anonymous by default; name and contact are optional. Not a contact form: it is only about the website itself.

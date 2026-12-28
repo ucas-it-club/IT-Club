@@ -422,6 +422,18 @@ export async function loadForm(slug: string) {
   );
 }
 
+export async function loadEventForm(eventId: string) {
+  return request<PublicForm | null>(
+    "rpc/club_event_form",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ event_id: eventId }),
+    },
+    fetch,
+  );
+}
+
 export async function submitForm(slug: string, answers: FormAnswers, website: string) {
   const response = await fetch(`${url}/functions/v1/submit-form`, {
     method: "POST",

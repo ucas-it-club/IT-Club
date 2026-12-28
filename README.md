@@ -4,7 +4,7 @@ A web-based content management and administration platform for the IT Club, buil
 
 ## Overview
 
-The platform combines a bilingual public club website, an administration dashboard, a centralized media library, and Google Sheets-backed registration workflows.
+The platform combines a bilingual public club website, an administration dashboard, a centralized media library, and database-backed registration forms.
 
 The current application exposes:
 
@@ -25,7 +25,7 @@ Supabase provides authentication, PostgreSQL data management, Row Level Security
 - Club information and configurable content.
 - Members, events, news, and partners.
 - Public media.
-- Membership and event registration through Google Sheets.
+- Membership and event registration through database forms.
 - Social contact channels without storing contact messages.
 
 ### Administration
@@ -56,7 +56,7 @@ Web Application (TanStack Start)
 ├── Administration dashboard
 │   └── Supabase Auth, PostgreSQL, RLS, and Storage
 └── Registration workflows
-    └── Google Apps Script and Google Sheets
+    └── Database forms and the submit-form Edge Function
 ```
 
 ## Data Model
@@ -74,7 +74,7 @@ Web Application (TanStack Start)
 | `club_media`                                                                     | Media library records                     |
 | `club_member_media`, `club_event_media`, `club_news_media`, `club_partner_media` | Media relationships for each content type |
 
-`club_submissions` remains in the original migration for legacy compatibility, but new membership and event registrations are stored in Google Sheets. It is not part of the current public workflow.
+`club_submissions` remains in the original migration for legacy compatibility, but new membership and event registrations are stored in `club_form_responses`. It is not part of the current public workflow.
 
 ## Authorization
 
@@ -148,7 +148,7 @@ Before deployment:
 1. Configure the required `VITE_SUPABASE_*` variables.
 2. Apply every migration in `supabase/migrations` to the intended Supabase project, in filename order.
 3. Configure administrative accounts.
-4. Deploy and configure the current Google Apps Script integration.
+4. Deploy the `submit-form` Edge Function.
 5. Verify RLS policies.
 6. Test authentication, media uploads, content editing, membership registration, and event registration.
 7. Build the application for the selected hosting platform.

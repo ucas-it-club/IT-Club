@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Navigate } from "@tanstack/react-router";
 import { useClub } from "./club-context";
 import { BrandButton } from "./BrandButton";
 import { DialCodeSelect } from "./DialCodeSelect";
@@ -13,7 +14,9 @@ import {
   type FormQuestion,
   type PublicForm,
 } from "@/lib/club/forms";
+import { joinSlug } from "@/lib/club/join-form";
 import { pick } from "@/lib/club/model";
+import { hrefOf } from "@/lib/club/paths";
 
 const control =
   "w-full rounded-md border border-input bg-background px-3 py-2 text-base font-normal";
@@ -21,24 +24,71 @@ const control =
 export function FormPage({ slug }: { slug: string }) {
   const { lang } = useClub();
   const ar = lang === "ar";
-  const shown = (a: string | undefined, e: string | undefined) => pick(lang, a, e);
   const [form, setForm] = useState<PublicForm | null | undefined>();
   const [loadFailed, setLoadFailed] = useState(false);
+
+  useEffect(() => {
+    if (slug !== joinSlug) loadForm(slug).then(setForm, () => setLoadFailed(true));
+  }, [slug]);
+  if (slug === joinSlug) return <Navigate to={hrefOf(lang, "join")} replace />;
+  if (loadFailed || !form) return <FormStatus form={form} failed={loadFailed} />;
+
+  return (
+    <section className="club-panel mx-auto max-w-2xl p-5 sm:p-8" aria-labelledby="form-heading">
+      <h1 id="form-heading" className="text-2xl font-black text-primary sm:text-3xl">
+        {pick(lang, form.title, form.title_en)}
+      </h1>
+      {pick(lang, form.description, form.description_en) && (
+        <p className="mt-3 whitespace-pre-line leading-8 text-muted-foreground">
+          {pick(lang, form.description, form.description_en)}
+        </p>
+      )}
+      <FormFields form={form} />
+    </section>
+  );
+}
+export function FormStatus({
+  form,
+  failed,
+}: {
+  form: PublicForm | null | undefined;
+  failed: boolean;
+}) {
+  const { lang } = useClub();
+  const ar = lang === "ar";
+  if (failed || form === null)
+    return (
+      <p role="alert" className="py-20 text-center">
+        {failed
+          ? ar
+            ? "تعذر تحميل النموذج. حدّث الصفحة وحاول مجددًا."
+            : "The form could not be loaded. Refresh and try again."
+          : ar
+            ? "هذا النموذج غير موجود."
+            : "This form does not exist."}
+      </p>
+    );
+  return (
+    <p role="status" className="py-20 text-center">
+      {ar ? "جارٍ التحميل…" : "Loading…"}
+    </p>
+  );
+}
+export function FormFields({ form }: { form: PublicForm }) {
+  const { lang } = useClub();
+  const ar = lang === "ar";
+  const shown = (a: string | undefined, e: string | undefined) => pick(lang, a, e);
   const [dials, setDials] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [badQuestion, setBadQuestion] = useState("");
   const [thanks, setThanks] = useState<string | null | undefined>();
 
-  useEffect(() => {
-    loadForm(slug).then(setForm, () => setLoadFailed(true));
-  }, [slug]);
-
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const answers: FormAnswers = {};
-    for (const q of form?.questions ?? []) {
+    for (const q of form.questions ?? []) {
       if (q.kind === "checkboxes") {
         answers[q.id] = data.getAll(q.id).map(String);
         continue;
@@ -54,7 +104,7 @@ export function FormPage({ slug }: { slug: string }) {
     setError("");
     setBadQuestion("");
     try {
-      setThanks(await submitForm(slug, answers, String(data.get("website") || "")));
+      setThanks(await submitForm(form.slug, answers, String(data.get("website") || "")));
     } catch (caught) {
       setError(formError(caught, ar));
       setBadQuestion(badQuestionOf(caught));
@@ -62,25 +112,6 @@ export function FormPage({ slug }: { slug: string }) {
       setBusy(false);
     }
   }
-
-  if (loadFailed || form === null)
-    return (
-      <p role="alert" className="py-20 text-center">
-        {loadFailed
-          ? ar
-            ? "تعذر تحميل النموذج. حدّث الصفحة وحاول مجددًا."
-            : "The form could not be loaded. Refresh and try again."
-          : ar
-            ? "هذا النموذج غير موجود."
-            : "This form does not exist."}
-      </p>
-    );
-  if (!form)
-    return (
-      <p role="status" className="py-20 text-center">
-        {ar ? "جارٍ التحميل…" : "Loading…"}
-      </p>
-    );
 
   const field = (q: FormQuestion) => {
     const common = {
@@ -173,15 +204,7 @@ export function FormPage({ slug }: { slug: string }) {
   };
 
   return (
-    <section className="club-panel mx-auto max-w-2xl p-5 sm:p-8" aria-labelledby="form-heading">
-      <h1 id="form-heading" className="text-2xl font-black text-primary sm:text-3xl">
-        {shown(form.title, form.title_en)}
-      </h1>
-      {shown(form.description, form.description_en) && (
-        <p className="mt-3 whitespace-pre-line leading-8 text-muted-foreground">
-          {shown(form.description, form.description_en)}
-        </p>
-      )}
+    <>
       {form.state !== "open" ? (
         <p role="status" className="club-shape mt-8 bg-background/60 p-6">
           {shown(form.closed_message, form.closed_message_en) ||
@@ -239,6 +262,6 @@ export function FormPage({ slug }: { slug: string }) {
           </BrandButton>
         </form>
       )}
-    </section>
+    </>
   );
 }

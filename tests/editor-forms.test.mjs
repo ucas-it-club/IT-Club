@@ -12,7 +12,6 @@ async function form(kind, lang, memberRole = "super_admin") {
     kind,
     item: null,
     memberRole,
-    manageEventSheets: true,
     onCancel() {},
     onDirtyChange() {},
     onSaved() {},

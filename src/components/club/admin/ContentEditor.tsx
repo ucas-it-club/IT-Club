@@ -12,7 +12,6 @@ export function ContentEditor({
 }: EditorProps & {
   kind: Exclude<ContentCollection, "news">;
   memberRole: string;
-  manageEventSheets: boolean;
 }) {
   const Editor = editors[kind];
   return <Editor {...props} />;
