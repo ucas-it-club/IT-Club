@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { adminPolling } from "@/lib/club/admin-queries";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { canManageMember } from "@/lib/club/admin-access";
 import { Download, Plus } from "lucide-react";
 import { LayerCard } from "./LayerCard";
@@ -153,28 +155,21 @@ function downloadWord(items: Achievement[], ar: boolean) {
 }
 
 export function AchievementWorkspace({ role, ar }: { role: string; ar: boolean }) {
-  const [items, setItems] = useState<Achievement[]>([]);
+  const {
+    data: items = [],
+    isError,
+    refetch,
+  } = useQuery({
+    ...adminPolling,
+    queryKey: ["club-admin", "achievements", role],
+    queryFn: loadAchievements,
+  });
   const [editing, setEditing] = useState<Achievement | null | undefined>(undefined);
   const [form, setForm] = useState<Achievement>(() => emptyAchievement(role));
   const [search, setSearch] = useState("");
   const [notice, setNotice] = useState("");
 
-  useEffect(() => {
-    let active = true;
-    void loadAchievements()
-      .then((value) => active && setItems(value))
-      .catch(
-        () => active && setNotice(ar ? "تعذر تحميل الإنجازات." : "Could not load achievements."),
-      );
-    return () => {
-      active = false;
-    };
-  }, [ar]);
-
-  const visible = useMemo(
-    () => items.filter((item) => canManage(role, item.committee)),
-    [items, role],
-  );
+  const visible = items.filter((item) => canManage(role, item.committee));
   const filtered = visible.filter((item) =>
     `${item.title} ${item.title_en} ${item.participants}`
       .toLowerCase()
@@ -213,7 +208,7 @@ export function AchievementWorkspace({ role, ar }: { role: string; ar: boolean }
     try {
       const { id: _id, ...payload } = form;
       await saveAchievement(payload);
-      setItems(await loadAchievements());
+      await refetch();
       setEditing(undefined);
       setNotice(ar ? "تم حفظ الإنجاز." : "Achievement saved.");
     } catch {
@@ -225,7 +220,7 @@ export function AchievementWorkspace({ role, ar }: { role: string; ar: boolean }
     try {
       const { id: _id, ...payload } = form;
       await saveAchievement(payload, form.id);
-      setItems(await loadAchievements());
+      await refetch();
       setEditing(undefined);
       setNotice(ar ? "تم تحديث الإنجاز." : "Achievement updated.");
     } catch {
@@ -408,7 +403,7 @@ export function AchievementWorkspace({ role, ar }: { role: string; ar: boolean }
               onDelete={async () => {
                 try {
                   await removeAchievement(editing.id);
-                  setItems((current) => current.filter((entry) => entry.id !== editing.id));
+                  await refetch();
                   setEditing(undefined);
                 } catch {
                   setNotice(ar ? "تعذّر حذف الإنجاز." : "Could not delete achievement.");
@@ -446,6 +441,9 @@ export function AchievementWorkspace({ role, ar }: { role: string; ar: boolean }
           </BrandButton>
         </div>
       </div>
+      {isError && (
+        <p role="alert">{ar ? "تعذر تحميل الإنجازات." : "Could not load achievements."}</p>
+      )}
       {notice && (
         <p role="status" className="rounded-2xl bg-brand-gradient-soft p-4">
           {notice}

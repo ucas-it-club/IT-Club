@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { emptySettings, type Settings } from "@/lib/club/model";
 import { configured, loadPublic, SetupRequiredError } from "@/lib/club/public-api";
 import { recordVisit } from "@/lib/club/visits";
@@ -30,14 +30,6 @@ export function ClubProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
   }, [lang]);
-  const queryClient = useQueryClient();
-  useEffect(() => {
-    const onChanged = () => void queryClient.invalidateQueries({ queryKey: clubPublicKey });
-    window.addEventListener("club-data-changed", onChanged);
-
-    return () => window.removeEventListener("club-data-changed", onChanged);
-  }, [queryClient]);
-
   const query = useQuery({
     queryKey: clubPublicKey,
     queryFn: ({ signal }) => loadPublic(fetch, signal),

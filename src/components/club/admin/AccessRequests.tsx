@@ -1,5 +1,7 @@
-import { useState, useEffect, type FormEvent } from "react";
-import { supabase, watchQuery } from "@/lib/club/supabase";
+import { useState, type FormEvent } from "react";
+import { adminPolling, requestsKey, adminsKey, refreshClub } from "@/lib/club/admin-queries";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/lib/club/supabase";
 import { validAccessReason } from "@/lib/club/admin-access";
 import { BrandButton } from "../BrandButton";
 import { Input } from "@/components/ui/input";
@@ -249,30 +251,19 @@ async function loadRequests(): Promise<RequestRow[]> {
 }
 
 export function OwnerRequests({ ar }: Props) {
-  const [requests, setRequests] = useState<RequestRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
+  const client = useQueryClient();
+  const {
+    data: requests = [],
+    isPending: loading,
+    isError: failed,
+  } = useQuery({
+    ...adminPolling,
+    refetchInterval: 30000,
+    queryKey: requestsKey,
+    queryFn: loadRequests,
+  });
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
-
-  useEffect(
-    () =>
-      watchQuery(
-        loadRequests,
-        (rows) => {
-          setRequests(rows);
-          setFailed(false);
-          setLoading(false);
-        },
-        () => {
-          setRequests([]);
-          setFailed(true);
-          setLoading(false);
-        },
-        30000,
-      ),
-    [],
-  );
 
   async function review(event: FormEvent<HTMLFormElement>, id: string) {
     event.preventDefault();
@@ -318,7 +309,9 @@ export function OwnerRequests({ ar }: Props) {
 
       if (error) throw error;
 
-      setRequests((previous) => previous.filter((row) => row.id !== id));
+      client.setQueryData<RequestRow[]>(requestsKey, (previous) =>
+        previous?.filter((row) => row.id !== id),
+      );
 
       setNotice(
         decision === "approved"
@@ -329,16 +322,14 @@ export function OwnerRequests({ ar }: Props) {
             ? "تم رفض الطلب."
             : "Request rejected.",
       );
-
-      window.dispatchEvent(new Event("club-data-changed"));
     } catch {
       setNotice(
         ar
           ? "تعذر تنفيذ القرار. تحقق من حالة الطلب وصلاحياتك."
           : "Unable to review. Check the request status and your permissions.",
       );
-      window.dispatchEvent(new Event("club-data-changed"));
     } finally {
+      void refreshClub(client, [requestsKey, adminsKey]);
       setBusy(null);
     }
   }

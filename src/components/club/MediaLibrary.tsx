@@ -25,7 +25,7 @@ import {
   AlertDialogAction,
 } from "@/components/ui/alert-dialog";
 
-const mediaKey = ["club-media"];
+import { mediaKey } from "@/lib/club/admin-queries";
 
 const noAssets: MediaAsset[] = [];
 
@@ -38,13 +38,6 @@ export function MediaLibrary({ onSelect }: { onSelect?: (url: string) => void })
   const [preview, setPreview] = useState("");
   const [busy, setBusy] = useState(false);
   const queryClient = useQueryClient();
-  useEffect(() => {
-    const onChanged = () => void queryClient.invalidateQueries({ queryKey: mediaKey });
-    window.addEventListener("club-data-changed", onChanged);
-
-    return () => window.removeEventListener("club-data-changed", onChanged);
-  }, [queryClient]);
-
   const query = useQuery({
     queryKey: mediaKey,
     queryFn: loadMedia,
@@ -83,6 +76,7 @@ export function MediaLibrary({ onSelect }: { onSelect?: (url: string) => void })
 
     try {
       await uploadImage(file);
+      void queryClient.invalidateQueries({ queryKey: mediaKey });
       setFile(null);
     } catch {
       setUploadError(
@@ -239,6 +233,7 @@ function AssetCard({
     return () => window.clearTimeout(timer);
   }, [justSelected]);
 
+  const queryClient = useQueryClient();
   async function action(work: () => Promise<void>) {
     setBusy(true);
     setError("");
@@ -257,6 +252,7 @@ function AssetCard({
             : `Could not complete the action${message ? `: ${message}` : "."}`,
       );
     } finally {
+      void queryClient.invalidateQueries({ queryKey: mediaKey });
       setBusy(false);
     }
   }

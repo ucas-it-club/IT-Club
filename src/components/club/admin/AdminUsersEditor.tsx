@@ -1,3 +1,5 @@
+import { adminPolling, adminsKey } from "@/lib/club/admin-queries";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { OwnerRequests } from "./AccessRequests";
 import { useEffect, useState, type FormEvent } from "react";
 import { BrandButton } from "@/components/club/BrandButton";
@@ -16,7 +18,6 @@ import {
   loadAdmins,
   removeAdmin,
   saveAdmin,
-  watchQuery,
   createAdminAccount,
 } from "@/lib/club/supabase";
 import { DeleteButton } from "./DeleteButton";
@@ -86,47 +87,34 @@ function RoleSelect({
 }
 
 export function AdminUsersEditor({ ar, currentUserId, onLoadError, run }: Props) {
-  const [admins, setAdmins] = useState<AdminRow[]>([]);
+  const client = useQueryClient();
+  const { data: admins = [], error } = useQuery({
+    ...adminPolling,
+    queryKey: [...adminsKey, currentUserId],
+    queryFn: loadAdmins,
+  });
+  useEffect(() => {
+    if (error) onLoadError();
+  }, [error, onLoadError]);
+  function refreshAdmins() {
+    void client.invalidateQueries({ queryKey: adminsKey });
+  }
   const [role, setRole] = useState<AccountRole>("editor");
   const [busy, setBusy] = useState(false);
   const [changingId, setChangingId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
-  const [attempt, setAttempt] = useState(0);
-  const [check, setCheck] = useState<{
-    id: string;
-    attempt: number;
-    status: "owner" | "denied" | "missing" | "failed";
-  } | null>(null);
-  const status =
-    check?.id === currentUserId && check.attempt === attempt ? check.status : "checking";
+  const owner = useQuery({
+    ...adminPolling,
+    queryKey: ["club-admin", "owner", currentUserId],
+    queryFn: async () => {
+      const { data, error } = await supabase().rpc("is_club_owner");
+      if (error?.code === "PGRST202" || error?.code === "42883") return "missing";
+      if (error || typeof data !== "boolean") return "failed";
+      return data ? "owner" : "denied";
+    },
+  });
+  const status = owner.isPending ? "checking" : owner.isError ? "failed" : owner.data;
   const verifiedOwnerId = status === "owner" ? currentUserId : null;
-
-  useEffect(() => {
-    let active = true;
-    async function verifyOwner() {
-      try {
-        const { data, error } = await supabase().rpc("is_club_owner");
-        if (!active) return;
-        const result =
-          error?.code === "PGRST202" || error?.code === "42883"
-            ? "missing"
-            : error || typeof data !== "boolean"
-              ? "failed"
-              : data
-                ? "owner"
-                : "denied";
-        setCheck({ id: currentUserId, attempt, status: result });
-      } catch {
-        if (active) setCheck({ id: currentUserId, attempt, status: "failed" });
-      }
-    }
-    void verifyOwner();
-    return () => {
-      active = false;
-    };
-  }, [currentUserId, attempt]);
-  useEffect(() => watchQuery(loadAdmins, setAdmins, onLoadError), [onLoadError]);
-
   async function createAccount(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
@@ -141,6 +129,7 @@ export function AdminUsersEditor({ ar, currentUserId, onLoadError, run }: Props)
         role,
         String(values.get("name")),
       );
+      refreshAdmins();
       form.reset();
       setRole("editor");
       setNotice(ar ? "تم إنشاء الحساب بالنوع المحدد." : "Account created with the selected role.");
@@ -167,6 +156,7 @@ export function AdminUsersEditor({ ar, currentUserId, onLoadError, run }: Props)
     try {
       await run(() => saveAdmin(admin.id, admin.name, admin.email, nextRole));
     } finally {
+      refreshAdmins();
       setChangingId(null);
     }
   }
@@ -195,7 +185,7 @@ export function AdminUsersEditor({ ar, currentUserId, onLoadError, run }: Props)
                     : "Could not verify owner access. Check your connection and retry."}
           </p>
           {status !== "checking" && (
-            <BrandButton type="button" variant="outline" onClick={() => setAttempt((n) => n + 1)}>
+            <BrandButton type="button" variant="outline" onClick={() => void owner.refetch()}>
               {ar ? "إعادة التحقق" : "Retry owner check"}
             </BrandButton>
           )}
@@ -309,7 +299,12 @@ export function AdminUsersEditor({ ar, currentUserId, onLoadError, run }: Props)
                 {verifiedOwnerId === currentUserId && admin.id !== currentUserId && (
                   <DeleteButton
                     label={admin.name}
-                    onDelete={() => run(() => removeAdmin(admin.id))}
+                    onDelete={() =>
+                      run(async () => {
+                        await removeAdmin(admin.id);
+                        refreshAdmins();
+                      })
+                    }
                   />
                 )}
               </div>

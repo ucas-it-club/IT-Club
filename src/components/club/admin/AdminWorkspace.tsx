@@ -1,3 +1,4 @@
+import { newsKey, refreshClub } from "@/lib/club/admin-queries";
 import { AdminDashboard } from "./AdminDashboard";
 import { cn } from "@/lib/utils";
 import { RegistrationAdmin } from "../RegistrationAdmin";
@@ -100,6 +101,7 @@ function SectionWorkspace({
       (old) =>
         old && { ...old, data: { ...old.data, [kind]: old.data[kind].filter((c) => c.id !== id) } },
     );
+    void refreshClub(queryClient, kind === "news" ? [clubPublicKey, newsKey] : [clubPublicKey]);
   }
 
   const [tab, setTab] = useState<string>(initialPage ?? tabs[0][0]);
@@ -341,7 +343,7 @@ function SectionWorkspace({
         {tab === "media" && <MediaLibrary />}
         {tab === "achievements" && <AchievementWorkspace role={role} ar={ar} />}
         {activeCollection === "news" && canManageNews(role) && (
-          <NewsWorkspace initialItem={initialItem} onDirtyChange={setDirty} />
+          <NewsWorkspace userId={user.id} initialItem={initialItem} onDirtyChange={setDirty} />
         )}
         {activeCollection &&
           activeCollection !== "news" &&
@@ -415,6 +417,7 @@ function SectionWorkspace({
                         void run(async () => {
                           try {
                             await setTeamVisibility(nextVisible);
+                            void queryClient.invalidateQueries({ queryKey: clubPublicKey });
                             queryClient.setQueryData<Awaited<ReturnType<typeof loadPublic>>>(
                               clubPublicKey,
                               (old) =>
@@ -602,7 +605,12 @@ function SectionWorkspace({
             key={tab}
             initial={settings}
             onDirtyChange={setDirty}
-            onSave={(value) => run(() => saveSettings(value))}
+            onSave={(value) =>
+              run(async () => {
+                await saveSettings(value);
+                void queryClient.invalidateQueries({ queryKey: clubPublicKey });
+              })
+            }
           />
         )}
         {tab === "admins" && isSuperAdmin(role) && (

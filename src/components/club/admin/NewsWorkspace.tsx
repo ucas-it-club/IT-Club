@@ -1,33 +1,38 @@
 import { mediaTitle } from "@/lib/club/admin-sections";
-import { useCallback, useEffect, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useCallback, useState } from "react";
+import { adminPolling, newsKey } from "@/lib/club/admin-queries";
+import { useQuery } from "@tanstack/react-query";
 import { CollectionCard } from "./LayerCard";
 import { ContentEditor } from "./ContentEditor";
-import { useClub, clubPublicKey } from "../club-context";
+import { useClub } from "../club-context";
 import { BrandButton } from "../BrandButton";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
-import { loadNews, signOut, watchQuery } from "@/lib/club/supabase";
+import { loadNews, signOut } from "@/lib/club/supabase";
 import { matchesArticleSearch } from "@/lib/club/admin-search";
 import type { Content } from "@/lib/club/model";
 
 export function NewsWorkspace({
+  userId,
   standalone = false,
   initialItem,
   onDirtyChange,
 }: {
+  userId: string;
   standalone?: boolean;
   initialItem?: Content | null | undefined;
   onDirtyChange?: (value: boolean) => void;
 }) {
   const { lang } = useClub();
   const ar = lang === "ar";
-  const queryClient = useQueryClient();
-  const [items, setItems] = useState<Content[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const {
+    data: items = [],
+    isPending: loading,
+    isError: error,
+    refetch,
+  } = useQuery({ ...adminPolling, queryKey: [...newsKey, userId], queryFn: loadNews });
   const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
@@ -40,24 +45,6 @@ export function NewsWorkspace({
     },
     [onDirtyChange],
   );
-  const [retry, setRetry] = useState(0);
-  useEffect(
-    () =>
-      watchQuery(
-        loadNews,
-        (rows) => {
-          setItems(rows);
-          setLoading(false);
-          setError(false);
-        },
-        () => {
-          setError(true);
-          setLoading(false);
-        },
-      ),
-    [retry],
-  );
-
   const discard = () =>
     !dirty || window.confirm(ar ? "تجاهل التعديلات غير المحفوظة؟" : "Discard unsaved changes?");
   const visible = items.filter(
@@ -110,8 +97,6 @@ export function NewsWorkspace({
                 ? "تم حفظ الخبر بحالة النشر المحددة."
                 : "News saved with the selected publication status.",
             );
-            void queryClient.invalidateQueries({ queryKey: clubPublicKey });
-            void queryClient.invalidateQueries({ queryKey: ["dashboard-news"] });
           }}
         />
       ) : (
@@ -124,7 +109,7 @@ export function NewsWorkspace({
             <Alert variant="destructive">
               <AlertDescription>
                 {ar ? "تعذر تحميل الأخبار. أعد المحاولة." : "Could not load news. Please retry."}
-                <BrandButton variant="outline" onClick={() => setRetry((n) => n + 1)}>
+                <BrandButton variant="outline" onClick={() => void refetch()}>
                   {ar ? "إعادة المحاولة" : "Retry"}
                 </BrandButton>
               </AlertDescription>

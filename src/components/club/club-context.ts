@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 import { emptySettings, type Content, type ContentCollection, type Lang } from "@/lib/club/model";
-import { clubPublicKey } from "@/lib/club/query-keys";
+import { clubPublicKey } from "@/lib/club/public-api";
 
 export const emptyClubData: Record<ContentCollection, Content[]> = {
   members: [],
