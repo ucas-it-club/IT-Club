@@ -59,6 +59,14 @@ The script catches its own errors and returns them in the report, so a dry run o
 import writes no statement to the log. A timeout or a cancelled query cannot be caught: after
 one, the database logs hold the data until Supabase's log retention removes them.
 
+Postgres also keeps the text of a statement that completes in `pg_stat_statements` (Supabase's
+query performance report). After the last dry run or import, clear it, which resets all query
+statistics:
+
+```bash
+npx supabase@2.121.0 db query --linked "select pg_stat_statements_reset()"
+```
+
 ## What it does with odd rows
 
 - In application rows, a WhatsApp or phone number written as a local mobile (`059…`, `056…`, with or without the 0) gets `+970`. `972` is never assumed.
