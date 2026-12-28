@@ -151,11 +151,9 @@ test("an unknown event shows content not found with a way back to the events", a
 });
 
 const eventEditor = async (values) => {
-  const { contentEditorStrategy } = await load(
-    "/src/components/club/admin/content-editor-strategies.ts",
-  );
+  const { eventData } = await load("/src/components/club/admin/event-save.ts");
 
-  return contentEditorStrategy("events").buildData({
+  return eventData({
     ar: false,
     values: {
       title: "ورشة",

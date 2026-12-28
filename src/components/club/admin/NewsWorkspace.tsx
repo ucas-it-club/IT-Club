@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { adminPolling, newsKey } from "@/lib/club/admin-queries";
 import { useQuery } from "@tanstack/react-query";
 import { CollectionCard } from "./LayerCard";
-import { ContentEditor } from "./ContentEditor";
+import { NewsEditor } from "./NewsEditor";
 import { useClub } from "../club-context";
 import { BrandButton } from "../BrandButton";
 import { Input } from "@/components/ui/input";
@@ -78,9 +78,8 @@ export function NewsWorkspace({
       </div>
       {notice && <p role="status">{notice}</p>}
       {editing !== undefined ? (
-        <ContentEditor
+        <NewsEditor
           key={editing?.id || "new-news"}
-          kind="news"
           item={editing}
           onDirtyChange={setDirty}
           onCancel={() => {
