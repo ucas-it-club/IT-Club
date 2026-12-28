@@ -163,15 +163,13 @@
     transition: none;
   }
 }
-
-.contact-feedback {
-  margin-top: 1.5rem;
-  color: var(--muted-foreground);
-  line-height: 2;
+/* Site feedback: its own row under the channels, set apart from them. */
+.contact-rows-site {
+  margin-top: clamp(2rem, 5vw, 3rem);
 }
-.contact .contact-feedback a {
-  font-weight: 700;
-  color: var(--primary);
-  text-decoration: underline;
-  text-underline-offset: 4px;
+.contact-row-feedback {
+  --fill: var(--brand-blue);
+}
+.contact-row-feedback .contact-row-name {
+  font-size: clamp(1.0625rem, 2vw, 1.25rem);
 }

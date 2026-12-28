@@ -1,3 +1,4 @@
+import { blankPairsToNull } from "./model";
 import { supabase } from "./supabase";
 import { columnList, fromColumns, toColumns, type Row } from "./public-api";
 
@@ -50,17 +51,21 @@ export async function loadAchievements() {
   check(result.error);
 
   return (result.data || []).map((row) => ({
-    ...(fromColumns("achievements", row) as Omit<Achievement, "id">),
+    ...Object.assign(
+      { title: "", title_en: "", summary: "", summary_en: "" },
+      fromColumns("achievements", row),
+    ),
     id: String(row["id"]),
     createdAt: String(row["created_at"] || ""),
     updatedAt: String(row["updated_at"] || ""),
-  })) as Achievement[];
+  })) as unknown as Achievement[];
 }
 
 export async function saveAchievement(value: AchievementInput, id?: string) {
+  const row = blankPairsToNull(toColumns("achievements", value));
   const query = id
-    ? supabase().from("club_achievements").update(toColumns("achievements", value)).eq("id", id)
-    : supabase().from("club_achievements").insert(toColumns("achievements", value));
+    ? supabase().from("club_achievements").update(row).eq("id", id)
+    : supabase().from("club_achievements").insert(row);
   const result = await query.select("id").single();
   check(result.error);
   if (!result.data) throw new Error("Achievement was not returned");

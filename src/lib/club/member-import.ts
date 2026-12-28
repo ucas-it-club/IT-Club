@@ -11,11 +11,10 @@ export const importColumns = [
   "whatsapp",
   "student_id",
 ] as const;
-const required = ["name_ar", "name_en", "committee"] as const;
-
 export type ImportRecord = Partial<Record<(typeof importColumns)[number] | "role", string>>;
 
 export type ImportError =
+  | "name"
   | "name_ar"
   | "name_en"
   | "committee"
@@ -27,6 +26,7 @@ export type ImportError =
   | "duplicate_existing";
 
 export const importErrorLabels: Record<ImportError, [string, string]> = {
+  name: ["الاسم مطلوب بإحدى اللغتين", "A name is required in Arabic or English"],
   name_ar: ["الاسم بالعربية من 2 إلى 200 حرف", "Arabic name must be 2 to 200 characters"],
   name_en: ["الاسم بالإنجليزية من 2 إلى 200 حرف", "English name must be 2 to 200 characters"],
   committee: ["لجنة غير معروفة", "Unknown committee"],
@@ -69,11 +69,14 @@ export function parseMemberCsv(text: string) {
   const headers = parsed.meta.fields ?? [];
   return {
     records: parsed.data,
-    missing: required.filter((column) => !headers.includes(column)),
+    missing: [
+      ...(headers.includes("name_ar") || headers.includes("name_en") ? [] : ["name_ar / name_en"]),
+      ...(headers.includes("committee") ? [] : ["committee"]),
+    ],
   };
 }
 
-const committeeKey = (value: string) => {
+export const committeeKey = (value: string) => {
   const wanted = value.trim().toLowerCase();
   return committees.find((names) => names.some((name) => name.toLowerCase() === wanted))?.[0];
 };
@@ -111,8 +114,9 @@ export function checkImport(
       student_id: value("student_id"),
     };
     const errors: ImportError[] = [];
-    if (!nameOk(member.title)) errors.push("name_ar");
-    if (!nameOk(member.title_en)) errors.push("name_en");
+    if (!member.title && !member.title_en) errors.push("name");
+    if (member.title && !nameOk(member.title)) errors.push("name_ar");
+    if (member.title_en && !nameOk(member.title_en)) errors.push("name_en");
     if (!committee) errors.push("committee");
     else if (!options.canManage(committee)) errors.push("committee_access");
     if (member.email && !emailOk(member.email)) errors.push("email");

@@ -1,5 +1,5 @@
-import { contentImageUrls } from "@/lib/club/google-drive";
-import { eventPeople, local, personField } from "@/lib/club/model";
+import { contentImageUrls } from "@/lib/club/content-images";
+import { fallbackAttrs, eventPeople, local, personField } from "@/lib/club/model";
 import { dateParts } from "@/lib/club/event-timing";
 import { itemPage } from "@/lib/club/paths";
 import { storyEvents } from "@/lib/club/story-slider";
@@ -12,12 +12,11 @@ import { PageHero } from "./PageHero";
 function useEvents() {
   const { lang, data } = useClub();
   const ar = lang === "ar";
-  const both = (a?: string, e?: string) => (ar ? a : e) || a || "";
   const slider = storyEvents(data.events);
   const archive = slider.archive.map((item) => ({
     item,
     title: local(item, "title", lang),
-    type: both(item.eventType, item.eventType_en),
+    type: local(item, "eventType", lang),
     by: eventPeople(item, "presenter")
       .map((person) => personField(person, "name", lang))
       .join(ar ? "، " : ", "),
@@ -72,10 +71,16 @@ export function EventsPage() {
                             {e.date.day} {e.date.month}
                           </time>
                         )}
-                        <span className="ev-entry-title">{e.title}</span>
+                        <span {...fallbackAttrs(e.item, "title", lang)} className="ev-entry-title">
+                          {e.title}
+                        </span>
                         {(e.type || e.by) && (
                           <span className="ev-entry-meta">
-                            {[e.type, e.by].filter(Boolean).join(" · ")}
+                            {e.type && (
+                              <span {...fallbackAttrs(e.item, "eventType", lang)}>{e.type}</span>
+                            )}
+                            {e.type && e.by && " · "}
+                            {e.by}
                           </span>
                         )}
                       </span>

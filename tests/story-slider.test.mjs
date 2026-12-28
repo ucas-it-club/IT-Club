@@ -25,20 +25,34 @@ const running = event("running", "2026-10-06", { eventTime: "11:00", durationMin
 const soon = event("soon", "2026-10-10");
 const later = event("later", "2026-12-01");
 
-test("the slider shows Upcoming and Running Events, soonest first, and no Past Event", () => {
+test("the slider shows Upcoming and Running Events soonest first, and no Past Event once there are six", () => {
+  const more = ["2026-12-02", "2026-12-03", "2026-12-04"].map((date) => event(date, date));
   const { story, archive } = storyEvents(
-    [later, oldPast, soon, latestPast, running, endedUpcoming],
+    [later, oldPast, soon, latestPast, running, endedUpcoming, ...more],
     now,
   );
-  assert.deepEqual(ids(story), ["running", "soon", "later"]);
+  assert.deepEqual(ids(story), ["running", "soon", "later", ...ids(more)]);
   assert.deepEqual(ids(archive), ["latest", "ended", "old"]);
 });
 
-test("with nothing Upcoming or Running, the latest Past Event shows and leaves the archive", () => {
+test("the slider fills up to six cards with the latest Past Events, which stay in the archive", () => {
   const older = event("older", "2026-01-01", { status: "past" });
-  const { story, archive } = storyEvents([oldPast, latestPast, older, endedUpcoming], now);
-  assert.deepEqual(ids(story), ["latest"]);
-  assert.deepEqual(ids(archive), ["ended", "old", "older"]);
+  const more = ["2025-04-01", "2025-03-01", "2025-02-01"].map((date) =>
+    event(date, date, { status: "past" }),
+  );
+  const none = storyEvents([oldPast, latestPast, older, endedUpcoming, ...more], now);
+  assert.deepEqual(ids(none.story), [
+    "latest",
+    "ended",
+    "old",
+    "older",
+    "2025-04-01",
+    "2025-03-01",
+  ]);
+  assert.deepEqual(ids(none.archive), ["latest", "ended", "old", "older", ...ids(more)]);
+  const one = storyEvents([oldPast, latestPast, soon], now);
+  assert.deepEqual(ids(one.story), ["soon", "latest", "old"]);
+  assert.deepEqual(ids(one.archive), ["latest", "old"]);
 });
 
 test("with no Events at all, the slider and archive are empty", () => {

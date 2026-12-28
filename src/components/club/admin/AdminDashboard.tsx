@@ -25,6 +25,8 @@ import {
   Pause,
   Play,
   Plus,
+  BookOpen,
+  ClipboardList,
   Search,
   Settings,
   ShieldCheck,
@@ -69,6 +71,8 @@ const icons = {
   news: Newspaper,
   partners: Handshake,
   media: Images,
+  resources: BookOpen,
+  responses: ClipboardList,
   achievements: Trophy,
   contributions: HeartHandshake,
   joinRequests: UserRoundPlus,
@@ -119,9 +123,18 @@ const groups = [
   [
     "إدارة النادي",
     "Manage club",
-    ["members", "events", "news", "partners", "media", "achievements", "contributions"],
+    [
+      "members",
+      "events",
+      "news",
+      "partners",
+      "media",
+      "resources",
+      "achievements",
+      "contributions",
+    ],
   ],
-  ["الطلبات والتواصل", "Requests and contact", queue],
+  ["الطلبات والتواصل", "Requests and contact", [...queue, "responses"]],
   ["إعدادات الإدارة", "Administration", ["admins", "settings"]],
 ] as const;
 

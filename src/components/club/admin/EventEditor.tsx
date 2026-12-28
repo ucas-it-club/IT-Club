@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/select";
 import { useState, useEffect } from "react";
 import { useClub } from "../club-context";
-import { defaultEventRegistration, eventPeople } from "@/lib/club/model";
+import { defaultEventRegistration, eventPeople, local } from "@/lib/club/model";
 import { loadEventContributions } from "@/lib/club/supabase";
 import { EditorForm, type EditorProps } from "./EditorForm";
 import { ArticleFields, ArticlePreview } from "./ArticleFields";
@@ -132,7 +132,6 @@ export function EventEditor({
                   <span className="mb-2 block">{ar ? a : en}</span>
                   <Input
                     name={key}
-                    required
                     minLength={2}
                     maxLength={maxLength}
                     defaultValue={item?.[key] || ""}
@@ -200,7 +199,7 @@ export function EventEditor({
                         }
                         className="size-4 accent-primary"
                       />
-                      <span>{ar ? partner.title : partner.title_en}</span>
+                      <span>{local(partner, "title", lang)}</span>
                     </label>
                   ))}
                 </div>

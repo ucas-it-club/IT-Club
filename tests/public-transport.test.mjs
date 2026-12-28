@@ -289,7 +289,7 @@ test("admin article search matches Arabic, English, dates, and ignores Arabic ma
   const richText = compile("src/lib/club/rich-text.ts", {});
   const { matchesArticleSearch } = compile("src/lib/club/admin-search.ts", {
     require: (name) => {
-      if (name === "./rich-text") return richText;
+      if (name === "./rich-text.ts") return richText;
       throw new Error(`Unexpected import: ${name}`);
     },
   });

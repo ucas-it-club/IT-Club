@@ -3,11 +3,12 @@ import {
   collegeUrl,
   labels,
   local,
+  shownLang,
   type Content,
   type ContentCollection,
   type Lang,
 } from "./model";
-import { contentImageUrls } from "./google-drive";
+import { contentImageUrls } from "./content-images";
 import { hrefOf, pageOf } from "./paths";
 import { plainRichText } from "./rich-text";
 
@@ -51,14 +52,14 @@ export const pages = {
   },
   about: {
     ar: {
-      title: "من نحن | رؤية ورسالة النادي التكنولوجي UCAS",
+      title: "من نحن | النادي التكنولوجي UCAS",
       description:
-        "تعرف على رؤية النادي التكنولوجي UCAS ورسالته ولجانه الثلاث، ومجالات عمله: تطبيقات الموبايل، مواقع الويب، الألعاب، والوسائط المتعددة.",
+        "تعرف على النادي التكنولوجي UCAS ولجانه الثلاث، ومجالات عمله: تطبيقات الموبايل، مواقع الويب، الألعاب، والوسائط المتعددة.",
     },
     en: {
-      title: "About Us | UCAS IT Club Vision & Mission",
+      title: "About Us | UCAS IT Club",
       description:
-        "Discover UCAS IT Club's vision, mission, and committees — working across mobile apps, web development, games, and multimedia.",
+        "Discover UCAS IT Club and its committees — working across mobile apps, web development, games, and multimedia.",
     },
   },
   members: {
@@ -276,14 +277,17 @@ export function alternates(lang: Lang, page: string) {
 
 /** Tags for one news, event or member page, from the item itself. */
 export function itemSeo(item: Content, lang: Lang, path: string, noindex: boolean) {
-  const summary = lang === "en" ? item.summary_en || item.summary : item.summary;
+  const summary =
+    (lang === "en" ? item.summary_en : item.summary)?.trim() ||
+    (lang === "en" ? item.description_en : item.description) ||
+    local(item, "summary", lang);
   const article = pageOf(path).split("/")[0] === "news";
   const image = contentImageUrls(item)[0];
 
   return seo({
     lang,
     title: `${local(item, "title", lang)} | ${siteName[lang]}`,
-    description: excerpt(summary?.trim() || local(item, "description", lang)),
+    description: excerpt(summary || local(item, "description", lang)),
     path,
     image,
     article,
@@ -397,7 +401,7 @@ export function itemLd(item: Content, lang: Lang, path: string) {
       ...(item.date ? { datePublished: item.date } : {}),
       ...(item.updatedAt ? { dateModified: item.updatedAt } : {}),
       ...(images.length ? { image: images } : {}),
-      inLanguage: lang,
+      inLanguage: shownLang(item, "description", lang),
       mainEntityOfPage: url,
       author: {
         "@type": "Organization",

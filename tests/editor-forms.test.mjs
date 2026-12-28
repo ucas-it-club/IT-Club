@@ -42,7 +42,7 @@ for (const lang of ["ar", "en"]) {
           assert.ok(!html.includes('name="' + field + '"'), kind + " / " + field);
       }
       assert.match(html, lang === "ar" ? /حفظ ونشر/ : /Save and publish/);
-      assert.equal(html.includes("Google Drive"), kind === "news" || kind === "events");
+      assert.ok(!html.includes("Google Drive"), kind);
     }
   });
 }

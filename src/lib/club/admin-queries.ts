@@ -12,6 +12,9 @@ export const mediaKey = ["club-media"] as const;
 export const newsKey = ["dashboard-news"] as const;
 export const adminsKey = ["club-admin", "accounts"] as const;
 export const requestsKey = ["club-admin", "requests"] as const;
+export const resourcesKey = ["resources"] as const;
+export const responseFormsKey = ["response-forms"] as const;
+export const formResponsesKey = (formId: string) => ["form-responses", formId] as const;
 export const registrationKey = ["dashboard-registration"] as const;
 
 export async function refreshClub(client: QueryClient, keys: readonly QueryKey[]) {
@@ -29,6 +32,9 @@ export function clearAdminData(client: QueryClient) {
     ["club-feedback"],
     ["club-contributions"],
     ["dashboard-applications"],
+    resourcesKey,
+    responseFormsKey,
+    ["form-responses"],
   ])
     client.removeQueries({ queryKey });
 }

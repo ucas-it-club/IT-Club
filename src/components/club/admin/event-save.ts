@@ -75,7 +75,7 @@ export async function saveEvent(
   await api.saveEventPartners(id, partnerIds);
   if (manageEventSheets && status === "upcoming" && eventRegistration.enabled) {
     try {
-      await api.ensureEventSheet(id, value.title);
+      await api.ensureEventSheet(id, value.title || value.title_en);
     } catch (error) {
       if (!(error instanceof SheetsError)) throw error;
       return (

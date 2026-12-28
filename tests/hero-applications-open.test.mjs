@@ -56,10 +56,10 @@ for (const lang of ["ar", "en"]) {
     assert.doesNotMatch(text(markup), new RegExp(words.follow));
   });
 
-  test(`${lang}: the floating join button shows only when applications are open`, async () => {
+  test(`${lang}: the floating join button is hidden even when applications are open`, async () => {
     const floating = (markup) => markup.includes('class="club-join-bubble"');
 
-    assert.equal(floating(await home(lang, states.on)), true);
+    assert.equal(floating(await home(lang, states.on)), false);
     assert.equal(floating(await home(lang, states.off)), false);
     assert.equal(floating(await home(lang, states.missing)), false);
   });

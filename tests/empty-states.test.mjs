@@ -56,14 +56,17 @@ test("a news page with items shows no empty-state text", async () => {
   assert.ok(!hrefs(body).includes(instagram));
 });
 
-for (const [lang, url, links] of [
-  ["English", "/en/nope", ["/en", "/en/events", "/en/contact"]],
-  ["Arabic", "/nope", ["/", "/events", "/contact"]],
+for (const [lang, url] of [
+  ["English", "/en/nope"],
+  ["Arabic", "/nope"],
 ]) {
-  test(`the ${lang} 404 page links to home, events and contact`, async () => {
-    const body = main(await renderPage(url, club()));
+  test(`the ${lang} 404 page is a message alone, leaving the way out to the nav`, async () => {
+    const page = await renderPage(url, club());
+    const body = main(page);
 
     assert.match(text(body), /Page not found|الصفحة غير موجودة/);
-    for (const link of links) assert.ok(hrefs(body).includes(link), `${link} in ${hrefs(body)}`);
+    assert.deepEqual(hrefs(body), []);
+    assert.match(page, /<nav[\s>]/);
+    assert.match(page, /<footer[\s>]/);
   });
 }

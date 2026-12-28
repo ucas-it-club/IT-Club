@@ -12,9 +12,9 @@
 @import "./components/club/contact-page.css";
 @import "./components/club/page-hero.css";
 @import "./components/club/team-page.css";
+@import "./components/club/about-page.css";
 @import "./components/club/ask-page.css";
 @import "./components/ui/hero-section-4.css";
-@import "./components/club/motion-proto.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -100,7 +100,12 @@
   --brand-green: oklch(0.73 0.17 136.1);
   --brand-gray: oklch(0.675 0.004 247.9);
   --brand-teal: oklch(0.62 0.15 190);
-  --brand-gradient: linear-gradient(100deg, var(--brand-blue) 0%, var(--brand-teal) 50%, var(--brand-green) 100%);
+  --brand-gradient: linear-gradient(
+    100deg,
+    var(--brand-blue) 0%,
+    var(--brand-teal) 50%,
+    var(--brand-green) 100%
+  );
   --brand-gradient-text: linear-gradient(
     100deg,
     color-mix(in oklab, var(--brand-blue) 60%, var(--foreground)) 0%,
@@ -265,6 +270,34 @@
   }
 }
 
+/* The club card: see-through, with one pair of opposite corners rounded further. Light mode
+   tints toward white so muted text on it keeps 4.5:1. */
+:root {
+  --panel: color-mix(in oklab, white 65%, transparent);
+}
+.dark {
+  --panel: color-mix(in oklch, var(--foreground) 5%, transparent);
+}
+@utility club-panel {
+  background: var(--panel);
+  border-radius: 0.5rem;
+  border-start-end-radius: 1.5rem;
+  border-end-start-radius: 1.5rem;
+}
+
+/* The same shape for what sits inside a club panel: photos, rows and chips. On phones the
+   panel pads 1rem, so the big inner corner is the outer corner minus that padding. */
+@utility club-shape {
+  border-radius: 0.125rem;
+  border-start-end-radius: 0.5rem;
+  border-end-start-radius: 0.5rem;
+  @variant sm {
+    border-radius: 0.375rem;
+    border-start-end-radius: 1rem;
+    border-end-start-radius: 1rem;
+  }
+}
+
 @utility shadow-card {
   box-shadow:
     0 1px 2px oklch(0.283 0.068 254.4 / 4%),
@@ -284,22 +317,13 @@
   }
 }
 
-@keyframes drift {
-  0%,
-  100% {
-    transform: translate(0, 0) rotate(0deg);
-  }
-  50% {
-    transform: translate(18px, -22px) rotate(8deg);
-  }
-}
-
 .animate-stage-in {
   animation: stage-in var(--dur-enter) var(--ease-out) both;
 }
-
-.animate-drift {
-  animation: drift 9s var(--ease-in-out) infinite;
+@media (prefers-reduced-motion: reduce) {
+  .animate-stage-in {
+    animation: none;
+  }
 }
 
 /* Motion tokens: one easing and one set of durations for the whole site.

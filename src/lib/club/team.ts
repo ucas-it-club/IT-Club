@@ -1,4 +1,4 @@
-import { committees, type Content, type Lang, type Pair } from "./model";
+import { committees, type Content, type Pair } from "./model";
 
 type CommitteeId = (typeof committees)[number][0];
 
@@ -59,14 +59,4 @@ export function teamGroups(members: Content[]) {
       inGroup.sort((a, b) => (a.displayOrder ?? 10000) - (b.displayOrder ?? 10000));
     return inGroup.length ? [{ ...group, members: inGroup }] : [];
   });
-}
-
-const arabicPlural = new Intl.PluralRules("ar");
-
-export function memberCount(count: number, lang: Lang) {
-  if (lang === "en") return `${count} ${count === 1 ? "member" : "members"}`;
-  const form = arabicPlural.select(count);
-  if (form === "one") return "عضو واحد";
-  if (form === "two") return "عضوان";
-  return `${count} ${form === "few" ? "أعضاء" : form === "many" ? "عضوًا" : "عضو"}`;
 }

@@ -26,10 +26,7 @@ test("parses an Excel CSV with a BOM, padded headers and Arabic text", () => {
 });
 
 test("reports the required headers a file lacks", () => {
-  assert.deepEqual(parseMemberCsv("name_en,email\nAhmad,a@example.org").missing, [
-    "name_ar",
-    "committee",
-  ]);
+  assert.deepEqual(parseMemberCsv("name_en,email\nAhmad,a@example.org").missing, ["committee"]);
 });
 
 test("a valid row becomes a member with its committee key, and labels are accepted", () => {

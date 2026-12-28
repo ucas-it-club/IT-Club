@@ -6,13 +6,13 @@ const groups = [
   {
     key: "content",
     label: ["المحتوى", "Content"],
-    items: ["news", "events", "achievements", "media", "partners"],
+    items: ["news", "events", "achievements", "media", "partners", "resources"],
   },
   { key: "people", label: ["الأشخاص", "People"], items: ["members", "admins", "contributions"] },
   {
     key: "inbox",
     label: ["صندوق الوارد", "Inbox"],
-    items: ["review", "joinRequests", "contactMessages", "feedback"],
+    items: ["review", "responses", "joinRequests", "contactMessages", "feedback"],
   },
   { key: "settings", label: ["الإعدادات", "Settings"], items: ["settings"] },
 ] as const;

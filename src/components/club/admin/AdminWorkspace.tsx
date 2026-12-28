@@ -10,6 +10,8 @@ import { AdminUsersEditor } from "./AdminUsersEditor";
 import { NewsWorkspace } from "./NewsWorkspace";
 import { AchievementWorkspace } from "./AchievementWorkspace";
 import { FeedbackWorkspace } from "./FeedbackWorkspace";
+import { ResourcesWorkspace } from "./ResourcesWorkspace";
+import { ResponsesWorkspace } from "./ResponsesWorkspace";
 import { ContributionsWorkspace } from "./ContributionsWorkspace";
 import {
   canManageMember,
@@ -36,7 +38,7 @@ import {
 import { loadPublic } from "@/lib/club/public-api";
 import { isCollection } from "@/lib/club/page-route";
 import { matchesArticleSearch, normalizeAdminSearch } from "@/lib/club/admin-search";
-import { labels, type Content, type ContentCollection } from "@/lib/club/model";
+import { labels, local, pick, type Content, type ContentCollection } from "@/lib/club/model";
 import { BrandButton } from "@/components/club/BrandButton";
 import { CollectionCard } from "./LayerCard";
 import { MemberImport } from "./MemberImport";
@@ -252,6 +254,8 @@ function SectionWorkspace({
           </p>
         )}
         {tab === "media" && <MediaLibrary />}
+        {tab === "resources" && <ResourcesWorkspace ar={ar} onDirtyChange={setDirty} />}
+        {tab === "responses" && <ResponsesWorkspace ar={ar} role={role} />}
         {tab === "achievements" && <AchievementWorkspace role={role} ar={ar} />}
         {activeCollection === "news" && canManageNews(role) && (
           <NewsWorkspace userId={user.id} initialItem={initialItem} onDirtyChange={setDirty} />
@@ -295,10 +299,7 @@ function SectionWorkspace({
                 {editing && (activeCollection !== "members" || isSuperAdmin(role)) && (
                   <div className="mt-6 flex justify-end border-t border-border pt-4">
                     <DeleteButton
-                      label={
-                        (ar ? "حذف " : "Delete ") +
-                        (ar ? editing.title : editing.title_en || editing.title)
-                      }
+                      label={(ar ? "حذف " : "Delete ") + local(editing, "title", lang)}
                       onDelete={() =>
                         run(async () => {
                           await deleteContent(activeCollection, editing.id);
@@ -408,7 +409,7 @@ function SectionWorkspace({
                           <SelectItem value="any">{ar ? "كل المهارات" : "Any skill"}</SelectItem>
                           {memberSkills.data?.skills.map((skill) => (
                             <SelectItem key={skill.id} value={skill.id}>
-                              {ar ? skill.name : skill.name_en}
+                              {pick(ar ? "ar" : "en", skill.name, skill.name_en)}
                             </SelectItem>
                           ))}
                         </SelectGroup>

@@ -14,7 +14,6 @@ const eventRow = {
   summary: "ملخص",
   summary_en: "Summary",
   images: ["https://example.org/a.webp"],
-  drive_image_urls: ["https://drive.google.com/thumbnail?id=abcdefghij&sz=w2000"],
   date: "2026-11-10",
   status: "upcoming",
   event_time: "18:30",
@@ -37,7 +36,6 @@ const event = {
   summary: "ملخص",
   summary_en: "Summary",
   images: ["https://example.org/a.webp"],
-  driveImageUrls: ["https://drive.google.com/thumbnail?id=abcdefghij&sz=w2000"],
   date: "2026-11-10",
   status: "upcoming",
   eventTime: "18:30",
@@ -72,12 +70,11 @@ test("null columns stay unset on read, and news always has featured", () => {
     summary: null,
     summary_en: null,
     images: [],
-    drive_image_urls: null,
     featured: null,
   };
   const news = api.articleFromRow("news", nulls);
   assert.deepEqual(plain(news), { ...bare, images: [], featured: false });
-  assert.ok(!("driveImageUrls" in news) && !("summary" in news));
+  assert.ok(!("summary" in news));
   assert.equal(api.articleFromRow("news", { ...nulls, featured: true }).featured, true);
 
   const sparse = api.articleFromRow("events", {
@@ -116,7 +113,6 @@ test("missing optional fields save as null, so an edit clears them", () => {
     summary: null,
     summary_en: null,
     images: [],
-    drive_image_urls: null,
   });
   const row = api.articleToRow("events", { ...bare, status: "past" });
   for (const key of [

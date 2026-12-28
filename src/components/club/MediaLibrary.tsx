@@ -10,6 +10,7 @@ import {
   deleteMedia,
   type MediaAsset,
 } from "@/lib/club/supabase";
+import { local, type Content } from "@/lib/club/model";
 import { BrandButton } from "@/components/club/BrandButton";
 import { Input } from "@/components/ui/input";
 import emptyMediaIllustration from "@/assets/empty-media-library.png";
@@ -90,7 +91,7 @@ export function MediaLibrary({ onSelect }: { onSelect?: (url: string) => void })
   }
 
   const titleById = useMemo(() => {
-    const map = new Map<string, { title: string; title_en: string }>();
+    const map = new Map<string, Content>();
 
     for (const item of Object.values(data).flat()) map.set(item.id, item);
 
@@ -106,10 +107,10 @@ export function MediaLibrary({ onSelect }: { onSelect?: (url: string) => void })
           usage: asset.usedBy.map((id) => {
             const item = titleById.get(id);
 
-            return item ? (ar ? item.title : item.title_en) : id;
+            return item ? local(item, "title", lang) : id;
           }),
         })),
-    [assets, search, titleById, ar],
+    [assets, search, titleById, lang],
   );
   const current = visibleAssets.find(({ asset }) => asset.id === selected);
   if (current)

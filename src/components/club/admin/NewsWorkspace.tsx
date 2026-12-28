@@ -12,7 +12,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { loadNews } from "@/lib/club/supabase";
 import { matchesArticleSearch } from "@/lib/club/admin-search";
-import type { Content } from "@/lib/club/model";
+import { local, type Content } from "@/lib/club/model";
 
 export function NewsWorkspace({
   userId,

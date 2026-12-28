@@ -413,7 +413,7 @@ function eventFromSupabase_(eventId) {
   if (!key) fail_("NOT_CONFIGURED");
   const url =
     CLUB.supabaseUrl +
-    "/rest/v1/club_events?select=id,title,status,date,event_time,duration_minutes," +
+    "/rest/v1/club_events?select=id,title,title_en,status,date,event_time,duration_minutes," +
     "registration_enabled,registration_name_enabled,registration_phone_enabled," +
     "registration_attendance_enabled&id=eq." +
     encodeURIComponent(eventId) +
@@ -432,7 +432,7 @@ function eventFromSupabase_(eventId) {
   const row = Array.isArray(rows) && rows.length === 1 ? rows[0] : null;
   // The event in the shape the checks below read; null columns stay null.
   const item = row && {
-    title: row.title,
+    title: row.title || row.title_en,
     status: row.status,
     date: row.date,
     eventTime: row.event_time,

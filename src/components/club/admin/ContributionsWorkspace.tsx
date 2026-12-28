@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { LayerCard } from "./LayerCard";
-import { contentImageUrls } from "@/lib/club/google-drive";
+import { contentImageUrls } from "@/lib/club/content-images";
 import { BrandButton } from "../BrandButton";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -21,7 +21,7 @@ import {
 import { useClub } from "@/components/club/club-context";
 import { loadContributions } from "@/lib/club/supabase";
 import { hoursByCommittee } from "@/lib/club/contribution-hours";
-import { committees, contributionRoles, inLang, safeUrl } from "@/lib/club/model";
+import { committees, contributionRoles, inLang, pick, safeUrl } from "@/lib/club/model";
 
 const roleNames: Record<string, [string, string]> = {
   presenter: ["تقديم", "Presenter"],
@@ -94,7 +94,7 @@ export function ContributionsWorkspace({ ar }: { ar: boolean }) {
           <SelectContent>
             {data.members.map((member) => (
               <SelectItem key={member.id} value={member.id}>
-                {ar ? member.title : member.title_en}
+                {pick(ar ? "ar" : "en", member.title, member.title_en)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -117,9 +117,7 @@ export function ContributionsWorkspace({ ar }: { ar: boolean }) {
                       ar={ar}
                       title={
                         event
-                          ? ar
-                            ? event.title
-                            : event.title_en || event.title
+                          ? pick(ar ? "ar" : "en", event.title, event.title_en)
                           : t(["مساهمة", "Contribution"])
                       }
                       image={event ? contentImageUrls(event)[0] : undefined}
@@ -162,7 +160,7 @@ export function ContributionsWorkspace({ ar }: { ar: boolean }) {
                         return (
                           <TableRow key={row.id}>
                             <TableCell>
-                              {event ? (ar ? event.title : event.title_en) : "—"}
+                              {event ? pick(ar ? "ar" : "en", event.title, event.title_en) : "—"}
                               {event?.date && (
                                 <span className="block text-xs text-muted-foreground">
                                   {event.date}

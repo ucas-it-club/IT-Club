@@ -7,8 +7,8 @@ import {
   Users,
   Handshake,
 } from "lucide-react";
-import { committees, type Content, type ContentCollection } from "@/lib/club/model";
-import { contentImageUrls } from "@/lib/club/google-drive";
+import { committees, pick, type Content, type ContentCollection } from "@/lib/club/model";
+import { contentImageUrls } from "@/lib/club/content-images";
 import "./layer-card.css";
 
 const types = {
@@ -93,9 +93,7 @@ export function CollectionCard({
         : "Administrative board"
       : committees.find(([id]) => id === item.committee)?.[ar ? 1 : 2];
   const caption = member
-    ? ar
-      ? item.role
-      : item.role_en || item.role
+    ? pick(ar ? "ar" : "en", item.role, item.role_en)
     : kind === "news"
       ? item.publicationStatus === "published"
         ? ar
@@ -111,7 +109,7 @@ export function CollectionCard({
     <LayerCard
       kind={kind}
       ar={ar}
-      title={(ar ? item.title : item.title_en) || item.title}
+      title={pick(ar ? "ar" : "en", item.title, item.title_en)}
       meta={member ? committee : item.date}
       image={contentImageUrls(item)[0]}
       caption={caption}

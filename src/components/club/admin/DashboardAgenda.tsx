@@ -1,7 +1,7 @@
 import { DashboardLink } from "./DashboardLink";
 import { useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
-import type { Content } from "@/lib/club/model";
+import { pick, type Content } from "@/lib/club/model";
 import { dateLabel, shiftDay, upcoming } from "@/lib/club/dashboard";
 
 export function DashboardAgenda({
@@ -114,7 +114,7 @@ export function DashboardAgenda({
                 <CalendarDays size={19} />
               </span>
               <span>
-                <b>{ar ? e.title : e.title_en || e.title}</b>
+                <b>{pick(ar ? "ar" : "en", e.title, e.title_en)}</b>
                 <small>
                   {dateLabel(e.date!, ar)} <bdi>{e.eventTime}</bdi>
                 </small>

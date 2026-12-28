@@ -23,7 +23,7 @@ A student-run club site that is genuinely maintained by students — content, me
 
 ## Operating Context
 
-- Arabic (RTL) is the default; English (LTR) is a toggle. Every piece of content carries both, and direction flips with the language.
+- Arabic (RTL) is the default; English (LTR) is a toggle. Content needs only one of the two: where a side is missing, the other language is shown, marked with its own language and direction. Direction flips with the language.
 - Mobile-first in practice. Assume a mid-range Android on a constrained connection.
 - Editors manage content through `/admin`, backed by Supabase Postgres with RLS, Auth and Storage. The media library compresses uploads and caps the long edge at 1600px.
 - Membership applications go to Google Sheets through Google Apps Script, which also carries the open/closed flag and the registration cap. The endpoint currently answers in ~3 s.
@@ -34,7 +34,7 @@ A student-run club site that is genuinely maintained by students — content, me
 
 ## Capabilities and Constraints
 
-- Content collections are exactly four: `members`, `events`, `news`, `partners`. **Projects and achievements were deliberately removed from scope in SRS v2.0 and stay out.** The club's body of work is represented through events, news and the team, not a portfolio.
+- Content collections are exactly four: `members`, `events`, `news`, `partners`. Learning resources and roadmaps are a separate curated list (`club_resources`, #45), edited by editors. **Projects and achievements were deliberately removed from scope in SRS v2.0 and stay out.** The club's body of work is represented through events, news and the team, not a portfolio.
 - No payment, no student-information-system integration, no student login accounts, no automatic acceptance of applications.
 - Contact is social cards plus an email address — the contact form was deliberately replaced.
 - Committees: media, relations, activities. Majors: mobile apps, mobile games, web, multimedia.

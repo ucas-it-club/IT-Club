@@ -13,6 +13,7 @@ import {
   type FormQuestion,
   type PublicForm,
 } from "@/lib/club/forms";
+import { pick } from "@/lib/club/model";
 
 const control =
   "w-full rounded-md border border-input bg-background px-3 py-2 text-base font-normal";
@@ -20,7 +21,7 @@ const control =
 export function FormPage({ slug }: { slug: string }) {
   const { lang } = useClub();
   const ar = lang === "ar";
-  const pick = (a: string | undefined, e: string | undefined) => (ar ? a : e || a) ?? "";
+  const shown = (a: string | undefined, e: string | undefined) => pick(lang, a, e);
   const [form, setForm] = useState<PublicForm | null | undefined>();
   const [loadFailed, setLoadFailed] = useState(false);
   const [dials, setDials] = useState<Record<string, string>>({});
@@ -95,8 +96,12 @@ export function FormPage({ slug }: { slug: string }) {
         return (
           <div className="space-y-2">
             {q.options?.map((option) => (
-              <label key={option} className="flex items-center gap-2 font-normal">
+              <label
+                key={option}
+                className="club-shape flex min-h-11 items-center gap-3 bg-background/60 px-3 font-normal has-[:checked]:bg-primary/15"
+              >
                 <input
+                  className="size-4 shrink-0 accent-primary"
                   type={q.kind === "checkboxes" ? "checkbox" : "radio"}
                   name={q.id}
                   value={option}
@@ -124,10 +129,19 @@ export function FormPage({ slug }: { slug: string }) {
           (_, i) => (q.min ?? 1) + i,
         );
         return (
-          <div className="flex flex-wrap gap-4" dir="ltr">
+          <div className="flex w-fit flex-wrap gap-2" dir="ltr">
             {steps.map((n) => (
-              <label key={n} className="flex flex-col items-center gap-1 font-normal">
-                <input type="radio" name={q.id} value={n} required={q.required} />
+              <label
+                key={n}
+                className="club-shape flex min-h-14 min-w-11 flex-col items-center justify-center gap-1 bg-background/60 font-normal has-[:checked]:bg-primary/15"
+              >
+                <input
+                  type="radio"
+                  className="size-4 accent-primary"
+                  name={q.id}
+                  value={n}
+                  required={q.required}
+                />
                 {n}
               </label>
             ))}
@@ -159,33 +173,30 @@ export function FormPage({ slug }: { slug: string }) {
   };
 
   return (
-    <section className="mx-auto max-w-2xl py-8 sm:py-12" aria-labelledby="form-heading">
-      <h1 id="form-heading" className="text-3xl font-black sm:text-4xl">
-        {pick(form.title, form.title_en)}
+    <section className="club-panel mx-auto max-w-2xl p-5 sm:p-8" aria-labelledby="form-heading">
+      <h1 id="form-heading" className="text-2xl font-black text-primary sm:text-3xl">
+        {shown(form.title, form.title_en)}
       </h1>
-      {form.description && (
+      {shown(form.description, form.description_en) && (
         <p className="mt-3 whitespace-pre-line leading-8 text-muted-foreground">
-          {pick(form.description, form.description_en)}
+          {shown(form.description, form.description_en)}
         </p>
       )}
       {form.state !== "open" ? (
-        <p role="status" className="mt-8 rounded-2xl border border-border bg-card p-6">
-          {pick(form.closed_message, form.closed_message_en) ||
+        <p role="status" className="club-shape mt-8 bg-background/60 p-6">
+          {shown(form.closed_message, form.closed_message_en) ||
             (ar ? "هذا النموذج لا يستقبل ردودًا الآن." : "This form is not taking responses.")}
         </p>
       ) : thanks !== undefined ? (
         <SuccessPulse on>
-          <p
-            role="status"
-            className="mt-8 rounded-2xl border border-border bg-card p-6 text-lg font-bold"
-          >
+          <p role="status" className="club-shape mt-8 bg-background/60 p-6 text-lg font-bold">
             {thanks || (ar ? "وصلنا ردك، شكرًا لك!" : "Got it, thank you!")}
           </p>
         </SuccessPulse>
       ) : (
-        <form onSubmit={(e) => void submit(e)} className="mt-8 space-y-6">
+        <form method="post" onSubmit={(e) => void submit(e)} className="mt-8 space-y-6">
           {form.questions?.map((q) => {
-            const help = pick(q.help, q.help_en);
+            const help = shown(q.help, q.help_en);
             const group =
               q.kind === "multiple_choice" || q.kind === "checkboxes" || q.kind === "scale";
             const Tag = group ? "fieldset" : "label";
@@ -193,7 +204,7 @@ export function FormPage({ slug }: { slug: string }) {
             return (
               <Tag key={q.id} className="block text-sm font-bold">
                 <Title className="mb-2 block">
-                  {pick(q.label, q.label_en)}
+                  {shown(q.label, q.label_en)}
                   {q.required && (
                     <span aria-hidden="true" className="ms-1 text-destructive">
                       *

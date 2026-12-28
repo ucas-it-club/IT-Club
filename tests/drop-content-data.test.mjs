@@ -159,7 +159,6 @@ test("moving an article between news and events keeps id, slug and created_at", 
     summary: null,
     summary_en: null,
     images: [],
-    drive_image_urls: null,
     date: article.date,
   };
   await assert.rejects(
