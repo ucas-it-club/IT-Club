@@ -115,6 +115,25 @@ test("a scoped editor cannot touch Board members or the private columns", async 
   assert.equal(board.status, "rejected");
 });
 
+test("an .xlsx sheet plans the same as its CSV, without mangling cells", async () => {
+  const { readSheet } = await import("read-excel-file/node");
+  const { parseUpdateSheet, planImport } = await load("/src/lib/club/member-update.ts");
+  const sheet = await readSheet(new URL("./fixtures/members.xlsx", import.meta.url).pathname);
+  const rows = planImport(parseUpdateSheet(sheet).records, current, { role: "super_admin" });
+  assert.deepEqual(
+    rows,
+    await plan(
+      "student_id,name_en,committee,joined_on,whatsapp,bio_en,skills,graduation_year\n" +
+        '120230001,,,2026-12-26,+970599000009,"Line one\nLine, two; three",Design:good;,\n' +
+        "\n" +
+        "120230003,Fresh,media,,0599000002,,,2027",
+    ),
+  );
+  assert.deepEqual(statuses(rows), ["update", "new"]);
+  assert.equal(rows[0].patch.whatsapp, "+970599000009");
+  assert.equal(rows[1].patch.whatsapp, "0599000002");
+});
+
 test("the preview lists new members, changed fields and rejected rows", async () => {
   const { ImportPreview } = await load("/src/components/club/admin/MemberImport.tsx");
   const rows = await plan(

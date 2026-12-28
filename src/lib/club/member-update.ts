@@ -79,9 +79,16 @@ export const updateColumns = [
   ...Object.keys(privateFields),
   "skills",
 ];
+export function parseUpdateSheet(rows: readonly (readonly unknown[])[]) {
+  const cells = rows.map((row) =>
+    row.map((cell) => (cell instanceof Date ? cell.toISOString().slice(0, 10) : (cell ?? ""))),
+  );
+  return parseUpdateCsv(Papa.unparse(cells), ",");
+}
 
-export function parseUpdateCsv(text: string) {
+export function parseUpdateCsv(text: string, delimiter = "") {
   const parsed = Papa.parse<Record<string, string>>(text, {
+    delimiter,
     header: true,
     skipEmptyLines: "greedy",
     transformHeader: (name) => {

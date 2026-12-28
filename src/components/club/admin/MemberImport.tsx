@@ -5,6 +5,7 @@ import { BrandButton } from "../BrandButton";
 import { isSuperAdmin } from "@/lib/club/admin-access";
 import {
   parseUpdateCsv,
+  parseUpdateSheet,
   planImport,
   updateColumns,
   type PlannedRow,
@@ -92,15 +93,30 @@ export function MemberImport({ ar, role }: { ar: boolean; role: string }) {
     setMessage("");
     try {
       const text = await file.text();
-      if (text.startsWith("PK") || text.includes("\u{FFFD}")) {
+      const excel = text.startsWith("PK");
+      if (!excel && text.includes("\u{FFFD}")) {
         setMessage(
           ar
-            ? "احفظ الملف بصيغة CSV UTF-8 ثم ارفعه. ملفات Excel (.xlsx) لا تُقرأ بعد."
-            : "Save the file as CSV UTF-8, then upload it. Excel (.xlsx) files are not read yet.",
+            ? "تعذّرت قراءة الملف. احفظه بصيغة .xlsx أو CSV UTF-8 ثم ارفعه."
+            : "The file cannot be read. Save it as .xlsx or CSV UTF-8, then upload it.",
         );
         return;
       }
-      const { records, missing, ignored } = parseUpdateCsv(text);
+      let parsed;
+      if (excel) {
+        const { readSheet } = await import("read-excel-file/browser");
+        const sheet = await readSheet(file).catch(() => null);
+        if (!sheet) {
+          setMessage(
+            ar
+              ? "ملف Excel تالف أو ليس بصيغة .xlsx."
+              : "The Excel file is damaged or is not an .xlsx workbook.",
+          );
+          return;
+        }
+        parsed = parseUpdateSheet(sheet);
+      } else parsed = parseUpdateCsv(text);
+      const { records, missing, ignored } = parsed;
       if (missing.length) {
         setMessage((ar ? "أعمدة ناقصة: " : "Missing columns: ") + missing.join(", "));
         return;
@@ -142,7 +158,7 @@ export function MemberImport({ ar, role }: { ar: boolean; role: string }) {
   return (
     <details className="mb-6 rounded-2xl border border-border p-5">
       <summary className="cursor-pointer font-bold">
-        {ar ? "استيراد أعضاء من ملف CSV" : "Import members from CSV"}
+        {ar ? "استيراد أعضاء من ملف CSV أو Excel" : "Import members from CSV or Excel"}
       </summary>
       <div className="mt-4 space-y-3 text-sm">
         <p className="text-muted-foreground">
@@ -153,7 +169,10 @@ export function MemberImport({ ar, role }: { ar: boolean; role: string }) {
           .{" "}
           {ar
             ? "الرقم الجامعي مطلوب. العضو الموجود يتغير في الخانات المعبّأة فقط، والخانة الفارغة لا تمسح شيئًا. العضو الجديد يحتاج اسمًا ولجنة. المهارات: اسم:basic أو good أو expert مفصولة بـ ;"
-            : "student_id is required. An existing member changes only in the cells you fill; an empty cell erases nothing. A new member needs a name and a committee. Skills: name:basic, good or expert, separated by ;"}
+            : "student_id is required. An existing member changes only in the cells you fill; an empty cell erases nothing. A new member needs a name and a committee. Skills: name:basic, good or expert, separated by ;"}{" "}
+          {ar
+            ? "في Excel تُقرأ الورقة الأولى فقط. نسّق عمود whatsapp كنص حتى لا يضيع الصفر أو + في أوله."
+            : "From Excel, only the first sheet is read. Format the whatsapp column as Text, or a leading 0 or + is lost."}
         </p>
         {!superAdmin && (
           <p role="note" className="font-bold">
@@ -164,8 +183,8 @@ export function MemberImport({ ar, role }: { ar: boolean; role: string }) {
         )}
         <Input
           type="file"
-          accept=".csv,text/csv"
-          aria-label={ar ? "ملف CSV" : "CSV file"}
+          accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          aria-label={ar ? "ملف CSV أو Excel" : "CSV or Excel file"}
           onChange={(event) => {
             const file = event.target.files?.[0];
             if (file) void preview(file);
