@@ -269,8 +269,7 @@ export function planApplications(
     options,
   );
   const ok = (i: number) =>
-    (rows[i]!.status === "new" || rows[i]!.status === "same") &&
-    !mapped[i]!.kept.some((k) => k.field === "committee");
+    (rows[i]!.status === "new" || rows[i]!.status === "same") && !mapped[i]!.kept.length;
   return {
     patches: rows.filter((r) => r.status === "new").map((r) => r.patch),
     accept: waiting.filter((_, i) => ok(i)).map((r) => r.id),

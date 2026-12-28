@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { applicationRecord, forMember, planApplications } from "../src/lib/club/form-responses.ts";
+import { planImport } from "../src/lib/club/member-update.ts";
 import { joinAnswers, joinQuestionId } from "../src/lib/club/join-form.ts";
 import { migrate } from "./helpers/migrations.mjs";
 import { actAs, fakeSupabase, one } from "./helpers/supabase-fake.mjs";
@@ -123,6 +124,49 @@ test("an application never replaces what an existing member has stored", async (
     "update club_members set member_status='active', email=$1 where student_id='220230001'",
     ["sara@smail.ucas.edu.ps"],
   );
+});
+
+test("a chosen committee moves an alumni member and touches nothing else", async () => {
+  await db.query("update club_members set member_status='alumni' where student_id='220230001'");
+  const stored = async () => [
+    await one(db, "select title, email, member_status from club_members"),
+    await one(db, "select whatsapp from club_member_private"),
+  ];
+  const before = await stored();
+  const current = await state();
+  const { record } = forMember(
+    applicationRecord(
+      questions,
+      answers({ fullName: "اسم آخر", email: "x@example.invalid", whatsapp: "+970599000002" }),
+      current,
+    ).record,
+    current,
+  );
+  const [row] = planImport([{ ...record, committee: "activities" }], current, {
+    role: "super_admin",
+  });
+  await actAs(db, admin);
+  try {
+    await db.query("select public.club_import_members($1::jsonb)", [JSON.stringify([row.patch])]);
+  } finally {
+    await db.exec("reset role");
+  }
+  assert.equal(
+    await count("club_member_history where to_date is null and committee='activities'"),
+    1,
+  );
+  assert.deepEqual(await stored(), before);
+  await db.query("update club_members set member_status='active', committee='media'");
+});
+
+test("a mismatched name alone holds a response in bulk", async () => {
+  const plan = planApplications(
+    [response("4", { fullName: "اسم آخر" })],
+    questions,
+    await state(),
+    { role: "super_admin" },
+  );
+  assert.deepEqual([plan.accept, plan.held.length], [[], 1]);
 });
 
 test("an existing member is held for review in bulk, and skipped if already accepted", async () => {

@@ -637,29 +637,31 @@ function ResponsePanel({ form, ar, role }: { form: ResponseForm; ar: boolean; ro
         </>
       )}
 
-      <AlertDialog open={bulk !== null} onOpenChange={(open) => !open && setBulk(null)}>
-        <AlertDialogContent dir={ar ? "rtl" : "ltr"}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {ar
-                ? `إضافة أعضاء جدد: ${bulk?.patches.length}`
-                : `Create ${bulk?.patches.length} new member${bulk?.patches.length === 1 ? "" : "s"}?`}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t([
-                "لا يمكن التراجع عن إضافة الأعضاء من هنا.",
-                "Adding members cannot be undone from here.",
-              ])}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t(["إلغاء", "Cancel"])}</AlertDialogCancel>
-            <AlertDialogAction onClick={() => bulk && void saveAccepted(bulk)}>
-              {t(["قبول", "Accept"])}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {bulk && (
+        <AlertDialog open onOpenChange={(open) => !open && setBulk(null)}>
+          <AlertDialogContent dir={ar ? "rtl" : "ltr"}>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {ar
+                  ? `إضافة أعضاء جدد: ${bulk.patches.length}`
+                  : `Create ${bulk.patches.length} new member${bulk.patches.length === 1 ? "" : "s"}?`}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {t([
+                  "لا يمكن التراجع عن إضافة الأعضاء من هنا.",
+                  "Adding members cannot be undone from here.",
+                ])}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{t(["إلغاء", "Cancel"])}</AlertDialogCancel>
+              <AlertDialogAction onClick={() => void saveAccepted(bulk)}>
+                {t(["قبول", "Accept"])}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
 
       <Dialog open={adding !== null} onOpenChange={(open) => !open && setAdding(null)}>
         <DialogContent dir={ar ? "rtl" : "ltr"} className="max-h-[90vh] overflow-y-auto">
