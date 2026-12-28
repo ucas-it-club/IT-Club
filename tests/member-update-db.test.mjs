@@ -113,6 +113,8 @@ test("a move closes the old row, and a title in the file wins", async () => {
     {
       id,
       student_id: "120230003",
+      from_position: "member",
+      from_committee: "media",
       position: "deputy",
       position_committee: "activities",
       role_en: "Typed",
@@ -139,6 +141,30 @@ test("a row outside the admin's scope saves nothing at all", async () => {
     /import_member_not_updated/,
   );
   assert.equal((await find("120230003")).major, null);
+});
+
+test("a position that changed after the preview saves nothing", async () => {
+  const { id } = await find("120230003");
+  const stale = {
+    id,
+    student_id: "120230003",
+    major: "Stale",
+    from_position: "member",
+    from_committee: "media",
+    position: "head",
+    position_committee: "media",
+  };
+  await assert.rejects(save([stale]), /import_position_changed/);
+  await assert.rejects(
+    save([{ ...stale, from_position: null, from_committee: null }]),
+    /import_position_changed/,
+  );
+  assert.equal((await find("120230003")).major, null);
+  assert.deepEqual((await history("120230003")).at(-1), {
+    committee: "activities",
+    position: "deputy",
+    open: true,
+  });
 });
 
 test("an ID that no longer matches, or is already taken, saves nothing", async () => {

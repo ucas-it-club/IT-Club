@@ -116,7 +116,15 @@ export function MemberImport({ ar, role }: { ar: boolean; role: string }) {
         }
         parsed = parseUpdateSheet(sheet);
       } else parsed = parseUpdateCsv(text);
-      const { records, missing, ignored } = parsed;
+      const { records, missing, ignored, brokenQuotes } = parsed;
+      if (brokenQuotes) {
+        setMessage(
+          ar
+            ? 'علامة اقتباس (") غير مغلقة أو في غير مكانها، فلا يمكن تحديد الأسطر. صحّح الملف ثم ارفعه.'
+            : 'A quotation mark (") is unclosed or misplaced, so rows cannot be told apart. Fix the file, then upload it.',
+        );
+        return;
+      }
       if (missing.length) {
         setMessage((ar ? "أعمدة ناقصة: " : "Missing columns: ") + missing.join(", "));
         return;

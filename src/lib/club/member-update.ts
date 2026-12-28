@@ -79,6 +79,12 @@ export const updateColumns = [
   ...Object.keys(privateFields),
   "skills",
 ];
+const misaligned = "__misaligned";
+const wrongCellCount: Text = [
+  "عدد خانات السطر لا يطابق الأعمدة",
+  "The row has a different number of cells than the header",
+];
+
 export function parseUpdateSheet(rows: readonly (readonly unknown[])[]) {
   const cells = rows.map((row) =>
     row.map((cell) => (cell instanceof Date ? cell.toISOString().slice(0, 10) : (cell ?? ""))),
@@ -97,8 +103,12 @@ export function parseUpdateCsv(text: string, delimiter = "") {
     },
   });
   const headers = parsed.meta.fields ?? [];
+  for (const { type, row } of parsed.errors)
+    if (type === "FieldMismatch" && row !== undefined && parsed.data[row])
+      parsed.data[row][misaligned] = "yes";
   return {
     records: parsed.data,
+    brokenQuotes: parsed.errors.some((error) => error.type === "Quotes"),
     missing: headers.includes("student_id") ? [] : ["student_id"],
     ignored: headers.filter((header) => !updateColumns.includes(header)),
   };
@@ -169,6 +179,7 @@ export function planImport(
     const patch: MemberPatch = { student_id: id };
     if (member) patch["id"] = member.id;
 
+    if (record[misaligned]) errors.push(wrongCellCount);
     if (!/^[12]\d{8}$/.test(id)) errors.push(importErrorLabels.student_id);
     else if (fileIds.has(id)) errors.push(importErrorLabels.duplicate_file);
 
@@ -276,6 +287,10 @@ export function planImport(
     if (skills.length) patch["skills"] = skills;
 
     if (next) {
+      if (member) {
+        patch["from_position"] = open?.position ?? null;
+        patch["from_committee"] = open?.committee ?? null;
+      }
       patch["position"] = next.position;
       patch["position_committee"] = next.committee;
     }

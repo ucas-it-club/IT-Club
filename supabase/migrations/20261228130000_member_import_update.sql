@@ -16,6 +16,8 @@ declare
   target uuid;
   pos text;
   unit text;
+  open_pos text;
+  open_unit text;
 begin
   if jsonb_typeof(members) is distinct from 'array' or jsonb_array_length(members) > 500 then
     raise exception 'import_invalid';
@@ -46,6 +48,13 @@ begin
         end if;
       end if;
     elsif pos is not null then
+      -- The preview may be out of date: never replace a position it did not show.
+      select position, committee into open_pos, open_unit from public.club_member_history
+        where member_id = target and kind = 'role' and to_date is null;
+      if open_pos is distinct from m->>'from_position'
+          or open_unit is distinct from m->>'from_committee' then
+        raise exception 'import_position_changed %', r.student_id;
+      end if;
       insert into public.club_member_history(member_id, kind, committee, position, from_date)
         values (target, 'role', unit, pos, current_date);
     end if;

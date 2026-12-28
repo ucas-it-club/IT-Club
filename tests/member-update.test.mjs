@@ -58,6 +58,7 @@ test("a committee alone moves a plain member but never demotes a head", async ()
     ["member", "activities"],
   );
   assert.equal(head.status, "rejected");
+  assert.deepEqual([moved.patch.from_position, moved.patch.from_committee], ["member", "media"]);
   const [named] = await plan("student_id,committee,position\n120230002,activities,head");
   assert.deepEqual([named.patch.position, named.patch.position_committee], ["head", "activities"]);
 });
@@ -113,6 +114,19 @@ test("a scoped editor cannot touch Board members or the private columns", async 
   const [own, board] = await plan(csv, "communications_editor");
   assert.deepEqual(own.patch, { id: "plain", student_id: "120230001", major: "IT" });
   assert.equal(board.status, "rejected");
+});
+
+test("a row with the wrong number of cells is rejected, broken quotes stop the file", async () => {
+  const { parseUpdateCsv } = await load("/src/lib/club/member-update.ts");
+  const rows = await plan(
+    "student_id,major,email\n120230001,IT\n\n120230002,IT,,extra\n120230003,IT,",
+  );
+  assert.deepEqual(statuses(rows).slice(0, 2), ["rejected", "rejected"]);
+  assert.equal(rows[2].errors.length, 2);
+  assert.ok(!rows[2].errors.some(([, en]) => en.includes("number of cells")));
+  assert.equal(parseUpdateCsv('student_id,major\n120230001,"IT\n120230002,x').brokenQuotes, true);
+  assert.equal(parseUpdateCsv('student_id,major\n120230001,"IT"x').brokenQuotes, true);
+  assert.equal(parseUpdateCsv('student_id,major\n120230001,"a ""b"", c"').brokenQuotes, false);
 });
 
 test("an .xlsx sheet plans the same as its CSV, without mangling cells", async () => {
