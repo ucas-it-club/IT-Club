@@ -3,16 +3,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { clubPublicKey, useClub } from "./club-context";
 import { BrandButton } from "@/components/club/BrandButton";
+import { DashboardLink } from "@/components/club/admin/DashboardLink";
 import { Input } from "@/components/ui/input";
-import {
-  configureRegistration,
-  isOpen,
-  loadApplications,
-  loadRegistration,
-  sheetLinks,
-  submissionError,
-} from "@/lib/club/sheets";
-import { saveSettings } from "@/lib/club/supabase";
+import { sheetLinks } from "@/lib/club/sheets";
+import { loadJoinStatus, saveJoinLimit, saveRegistrationOpen } from "@/lib/club/supabase";
 
 export function RegistrationAdmin({ canEdit }: { canEdit: boolean }) {
   const { lang, settings } = useClub();
@@ -21,32 +15,16 @@ export function RegistrationAdmin({ canEdit }: { canEdit: boolean }) {
   const { data: status, isError: unavailable } = useQuery({
     ...adminPolling,
     queryKey: registrationKey,
-    queryFn: loadRegistration,
+    queryFn: loadJoinStatus,
   });
   const [draftLimit, setLimit] = useState<string>();
   const [draftEnabled, setEnabled] = useState<boolean>();
   const limit = draftLimit ?? String(status?.limit ?? 40);
-  const enabled = draftEnabled ?? status?.enabled ?? false;
+  const enabled = draftEnabled ?? settings.registrationOpen === true;
+  const full = status?.limit != null && status.count >= status.limit;
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
-  const [offset, setOffset] = useState<number | null>(null);
-  const applicationsOffset = offset ?? 0;
-  const {
-    data: applications,
-    isFetching: applicationsBusy,
-    isError: applicationsError,
-    refetch,
-  } = useQuery({
-    queryKey: ["club-admin", "applications", applicationsOffset],
-    queryFn: () => loadApplications(applicationsOffset),
-    enabled: canEdit && offset !== null,
-    retry: false,
-    gcTime: 0,
-  });
-  function refreshApplications(next = applicationsOffset) {
-    if (offset === next) void refetch();
-    else setOffset(next);
-  }
+
   return (
     <section className="space-y-5 rounded-3xl border border-border bg-card p-6">
       <h2 className="text-2xl font-black">
@@ -55,8 +33,8 @@ export function RegistrationAdmin({ canEdit }: { canEdit: boolean }) {
       {unavailable && (
         <p role="alert">
           {ar
-            ? "تعذر الوصول إلى سكربت الانضمام. تحققي من إعداد النشر: Anyone، ومن إعداد FORM_KIND والمفتاح العام."
-            : "Cannot reach the registration script. Check public deployment access and script properties."}
+            ? "تعذر تحميل العداد. تحقق من الصلاحية والاتصال."
+            : "Could not load the count. Check access and connection."}
         </p>
       )}
       {!status && !unavailable && (
@@ -66,11 +44,11 @@ export function RegistrationAdmin({ canEdit }: { canEdit: boolean }) {
         <>
           <p className="text-xl font-bold text-primary">
             {ar
-              ? `المسجلون: ${status.count} / ${status.limit} — المتبقي: ${status.remaining}`
-              : `Registered: ${status.count} / ${status.limit} — Remaining: ${status.remaining}`}
+              ? `المسجلون: ${status.count} / ${status.limit ?? "∞"}`
+              : `Registered: ${status.count} / ${status.limit ?? "∞"}`}
           </p>
           <p>
-            {status.open
+            {settings.registrationOpen === true && !full
               ? ar
                 ? "التسجيل مفتوح"
                 : "Registration is open"
@@ -89,32 +67,19 @@ export function RegistrationAdmin({ canEdit }: { canEdit: boolean }) {
                 setNotice("");
 
                 try {
-                  const value = await configureRegistration(enabled, Number(limit));
-                  await client.cancelQueries({ queryKey: registrationKey });
-                  client.setQueryData(registrationKey, value);
+                  await saveJoinLimit(Number(limit));
+                  if (draftEnabled !== undefined) await saveRegistrationOpen(draftEnabled);
+                  await client.invalidateQueries({ queryKey: registrationKey });
+                  void client.invalidateQueries({ queryKey: clubPublicKey });
                   setLimit(undefined);
                   setEnabled(undefined);
-
-                  const open = isOpen(value);
-
-                  if (open !== settings.registrationOpen) {
-                    try {
-                      await saveSettings({ ...settings, registrationOpen: open });
-                      void client.invalidateQueries({ queryKey: clubPublicKey });
-                    } catch {
-                      setNotice(
-                        ar
-                          ? "حُفظت الإعدادات في السكربت، لكن تعذر تحديث حالة التسجيل المعروضة على الموقع."
-                          : "Saved to the script, but the site's displayed registration state could not be updated.",
-                      );
-
-                      return;
-                    }
-                  }
-
                   setNotice(ar ? "تم حفظ إعدادات التسجيل." : "Registration settings saved.");
-                } catch (error) {
-                  setNotice(submissionError(error, ar));
+                } catch {
+                  setNotice(
+                    ar
+                      ? "تعذر حفظ الإعدادات. تحقق من الصلاحية والاتصال."
+                      : "Could not save the settings. Check access and connection.",
+                  );
                 } finally {
                   setBusy(false);
                 }
@@ -143,11 +108,6 @@ export function RegistrationAdmin({ canEdit }: { canEdit: boolean }) {
                   ? "فتح استقبال الطلبات حتى بلوغ الحد"
                   : "Accept applications until the limit is reached"}
               </label>
-              <p className="text-sm text-muted-foreground">
-                {ar
-                  ? "زر الديناصور «انضم إلينا» مخفي حاليًا. العدد من الشيت؛ إعادة الفتح لا تصفّر العداد."
-                  : "The floating mascot Join us button is hidden for now. Counts come from the sheet; reopening does not reset them."}
-              </p>
               <BrandButton type="submit" disabled={busy || unavailable}>
                 {busy
                   ? ar
@@ -162,163 +122,11 @@ export function RegistrationAdmin({ canEdit }: { canEdit: boolean }) {
         </>
       )}
       {notice && <p role="status">{notice}</p>}
-      {canEdit && (
-        <section
-          className="space-y-4 border-t border-border pt-5"
-          aria-labelledby="committee-applications-heading"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 id="committee-applications-heading" className="text-xl font-black">
-                {ar ? "طلبات اللجان" : "Committee applications"}
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                {ar
-                  ? "تظهر بيانات المتقدمين هنا للمشرف العام فقط."
-                  : "Applicant details are available to super admins only."}
-              </p>
-            </div>
-            <BrandButton
-              type="button"
-              variant="outline"
-              disabled={applicationsBusy}
-              onClick={() => void refreshApplications()}
-            >
-              {applicationsBusy
-                ? ar
-                  ? "جارٍ التحميل…"
-                  : "Loading…"
-                : applications
-                  ? ar
-                    ? "تحديث الطلبات"
-                    : "Refresh applications"
-                  : ar
-                    ? "عرض الطلبات"
-                    : "Load applications"}
-            </BrandButton>
-          </div>
-          {applicationsError && (
-            <p role="alert">
-              {ar
-                ? "تعذر تحميل الطلبات. تحقق من صلاحيات الإدارة والاتصال."
-                : "Could not load applications. Check admin access and connection."}
-            </p>
-          )}
-          {applications &&
-            (applications.total ? (
-              <>
-                <p className="text-sm text-muted-foreground">
-                  {ar
-                    ? `إجمالي الطلبات: ${applications.total}`
-                    : `Total applications: ${applications.total}`}
-                </p>
-                <div className="overflow-x-auto rounded-xl border border-border">
-                  <table className="w-full min-w-[760px] text-start text-sm">
-                    <thead className="bg-muted/60">
-                      <tr>
-                        {[
-                          ar ? "المتقدم" : "Applicant",
-                          ar ? "اللجنة" : "Committee",
-                          ar ? "الرقم الجامعي" : "Student ID",
-                          ar ? "التواصل" : "Contact",
-                          ar ? "التخصص والسنة" : "Major and year",
-                          ar ? "الإجابات" : "Answers",
-                        ].map((label) => (
-                          <th key={label} className="p-3 font-bold">
-                            {label}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {applications.applications.map((application) => (
-                        <tr key={application.id} className="border-t border-border align-top">
-                          <td className="p-3">
-                            <strong>{application.fullName}</strong>
-                            <div className="text-xs text-muted-foreground">
-                              {new Date(application.submittedAt).toLocaleString(
-                                ar ? "ar-PS" : "en-GB",
-                              )}
-                            </div>
-                          </td>
-                          <td className="p-3">{application.committeeName}</td>
-                          <td className="p-3" dir="ltr">
-                            {application.studentId}
-                          </td>
-                          <td className="p-3">
-                            <a className="underline" href={`mailto:${application.email}`}>
-                              {application.email}
-                            </a>
-                            <div dir="ltr">
-                              <a
-                                className="underline"
-                                href={`https://wa.me/${application.whatsapp.replace(/\D/g, "")}`}
-                                target="_blank"
-                                rel="noreferrer"
-                              >
-                                {application.whatsapp}
-                              </a>
-                            </div>
-                          </td>
-                          <td className="p-3">
-                            {application.major}
-                            <div>
-                              {ar
-                                ? `السنة ${application.studyYear}`
-                                : `Year ${application.studyYear}`}
-                            </div>
-                          </td>
-                          <td className="p-3">
-                            <details>
-                              <summary className="cursor-pointer font-bold">
-                                {ar ? "عرض الإجابات" : "View answers"}
-                              </summary>
-                              <dl className="mt-3 min-w-64 space-y-3">
-                                {Object.entries(application.answers)
-                                  .filter(([, answer]) => answer)
-                                  .map(([question, answer]) => (
-                                    <div key={question}>
-                                      <dt className="font-bold">{question}</dt>
-                                      <dd className="whitespace-pre-wrap">{answer}</dd>
-                                    </div>
-                                  ))}
-                              </dl>
-                            </details>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <div className="flex items-center justify-between gap-3">
-                  <BrandButton
-                    type="button"
-                    variant="outline"
-                    disabled={applicationsBusy || applicationsOffset === 0}
-                    onClick={() => void refreshApplications(Math.max(0, applicationsOffset - 50))}
-                  >
-                    {ar ? "السابق" : "Previous"}
-                  </BrandButton>
-                  <span className="text-sm text-muted-foreground">
-                    {ar
-                      ? `عرض ${applicationsOffset + 1}–${Math.min(applicationsOffset + applications.applications.length, applications.total)} من ${applications.total}`
-                      : `Showing ${applicationsOffset + 1}–${Math.min(applicationsOffset + applications.applications.length, applications.total)} of ${applications.total}`}
-                  </span>
-                  <BrandButton
-                    type="button"
-                    variant="outline"
-                    disabled={applicationsBusy || applicationsOffset + 50 >= applications.total}
-                    onClick={() => void refreshApplications(applicationsOffset + 50)}
-                  >
-                    {ar ? "التالي" : "Next"}
-                  </BrandButton>
-                </div>
-              </>
-            ) : (
-              <p role="status">{ar ? "لا توجد طلبات حتى الآن." : "No applications yet."}</p>
-            ))}
-        </section>
-      )}
+      <p>
+        <DashboardLink hash="responses" className="font-bold text-primary underline">
+          {ar ? "عرض الطلبات في ردود النماذج" : "Read applications under Form responses"}
+        </DashboardLink>
+      </p>
       {canEdit && (
         <a
           className="inline-block font-bold text-primary underline"
@@ -326,7 +134,7 @@ export function RegistrationAdmin({ canEdit }: { canEdit: boolean }) {
           target="_blank"
           rel="noopener noreferrer"
         >
-          {ar ? "فتح شيتات الطلبات" : "Open application sheets"}
+          {ar ? "فتح أرشيف شيتات الطلبات" : "Open the old application sheets"}
         </a>
       )}
     </section>

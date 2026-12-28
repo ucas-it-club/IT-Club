@@ -194,9 +194,9 @@ export type EventRegistration = {
 
 export const defaultEventRegistration: EventRegistration = {
   enabled: false,
-  nameEnabled: true,
+  nameEnabled: false,
   phoneEnabled: true,
-  attendanceEnabled: true,
+  attendanceEnabled: false,
 };
 
 const side = z
@@ -214,19 +214,6 @@ export const eventDetailsSchema = z
   })
   .strict()
   .refine((value) => value.eventType || value.eventType_en, { path: ["eventType"] });
-
-export const eventSignupSchema = z
-  .object({
-    name: z.string().trim().max(200).optional(),
-    countryCode: z.enum(["970", "972"]).optional(),
-    phone: z
-      .string()
-      .trim()
-      .regex(/^\d{7,10}$/)
-      .optional(),
-    attendance: z.literal("yes").optional(),
-  })
-  .strict();
 
 export type Settings = {
   registrationOpen?: boolean;
@@ -340,7 +327,8 @@ export const applicationSchema = z
     studentId: z
       .string()
       .trim()
-      .regex(/^[0-9]{9}$/),
+      .regex(/^[12][0-9]{8}$/),
+    skillList: z.array(z.string()).max(5).optional(),
     major: z.enum(majors),
     studyYear: z.enum(["1", "2", "3", "4"]),
     whatsapp: z.string().regex(/^\+[0-9]{8,16}$/),

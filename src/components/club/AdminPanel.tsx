@@ -1,7 +1,6 @@
 import { ApplicantSignup } from "./admin/ApplicantSignup";
 import { AccessForm } from "./admin/AccessRequests";
 import { adminSections } from "@/lib/club/admin-sections";
-import { NewsWorkspace } from "./admin/NewsWorkspace";
 import { useEffect, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { adminPolling, clearAdminData } from "@/lib/club/admin-queries";
@@ -161,6 +160,5 @@ export function AdminPanel() {
       </div>
     );
 
-  if (sections.standalone) return <NewsWorkspace key={user.id} userId={user.id} standalone />;
   return <AdminWorkspace key={user.id + role} role={role} user={user} sections={sections} />;
 }

@@ -215,11 +215,13 @@ export function EventDetail({
   lang,
   previewImage,
   back,
+  preview,
 }: {
   event: Content;
   lang: Lang;
   previewImage?: string;
   back?: React.ReactNode;
+  preview?: boolean;
 }) {
   const ar = lang === "ar";
   const [registrationOpen, setRegistrationOpen] = useState(false);
@@ -316,6 +318,7 @@ export function EventDetail({
             className="mt-4 w-full sm:w-auto"
             aria-expanded={registrationOpen}
             aria-controls={`event-registration-${event.id}`}
+            disabled={preview}
             onClick={() => setRegistrationOpen((open) => !open)}
           >
             {registrationOpen

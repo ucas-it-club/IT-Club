@@ -18,10 +18,7 @@ import { EditorForm, type EditorProps } from "./EditorForm";
 import { ArticleFields, ArticlePreview } from "./ArticleFields";
 import { saveEvent } from "./event-save";
 
-export function EventEditor({
-  manageEventSheets,
-  ...props
-}: EditorProps & { manageEventSheets: boolean }) {
+export function EventEditor({ ...props }: EditorProps) {
   const { item } = props;
   const { lang, data } = useClub();
   const ar = lang === "ar";
@@ -69,7 +66,6 @@ export function EventEditor({
         saveEvent(input, {
           status,
           eventRegistration,
-          manageEventSheets,
           partnerIds,
           peopleRows,
           peopleState,
@@ -93,7 +89,7 @@ export function EventEditor({
 
         return (
           <ArticlePreview articleKind="events" previewItem={previewItem} preview={preview}>
-            <EventDetail event={previewItem} lang={lang} previewImage={preview} />
+            <EventDetail event={previewItem} lang={lang} previewImage={preview} preview />
           </ArticlePreview>
         );
       }}
@@ -254,8 +250,6 @@ export function EventEditor({
             </Select>
           </label>
           <EventRegistrationAdmin
-            manageSheets={manageEventSheets}
-            eventId={item?.id}
             value={eventRegistration}
             onChange={(next) => {
               setEventRegistration(next);

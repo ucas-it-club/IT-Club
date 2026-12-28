@@ -80,6 +80,15 @@ before(async () => {
   ).id;
 });
 after(async () => db?.close());
+const attempts = async (count) => {
+  await db.exec("reset role");
+  await db.exec(
+    `insert into club_private.form_rate select r.* from club_private.form_rate r
+     cross join generate_series(1, ${count}) limit ${count}`,
+  );
+  await asService(db);
+};
+
 beforeEach(async () => {
   await db.exec("reset role; delete from club_form_responses; delete from club_private.form_rate");
 });
@@ -134,13 +143,15 @@ test("#57: invalid, duplicate and honeypot attempts count toward the rate limit"
     /form_rejected/,
   );
   await assert.rejects(submit({ [name]: "x", [email]: "not-an-email" }), /form_invalid/);
+  await attempts(295);
   await assert.rejects(submit({ [name]: "سارة", [email]: "z@example.com" }), /form_rate_limited/);
   await submit({ [name]: "سارة", [email]: "z@example.com" }, { ip: "198.51.100.9" });
 });
 
 test("#57: the rate limit is checked before the answers", async () => {
   await asService(db);
-  for (let i = 0; i < 5; i++) await assert.rejects(submit({ [email]: "bad" }), /form_invalid/);
+  await assert.rejects(submit({ [email]: "bad" }), /form_invalid/);
+  await attempts(299);
   await assert.rejects(submit({ [email]: "bad" }), /form_rate_limited/);
 });
 

@@ -1,7 +1,5 @@
 export const isSuperAdmin = (role: string) => role === "super_admin";
 export const canManageAllMembers = (role: string) => role === "editor" || isSuperAdmin(role);
-export const canManageEventSheets = (role: string) =>
-  role === "events_editor" || isSuperAdmin(role);
 export const canManageNews = (role: string) =>
   role === "media_editor" || role === "communications_editor" || isSuperAdmin(role);
 

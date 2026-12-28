@@ -131,8 +131,8 @@ export function PrivacyPage() {
         <h2 className="text-xl font-black">{ar ? "بيانات النماذج" : "Form data"}</h2>
         <p className="mt-4 leading-relaxed text-muted-foreground">
           {ar
-            ? "طلب الانضمام يُرسل إلى جدول Google Sheets يملكه النادي، ويحتوي ما كتبتَه أنت: الاسم والبريد الجامعي ورقم الطالب والتخصص واللجنة المفضلة ورسالتك. تطّلع عليه إدارة النادي فقط، ولا يُرسل إلى أي مزوّد بريد أو تسويق."
-            : "A membership application goes to a Google Sheet owned by the club and contains what you typed: your name, university email, student id, major, preferred committee and message. Only the club's administrators read it, and it is sent to no mail or marketing provider."}
+            ? "طلب الانضمام والتسجيل في الفعاليات يُحفظان على Supabase، ويحتويان ما كتبتَه أنت، مثل الاسم والبريد الجامعي ورقم الطالب ورقم الهاتف والتخصص وإجاباتك. تطّلع عليهما إدارة النادي فقط، ولا يُرسلان إلى أي مزوّد بريد أو تسويق. لمنع الإرسال المزعج يحفظ الخادم بصمة مشفّرة لعنوان IP لمدة ساعة تقريبًا."
+            : "Membership applications and event registrations are stored on Supabase and contain what you typed, such as your name, university email, student id, phone number, major and answers. Only the club's administrators read them, and they are sent to no mail or marketing provider. To stop spam, the server keeps a salted hash of your IP address for about an hour."}
         </p>
         <p className="mt-4 leading-relaxed text-muted-foreground">
           {ar

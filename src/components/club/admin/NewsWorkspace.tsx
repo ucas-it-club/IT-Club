@@ -10,18 +10,16 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
-import { loadNews, signOut } from "@/lib/club/supabase";
+import { loadNews } from "@/lib/club/supabase";
 import { matchesArticleSearch } from "@/lib/club/admin-search";
 import { local, type Content } from "@/lib/club/model";
 
 export function NewsWorkspace({
   userId,
-  standalone = false,
   initialItem,
   onDirtyChange,
 }: {
   userId: string;
-  standalone?: boolean;
   initialItem?: Content | null | undefined;
   onDirtyChange?: (value: boolean) => void;
 }) {
@@ -65,16 +63,6 @@ export function NewsWorkspace({
               : "Manage news from draft to publication."}
           </p>
         </div>
-        {standalone && (
-          <BrandButton
-            variant="outline"
-            onClick={() => {
-              if (discard()) void signOut();
-            }}
-          >
-            {ar ? "تسجيل الخروج" : "Sign out"}
-          </BrandButton>
-        )}
       </div>
       {notice && <p role="status">{notice}</p>}
       {editing !== undefined ? (

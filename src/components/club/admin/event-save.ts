@@ -4,7 +4,6 @@ import {
   publicPeople,
   type EventRegistration,
 } from "@/lib/club/model";
-import { ensureEventSheet, SheetsError, submissionError } from "@/lib/club/sheets";
 import { saveEventPeople, saveEventPartners } from "@/lib/club/supabase";
 import { checkPeople, type PersonRow } from "./EventPeopleEditor";
 import { articleData, type SaveInput } from "./editor-save";
@@ -15,7 +14,6 @@ type EventOptions = EventDetails & {
   peopleState: "loading" | "ready" | "failed";
   peopleRows: PersonRow[];
   partnerIds: string[];
-  manageEventSheets: boolean;
 };
 
 export function eventData(context: Pick<SaveInput, "values" | "ar"> & EventDetails) {
@@ -56,11 +54,10 @@ export function eventData(context: Pick<SaveInput, "values" | "ar"> & EventDetai
 export async function saveEvent(
   input: SaveInput,
   options: EventOptions,
-  api = { saveEventPeople, saveEventPartners, ensureEventSheet },
+  api = { saveEventPeople, saveEventPartners },
 ) {
   const { ar, value, values, persist } = input;
-  const { status, eventRegistration, peopleState, peopleRows, partnerIds, manageEventSheets } =
-    options;
+  const { status, eventRegistration, peopleState, peopleRows, partnerIds } = options;
   const details = eventData({ ar, values, status, eventRegistration });
   if ("error" in details) return details.error;
   if (peopleState !== "ready")
@@ -73,19 +70,6 @@ export async function saveEvent(
   const id = await persist(value);
   await api.saveEventPeople(id, people);
   await api.saveEventPartners(id, partnerIds);
-  if (manageEventSheets && status === "upcoming" && eventRegistration.enabled) {
-    try {
-      await api.ensureEventSheet(id, value.title || value.title_en);
-    } catch (error) {
-      if (!(error instanceof SheetsError)) throw error;
-      return (
-        (ar
-          ? "تم حفظ الفعالية، لكن لم يتأكد إنشاء تبويب التسجيلات. "
-          : "The event was saved, but registration tab creation was not confirmed. ") +
-        submissionError(error, ar)
-      );
-    }
-  }
   value.people = publicPeople(people);
   value.partnerIds = partnerIds;
   return undefined;

@@ -8,7 +8,7 @@ import { ContentImage } from "./ContentImage";
 import { Reveal } from "./Reveal";
 import { useClub } from "./club-context";
 
-const about = {
+export const about = {
   ar: "نادٍ طلابي في الكلية الجامعية للعلوم التطبيقية، يديره طلبته.",
   en: "A student-run club at the University College of Applied Sciences.",
 };

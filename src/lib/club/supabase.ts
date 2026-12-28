@@ -571,6 +571,53 @@ export async function loadResponseForms(): Promise<ResponseForm[]> {
   }));
 }
 
+const joinFormId = "60000000-0000-4000-8000-000000000000";
+
+export async function loadJoinStatus() {
+  const [form, responses] = await Promise.all([
+    supabase().from("club_forms").select("max_responses").eq("id", joinFormId).single(),
+    supabase()
+      .from("club_form_responses")
+      .select("id", { head: true, count: "exact" })
+      .eq("form_id", joinFormId),
+  ]);
+  check(form.error);
+  check(responses.error);
+  return { limit: form.data!.max_responses as number | null, count: responses.count ?? 0 };
+}
+
+export async function saveRegistrationOpen(open: boolean) {
+  const { error } = await supabase()
+    .from("club_settings")
+    .update({ registration_open: open })
+    .eq("id", "public")
+    .select("id")
+    .single();
+  check(error);
+}
+
+export async function saveJoinLimit(limit: number) {
+  const { error } = await supabase()
+    .from("club_forms")
+    .update({ max_responses: limit })
+    .eq("id", joinFormId)
+    .select("id")
+    .single();
+  check(error);
+}
+
+export async function loadJoinApplications(offset: number, limit: number) {
+  const { data, error, count } = await supabase()
+    .from("club_form_responses")
+    .select("submittedAt:created_at", { count: "exact" })
+    .eq("form_id", joinFormId)
+    .order("created_at", { ascending: false })
+    .order("id")
+    .range(offset, offset + limit - 1);
+  check(error);
+  return { applications: (data || []) as { submittedAt: string }[], total: count ?? 0 };
+}
+
 export async function loadFormResponses(formId: string) {
   const result: FormResponse[] = [];
   for (let offset = 0; ; offset += 500) {

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
-import { club, close, hrefs, load, renderPage, text } from "./helpers/render.mjs";
+import { createElement as h } from "react";
+import { club, close, hrefs, load, render, renderPage, text } from "./helpers/render.mjs";
 
 after(close);
 
@@ -111,6 +112,17 @@ test("an upcoming event with registration offers a register button and hides the
   assert.match(markup, /<button[^>]*aria-expanded="false"[^>]*>[\s\S]*?Register for the event/);
   assert.doesNotMatch(markup, /<form/);
   assert.doesNotMatch(text(markup), /This event has ended/);
+});
+
+test("the admin preview cannot open the real registration form", async () => {
+  const { EventDetail } = await load("/src/components/club/EventDetail.tsx");
+  const button = async (preview) =>
+    (await render(h(EventDetail, { event: workshop, lang: "en", preview }), { lang: "en" })).match(
+      /<button[^>]*aria-controls="event-registration-[^>]*>/,
+    )[0];
+
+  assert.match(await button(true), / disabled=""/);
+  assert.doesNotMatch(await button(false), / disabled=""/);
 });
 
 test("an event whose date has passed says it ended once and offers no registration", async () => {

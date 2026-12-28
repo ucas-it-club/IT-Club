@@ -37,6 +37,19 @@ export const aboutStep: FormStep = {
     { kind: "study", name: "study", label: ["التخصص والسنة الدراسية", "Major and study year"] },
     { kind: "phone", name: "whatsapp", label: ["رقم الواتساب", "WhatsApp number"] },
     {
+      kind: "chips",
+      name: "skillList",
+      optional: true,
+      label: ["مهاراتك (اختياري)", "Your skills (optional)"],
+      options: [
+        ["التصميم", "التصميم", "Design"],
+        ["مونتاج الفيديو", "مونتاج الفيديو", "Video editing"],
+        ["البرمجة", "البرمجة", "Programming"],
+        ["التصوير", "التصوير", "Photography"],
+        ["التقديم", "التقديم", "Presenting"],
+      ],
+    },
+    {
       kind: "text",
       name: "email",
       label: ["البريد الجامعي", "University email"],
