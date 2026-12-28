@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import {
   CalendarDays,
   ChevronDown,
+  BookOpen,
+  ClipboardList,
   Folder,
   Handshake,
   HeartHandshake,
@@ -41,6 +43,8 @@ const icons = {
   achievements: Trophy,
   contributions: HeartHandshake,
   joinRequests: UserRoundPlus,
+  resources: BookOpen,
+  responses: ClipboardList,
   contactMessages: Mail,
   feedback: MessageSquare,
   admins: ShieldCheck,
