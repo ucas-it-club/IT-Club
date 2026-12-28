@@ -1,7 +1,10 @@
 import Papa from "papaparse";
 import { normalizeAdminSearch } from "./admin-search.ts";
 import type { FormAnswers, QuestionKind } from "./forms.ts";
+import { aboutStep } from "./committee-forms.ts";
+import { joinQuestionId } from "./join-form.ts";
 import { committeeKey } from "./member-import.ts";
+import { planImport, type ImportState } from "./member-update.ts";
 
 export type ResponseQuestion = {
   id: string;
@@ -172,5 +175,105 @@ export function memberFromAnswers(questions: ResponseQuestion[], answers: FormAn
     whatsapp: first("phone"),
     email: first("email"),
     committee: committee ?? "",
+  };
+}
+
+const joinSkills: (readonly string[])[] = aboutStep.questions.flatMap((question) =>
+  question.kind === "chips" && question.name === "skillList" ? question.options : [],
+);
+
+export function applicationRecord(
+  questions: ResponseQuestion[],
+  answers: FormAnswers,
+  state: Pick<ImportState, "skills">,
+) {
+  const found = memberFromAnswers(questions, answers);
+  const text = (field: Parameters<typeof joinQuestionId>[0]) =>
+    String(answers[joinQuestionId(field)] ?? "").trim();
+  const name = text("fullName");
+  const major = text("major");
+  const skills: string[] = [];
+  const unknownSkills: string[] = [];
+  for (const ticked of [answers[joinQuestionId("skillList")] ?? []].flat().map(String)) {
+    const names = (joinSkills.find((option) => option.includes(ticked)) ?? [ticked]).map((n) =>
+      n.trim().toLowerCase(),
+    );
+    const skill = state.skills.find((s) =>
+      [s.name, s.name_en].some((n) => n && names.includes(n.trim().toLowerCase())),
+    );
+    if (skill) skills.push(skill.name || skill.name_en);
+    else unknownSkills.push(ticked);
+  }
+  const record: Record<string, string> = {
+    ...found,
+    ...(name && { [/\p{Script=Arabic}/u.test(name) ? "name_ar" : "name_en"]: name }),
+    ...(major && { major }),
+    ...(skills.length && { skills: skills.join(";") }),
+  };
+  return { record, unknownSkills };
+}
+
+function localToday() {
+  const now = new Date();
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+}
+
+export type Kept = { field: string; stored: string; applied: string };
+
+export function forMember(record: Record<string, string>, state: ImportState) {
+  const id = record["student_id"]?.trim();
+  const member = state.members.find((m) => m.student_id === id);
+  if (!member)
+    return {
+      record: { ...record, status: "active", joined_on: localToday() } as Record<string, string>,
+      stored: {} as Record<string, string>,
+      kept: [] as Kept[],
+    };
+  const open = state.roles.find((r) => r.member_id === member.id);
+  const stored: Record<string, string> = Object.fromEntries(
+    Object.entries({
+      name_ar: member["title"],
+      name_en: member["title_en"],
+      email: member["email"],
+      major: member["major"],
+      whatsapp: state.private.find((r) => r.member_id === member.id)?.["whatsapp"],
+      committee: open ? (open.committee ?? "administrative") : member.committee,
+    }).map(([field, value]) => [field, String(value ?? "").trim()]),
+  );
+  const filled = { ...record };
+  const kept: Kept[] = [];
+  for (const [field, value] of Object.entries(stored)) {
+    const applied = record[field]?.trim() ?? "";
+    if (!value || !applied) continue;
+    delete filled[field];
+    if (applied.toLowerCase() !== value.toLowerCase()) kept.push({ field, stored: value, applied });
+  }
+  return { record: filled, stored, kept };
+}
+
+export function planApplications(
+  responses: Pick<FormResponse, "id" | "answers" | "status">[],
+  questions: ResponseQuestion[],
+  state: ImportState,
+  options: Parameters<typeof planImport>[2],
+) {
+  const waiting = responses.filter((r) => r.status !== "accepted");
+  const mapped = waiting.map((r) => {
+    const { record, unknownSkills } = applicationRecord(questions, r.answers, state);
+    return { ...forMember(record, state), unknownSkills };
+  });
+  const rows = planImport(
+    mapped.map((m) => m.record),
+    state,
+    options,
+  );
+  const ok = (i: number) =>
+    (rows[i]!.status === "new" || rows[i]!.status === "same") && !mapped[i]!.kept.length;
+  return {
+    patches: rows.filter((r) => r.status === "new").map((r) => r.patch),
+    accept: waiting.filter((_, i) => ok(i)).map((r) => r.id),
+    held: rows.filter((_, i) => !ok(i)).map((r) => r.name),
+    unknownSkills: [...new Set(mapped.flatMap((m, i) => (ok(i) ? m.unknownSkills : [])))],
   };
 }

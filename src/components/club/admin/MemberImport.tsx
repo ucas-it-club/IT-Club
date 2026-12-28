@@ -10,14 +10,36 @@ import {
   updateColumns,
   type PlannedRow,
 } from "@/lib/club/member-update";
-import {
-  importMembers,
-  loadImportState,
-  memberRecordsKey,
-  memberSkillsKey,
-} from "@/lib/club/supabase";
-import { clubPublicKey } from "@/lib/club/public-api";
+import { importMembers, loadImportState } from "@/lib/club/supabase";
+import { refreshMembers } from "@/lib/club/admin-queries";
 import { useClub } from "../club-context";
+
+export function ImportChanges({ ar, row }: { ar: boolean; row: PlannedRow }) {
+  return (
+    <ul className="ms-4">
+      {row.changes.map((change) => (
+        <li key={change.field} className="break-words">
+          <code dir="ltr">{change.field}</code>:{" "}
+          {change.from && (
+            <>
+              <del>
+                <bdi>{change.from}</bdi>
+              </del>{" "}
+            </>
+          )}
+          <bdi>{change.to}</bdi>
+        </li>
+      ))}
+      {row.replacesTitle && (
+        <li>
+          {ar
+            ? "تغيير المنصب يستبدل مسمّى البطاقة."
+            : "The position change replaces the card title."}
+        </li>
+      )}
+    </ul>
+  );
+}
 
 export function ImportPreview({ ar, rows }: { ar: boolean; rows: PlannedRow[] }) {
   const t = (pair: readonly [string, string]) => pair[ar ? 0 : 1];
@@ -48,28 +70,7 @@ export function ImportPreview({ ar, rows }: { ar: boolean; rows: PlannedRow[] })
                 {row.status === "rejected" ? (
                   <> — {row.errors.map(t).join("، ")}</>
                 ) : (
-                  <ul className="ms-4">
-                    {row.changes.map((change) => (
-                      <li key={change.field} className="break-words">
-                        <code dir="ltr">{change.field}</code>:{" "}
-                        {change.from && (
-                          <>
-                            <del>
-                              <bdi>{change.from}</bdi>
-                            </del>{" "}
-                          </>
-                        )}
-                        <bdi>{change.to}</bdi>
-                      </li>
-                    ))}
-                    {row.replacesTitle && (
-                      <li>
-                        {ar
-                          ? "تغيير المنصب يستبدل مسمّى البطاقة."
-                          : "The position change replaces the card title."}
-                      </li>
-                    )}
-                  </ul>
+                  <ImportChanges ar={ar} row={row} />
                 )}
               </li>
             ),
@@ -141,14 +142,7 @@ export function MemberImport({ ar, role }: { ar: boolean; role: string }) {
     setBusy(true);
     try {
       await importMembers(saved.map((row) => row.patch));
-      const stale = [
-        clubPublicKey,
-        memberRecordsKey,
-        memberSkillsKey,
-        ["member-private"],
-        ["member-history"],
-      ];
-      await Promise.all(stale.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+      await refreshMembers(queryClient);
       const added = saved.filter((row) => row.status === "new").length;
       setMessage(
         ar

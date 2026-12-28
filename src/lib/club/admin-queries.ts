@@ -1,4 +1,5 @@
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import { clubPublicKey } from "./public-api.ts";
 
 export const adminPolling = {
   refetchInterval: 60000,
@@ -20,6 +21,15 @@ export const registrationKey = ["dashboard-registration"] as const;
 export async function refreshClub(client: QueryClient, keys: readonly QueryKey[]) {
   await Promise.all(keys.map((queryKey) => client.invalidateQueries({ queryKey })));
 }
+
+export const refreshMembers = (client: QueryClient) =>
+  refreshClub(client, [
+    clubPublicKey,
+    ["member-records"],
+    ["member-skills"],
+    ["member-private"],
+    ["member-history"],
+  ]);
 
 export function clearAdminData(client: QueryClient) {
   for (const queryKey of [
