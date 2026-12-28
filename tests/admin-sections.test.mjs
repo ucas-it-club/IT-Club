@@ -41,7 +41,7 @@ const cases = [
     "partners achievements media",
     "partners",
   ],
-  ["media_editor", "Media committee", "لجنة الإعلام", "news", ""],
+  ["media_editor", "Media committee", "لجنة الإعلام", "news", "news"],
 ];
 
 for (const [role, title, label, sections, stats] of cases) {
@@ -54,7 +54,6 @@ for (const [role, title, label, sections, stats] of cases) {
       sections.split(" "),
     );
     assert.deepEqual(config.stats, stats ? stats.split(" ") : []);
-    assert.equal(config.standalone, role === "media_editor");
     for (const [, names] of config.tabs) assert.ok(names[0] && names[1]);
   });
 }

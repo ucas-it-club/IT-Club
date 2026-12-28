@@ -92,6 +92,10 @@ const pages = [
 ] as const;
 export type DashboardPage = AdminSections["tabs"][number][0] | (typeof pages)[number];
 export function resolvePage(value: string, tabs: AdminSections["tabs"]): DashboardPage {
+  const has = (key: string) => tabs.some(([id]) => id === key);
+  if (value === "review" && !has("joinRequests")) return "dashboard";
+  if ((value === "agenda" || value === "calendar") && !has("events")) return "dashboard";
+  if (value === "updates" && !has("news") && !has("events")) return "dashboard";
   return (
     tabs.find(([key]) => key === value)?.[0] ?? pages.find((key) => key === value) ?? "dashboard"
   );

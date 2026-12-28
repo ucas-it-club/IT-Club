@@ -27,7 +27,6 @@ import type { User } from "@supabase/supabase-js";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useClub, clubPublicKey } from "../club-context";
 import {
-  signOut,
   memberSkillsKey,
   loadMemberSkills,
   loadMemberRecords,
@@ -54,17 +53,16 @@ import {
   SelectGroup,
   SelectItem,
 } from "@/components/ui/select";
-import { Plus, LogOut, Users, CalendarDays, Newspaper, Handshake, Eye, EyeOff } from "lucide-react";
+import { Plus, Eye, EyeOff } from "lucide-react";
 import { ContentEditor } from "./ContentEditor";
 
 type WorkspaceProps = { role: string; user: User; sections: AdminSections };
 
 export function AdminWorkspace(props: WorkspaceProps) {
-  if (!props.sections.tabs.some(([id]) => id === "dashboard"))
-    return <SectionWorkspace {...props} />;
   return (
     <AdminDashboard
       user={props.user}
+      role={props.role}
       sections={props.sections}
       renderSection={(page, initialItem, onDirtyChange) => (
         <SectionWorkspace
@@ -81,20 +79,17 @@ export function AdminWorkspace(props: WorkspaceProps) {
 function SectionWorkspace({
   role,
   user,
-  sections,
-  initialPage,
+  initialPage: tab,
   initialItem,
   onDirtyChange,
 }: WorkspaceProps & {
-  initialPage?: string;
+  initialPage: string;
   initialItem?: Content | null | undefined;
-  onDirtyChange?: (value: boolean) => void;
+  onDirtyChange: (value: boolean) => void;
 }) {
   const { lang, data, settings } = useClub();
   const ar = lang === "ar";
   const queryClient = useQueryClient();
-  const { tabs, title, label, stats } = sections;
-  const locale = ar ? 0 : 1;
 
   async function deleteContent(kind: ContentCollection, id: string) {
     await removeContent(kind, id);
@@ -106,7 +101,6 @@ function SectionWorkspace({
     void refreshClub(queryClient, kind === "news" ? [clubPublicKey, newsKey] : [clubPublicKey]);
   }
 
-  const [tab, setTab] = useState<string>(initialPage ?? tabs[0][0]);
   const [memberSearch, setMemberSearch] = useState("");
   const [skillFilter, setSkillFilter] = useState<{ skill: string; level: SkillLevel }>({
     skill: "",
@@ -156,7 +150,7 @@ function SectionWorkspace({
   const setDirty = useCallback(
     (value: boolean) => {
       setLocalDirty(value);
-      onDirtyChange?.(value);
+      onDirtyChange(value);
     },
     [onDirtyChange],
   );
@@ -197,89 +191,6 @@ function SectionWorkspace({
 
   return (
     <div className="club-admin-workspace">
-      {!initialPage && (
-        <>
-          <div className="club-admin-banner mb-5 flex flex-wrap items-center justify-between gap-4 rounded-[2rem] bg-brand-gradient p-6 text-white sm:p-8">
-            <div>
-              <h1 className="text-3xl font-black">{title[locale]}</h1>
-              <p className="mt-2 break-all text-sm text-white/85">
-                {user.email} · {label[locale]}
-              </p>
-            </div>
-            <BrandButton
-              variant="outline"
-              className="border-white/30 bg-white/15 text-white hover:bg-white/25 hover:text-white"
-              onClick={() => {
-                if (!confirmDiscard()) return;
-                void signOut();
-              }}
-            >
-              <LogOut size={18} />
-              {ar ? "خروج" : "Sign out"}
-            </BrandButton>
-          </div>
-          <div className="club-admin-stats mb-5 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-            {[
-              {
-                key: "members" as const,
-                count: data.members.length,
-                label: ar ? "أعضاء الفريق" : "Team members",
-                Icon: Users,
-              },
-              {
-                key: "events" as const,
-                count: data.events.length,
-                label: ar ? "الفعاليات" : "Events",
-                Icon: CalendarDays,
-              },
-              {
-                key: "news" as const,
-                count: data.news.length,
-                label: ar ? "الأخبار" : "News",
-                Icon: Newspaper,
-              },
-              {
-                key: "partners" as const,
-                count: data.partners.length,
-                label: ar ? "الشراكات" : "Partners",
-                Icon: Handshake,
-              },
-            ]
-              .filter((item) => stats.includes(item.key))
-              .map(({ count, label, Icon }) => (
-                <div key={label} className="rounded-3xl border border-border bg-card p-5 sm:p-6">
-                  <span className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-secondary text-primary">
-                    <Icon size={21} />
-                  </span>
-                  <strong className="block text-3xl font-black text-primary">{count}</strong>
-                  <span className="mt-1 block text-sm text-muted-foreground">{label}</span>
-                </div>
-              ))}
-          </div>
-          <nav
-            aria-label={ar ? "أقسام الإدارة" : "Administration sections"}
-            className="club-admin-nav mb-5 flex flex-wrap gap-2"
-          >
-            {tabs.map(([key, names]) => (
-              <BrandButton
-                key={key}
-                size="sm"
-                variant={tab === key ? "primary" : "outline"}
-                aria-pressed={tab === key}
-                onClick={() => {
-                  if (!confirmDiscard()) return;
-                  setTab(key);
-                  setEditing(undefined);
-                  setDirty(false);
-                  setNotice("");
-                }}
-              >
-                {names[locale]}
-              </BrandButton>
-            ))}
-          </nav>
-        </>
-      )}
       <div className="club-admin-content rounded-[2rem] border border-border bg-card p-4 sm:p-6">
         {activeCollection === "events" && (
           <a
