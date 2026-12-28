@@ -1,4 +1,4 @@
-import { committees, type Content, type Pair } from "./model";
+import { committees, type CommitteeList, type Content, type Pair } from "./model";
 
 type CommitteeId = (typeof committees)[number][0];
 
@@ -18,23 +18,21 @@ const purposes: Record<CommitteeId, Pair> = {
 };
 const order = Object.keys(purposes);
 
-const committeeGroups = committees
-  .map(([id, ar, en]) => ({
-    id,
-    name: [ar, en] as const,
-    purpose: purposes[id],
-    role: [`عضو لجنة ${ar}`, `${en} committee`] as const,
-  }))
-  .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
-
-const allGroups = [
+const allGroups = (names: CommitteeList) => [
   {
     id: "board" as const,
     name: ["الهيئة الإدارية", "Board"] as const,
     purpose: ["قيادة النادي ومسؤولو اللجان.", "Club officers and committee leads."] as const,
     role: ["عضو الهيئة الإدارية", "Board member"] as const,
   },
-  ...committeeGroups,
+  ...names
+    .map(([id, ar, en]) => ({
+      id: id as CommitteeId,
+      name: [ar, en] as const,
+      purpose: purposes[id as CommitteeId],
+      role: [`عضو لجنة ${ar}`, `${en} committee`] as const,
+    }))
+    .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)),
   {
     id: "others" as const,
     name: ["أعضاء النادي", "Club members"] as const,
@@ -43,17 +41,17 @@ const allGroups = [
   },
 ];
 
-export type TeamGroup = (typeof allGroups)[number];
+export type TeamGroup = ReturnType<typeof allGroups>[number];
 
 function groupOf(member: Content): TeamGroup["id"] {
   if (member.isFounder || member.committee === "administrative") return "board";
-  return committeeGroups.find((group) => group.id === member.committee)?.id ?? "others";
+  return order.includes(member.committee ?? "") ? (member.committee as CommitteeId) : "others";
 }
 
-export function teamGroups(members: Content[]) {
+export function teamGroups(members: Content[], names: CommitteeList = committees) {
   const shown = members.filter((member) => member.showOnTeam !== false);
 
-  return allGroups.flatMap((group) => {
+  return allGroups(names).flatMap((group) => {
     const inGroup = shown.filter((member) => groupOf(member) === group.id);
     if (group.id === "board")
       inGroup.sort((a, b) => (a.displayOrder ?? 10000) - (b.displayOrder ?? 10000));

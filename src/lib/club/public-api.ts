@@ -1,4 +1,4 @@
-import type { Content, ContentCollection, EventPerson, Settings } from "./model";
+import type { CommitteeList, Content, ContentCollection, EventPerson, Settings } from "./model";
 import type { FeedbackKind } from "./feedback";
 import type { FormAnswers, PublicForm } from "./forms";
 
@@ -279,25 +279,31 @@ export async function loadPublic(f: Fetcher = fetch, callerSignal?: AbortSignal)
   const deadline = AbortSignal.timeout(8000);
   const signal = callerSignal ? AbortSignal.any([callerSignal, deadline]) : deadline;
   const meta = "id,slug,created_at,updated_at,updated_by";
-  const [members, events, news, partners, settings, people, eventPartners] = await Promise.all([
-    rows(contentTables.members, "updated_at", f, signal, `${meta},${columnList("members")}`),
-    rows(contentTables.events, "updated_at", f, signal, `${meta},${articleFields.events}`),
-    rows(contentTables.news, "updated_at", f, signal, `${meta},${articleFields.news}`),
-    rows(contentTables.partners, "updated_at", f, signal, `${meta},${columnList("partners")}`),
-    request<Row[]>(
-      `club_settings?select=${columnList("settings")}&id=eq.public&limit=1`,
-      { method: "GET", signal },
-      f,
-    ),
-    rows(
-      "club_event_people",
-      "display_order",
-      f,
-      signal,
-      "id,event_id,member_id,role,name,name_en,bio,bio_en,linkedin_url,github_url,display_order",
-    ),
-    rows("club_event_partners", "event_id", f, signal, "event_id,partner_id", "partner_id"),
-  ]);
+  const [members, events, news, partners, settings, people, eventPartners, names] =
+    await Promise.all([
+      rows(contentTables.members, "updated_at", f, signal, `${meta},${columnList("members")}`),
+      rows(contentTables.events, "updated_at", f, signal, `${meta},${articleFields.events}`),
+      rows(contentTables.news, "updated_at", f, signal, `${meta},${articleFields.news}`),
+      rows(contentTables.partners, "updated_at", f, signal, `${meta},${columnList("partners")}`),
+      request<Row[]>(
+        `club_settings?select=${columnList("settings")}&id=eq.public&limit=1`,
+        { method: "GET", signal },
+        f,
+      ),
+      rows(
+        "club_event_people",
+        "display_order",
+        f,
+        signal,
+        "id,event_id,member_id,role,name,name_en,bio,bio_en,linkedin_url,github_url,display_order",
+      ),
+      rows("club_event_partners", "event_id", f, signal, "event_id,partner_id", "partner_id"),
+      request<Row[]>(
+        "club_committees?select=id,name_ar,name_en&order=display_order",
+        { method: "GET", signal },
+        f,
+      ).catch((): Row[] => []),
+    ]);
 
   const partnersByEvent = new Map<string, string[]>();
   for (const row of eventPartners) {
@@ -365,7 +371,15 @@ export async function loadPublic(f: Fetcher = fetch, callerSignal?: AbortSignal)
       });
   }
 
-  return { data, settings: settings[0] && (fromColumns("settings", settings[0]) as Settings) };
+  const committees: CommitteeList = names.map(
+    (row) => [String(row["id"]), String(row["name_ar"]), String(row["name_en"])] as const,
+  );
+
+  return {
+    data,
+    settings: settings[0] && (fromColumns("settings", settings[0]) as Settings),
+    ...(committees.length ? { committees } : {}),
+  };
 }
 
 export async function recordClubVisit(visitId: string) {

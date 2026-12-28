@@ -138,11 +138,11 @@ function Innovate() {
 }
 
 function Advance() {
-  const { lang, data, settings } = useClub();
+  const { lang, data, settings, committees } = useClub();
   const ar = lang === "ar";
   const Arrow = ar ? ArrowLeft : ArrowRight;
   const linked = settings.teamVisible !== false;
-  const groups = teamGroups(data.members).filter((group) => group.id !== "others");
+  const groups = teamGroups(data.members, committees).filter((group) => group.id !== "others");
   if (!groups.length) return null;
   const members = groups.reduce((sum, group) => sum + group.members.length, 0);
   const board = groups.find((group) => group.id === "board")?.members.length ?? 0;

@@ -41,6 +41,7 @@ import { labels, local, pick, type Content, type ContentCollection } from "@/lib
 import { BrandButton } from "@/components/club/BrandButton";
 import { CollectionCard } from "./LayerCard";
 import { MemberImport } from "./MemberImport";
+import { CommitteeNames } from "./CommitteeNames";
 import { SkillListEditor } from "./MemberSkills";
 import { hasSkill, levelLabels, skillLevels, type SkillLevel } from "@/lib/club/skills";
 import { Input } from "@/components/ui/input";
@@ -441,6 +442,9 @@ function SectionWorkspace({
               )}
               {activeCollection === "members" && canManageAllMembers(role) && (
                 <SkillListEditor ar={ar} />
+              )}
+              {activeCollection === "members" && canManageAllMembers(role) && (
+                <CommitteeNames ar={ar} />
               )}
               {activeCollection === "members" && <MemberImport ar={ar} role={role} />}
               {activeCollection === "events" && (

@@ -24,14 +24,14 @@ import {
   type AchievementCommittee,
   type AchievementType,
 } from "@/lib/club/achievements";
-import { pick } from "@/lib/club/model";
+import { pick, type CommitteeList } from "@/lib/club/model";
+import { useClub } from "../club-context";
 
-const committeeLabels: Record<AchievementCommittee, [string, string]> = {
-  club: ["إنجاز عام للنادي", "Club-wide"],
-  media: ["الإعلام", "Media"],
-  relations: ["العلاقات العامة", "Public relations"],
-  activities: ["الأنشطة", "Activities"],
-};
+const labelsFor = (committees: CommitteeList) =>
+  ({
+    club: ["إنجاز عام للنادي", "Club-wide"],
+    ...Object.fromEntries(committees.map(([key, a, en]) => [key, [a, en]])),
+  }) as Record<AchievementCommittee, [string, string]>;
 
 const typeLabels: Record<AchievementType, [string, string]> = {
   project: ["مشروع", "Project"],
@@ -129,7 +129,8 @@ function escapeHtml(value: string) {
   );
 }
 
-function downloadWord(items: Achievement[], ar: boolean) {
+function downloadWord(items: Achievement[], ar: boolean, committees: CommitteeList) {
+  const committeeLabels = labelsFor(committees);
   const title = ar ? "سجل إنجازات نادي تكنولوجيا المعلومات" : "IT Club Achievements Register";
   const sections = items
     .map((item) => {
@@ -162,6 +163,8 @@ function downloadWord(items: Achievement[], ar: boolean) {
 }
 
 export function AchievementWorkspace({ role, ar }: { role: string; ar: boolean }) {
+  const { committees } = useClub();
+  const committeeLabels = labelsFor(committees);
   const {
     data: items = [],
     isError,
@@ -440,11 +443,11 @@ export function AchievementWorkspace({ role, ar }: { role: string; ar: boolean }
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <BrandButton variant="outline" onClick={() => downloadWord(visible, true)}>
+          <BrandButton variant="outline" onClick={() => downloadWord(visible, true, committees)}>
             <Download size={16} />
             {ar ? "Word عربي" : "Arabic Word"}
           </BrandButton>
-          <BrandButton variant="outline" onClick={() => downloadWord(visible, false)}>
+          <BrandButton variant="outline" onClick={() => downloadWord(visible, false, committees)}>
             <Download size={16} />
             {ar ? "Word إنجليزي" : "English Word"}
           </BrandButton>

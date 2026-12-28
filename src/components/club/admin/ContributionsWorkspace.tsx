@@ -21,20 +21,20 @@ import {
 import { useClub } from "@/components/club/club-context";
 import { loadContributions } from "@/lib/club/supabase";
 import { hoursByCommittee } from "@/lib/club/contribution-hours";
-import { committees, contributionRoles, inLang, pick, safeUrl } from "@/lib/club/model";
+import { contributionRoles, inLang, pick, safeUrl } from "@/lib/club/model";
 
 const roleNames: Record<string, [string, string]> = {
   presenter: ["تقديم", "Presenter"],
   organizer: ["تنظيم", "Organizer"],
   ...Object.fromEntries(contributionRoles.map(([key, a, en]) => [key, [a, en]])),
 };
-const committeeNames: Record<string, [string, string]> = {
-  administrative: ["الهيئة الإدارية", "Administrative board"],
-  ...Object.fromEntries(committees.map(([key, a, en]) => [key, [a, en]])),
-};
 
 export function ContributionsWorkspace({ ar }: { ar: boolean }) {
-  const { data } = useClub();
+  const { data, committees } = useClub();
+  const committeeNames: Record<string, [string, string]> = {
+    administrative: ["الهيئة الإدارية", "Administrative board"],
+    ...Object.fromEntries(committees.map(([key, a, en]) => [key, [a, en]])),
+  };
   const t = inLang(ar ? "ar" : "en");
   const [memberId, setMemberId] = useState("");
   const [selectedId, setSelectedId] = useState("");

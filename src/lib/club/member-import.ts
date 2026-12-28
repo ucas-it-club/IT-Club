@@ -1,5 +1,5 @@
 import Papa from "papaparse";
-import { committees } from "./model.ts";
+import { committees, type CommitteeList } from "./model.ts";
 
 export const importColumns = [
   "name_ar",
@@ -76,9 +76,11 @@ export function parseMemberCsv(text: string) {
   };
 }
 
-export const committeeKey = (value: string) => {
+export const committeeKey = (value: string, names: CommitteeList = []) => {
   const wanted = value.trim().toLowerCase();
-  return committees.find((names) => names.some((name) => name.toLowerCase() === wanted))?.[0];
+  return [...names, ...committees].find((row) =>
+    row.some((name) => name.toLowerCase() === wanted),
+  )?.[0];
 };
 const nameOk = (name: string) => name.length >= 2 && name.length <= 200;
 const emailOk = (email: string) => email.length <= 254 && /^[^@ ]+@[^@ ]+[.][^@ ]+$/.test(email);
@@ -91,6 +93,7 @@ export function checkImport(
     existing: { student_id?: string | null; email?: string | null }[];
     canManage: (committee: string) => boolean;
     whatsapp: boolean;
+    committees?: CommitteeList;
   },
 ): ImportRow[] {
   const takenIds = new Set(options.existing.map((m) => m.student_id?.trim()).filter(Boolean));
@@ -102,7 +105,7 @@ export function checkImport(
 
   return records.map((record, index) => {
     const value = (key: keyof ImportRecord) => record[key]?.trim() ?? "";
-    const committee = committeeKey(value("committee"));
+    const committee = committeeKey(value("committee"), options.committees);
     const member: ImportMember = {
       title: value("name_ar"),
       title_en: value("name_en"),

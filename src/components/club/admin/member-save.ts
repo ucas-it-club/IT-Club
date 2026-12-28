@@ -16,16 +16,22 @@ export function memberData({
   values,
   committee,
   ar,
-}: Pick<SaveInput, "values" | "ar"> & { committee: string }) {
+  original,
+}: Pick<SaveInput, "values" | "ar"> & {
+  committee: string;
+  original?: Content | null | undefined;
+}) {
   const data: Partial<Content> = {
-    role: values["role"] || "",
-    role_en: values["role_en"] || "",
     profileEnabled: values["profileEnabled"] === "on",
     showOnTeam: values["showOnTeam"] === "on",
-    committee,
+    ...(committee ? { committee } : {}),
     isFounder: committee === "administrative",
     memberStatus: memberStatuses.find((s) => s === values["memberStatus"]) ?? "active",
   };
+  for (const key of ["role", "role_en"] as const) {
+    const title = values[key] || "";
+    if (!original || title !== (original[key] ?? "")) data[key] = title;
+  }
   const branch = values["campusBranch"];
   if (branch === "male" || branch === "female") data.campusBranch = branch;
   for (const key of ["certificateName_en", "major", "joinedOn"] as const) {
@@ -62,11 +68,12 @@ export async function saveMember(
   memberRole: string,
   committee: string,
   api = { saveMemberPrivate, saveMemberSkills },
+  original?: Content | null,
 ) {
   const { ar, values, value, queryClient, persist } = input;
   if (!canManageMember(memberRole, { committee, isFounder: committee === "administrative" }))
     return ar ? "ليس لديك صلاحية لإدارة هذه اللجنة." : "You cannot manage this committee.";
-  const result = memberData({ ar, values, committee });
+  const result = memberData({ ar, values, committee, original });
   if ("error" in result) return result.error;
   Object.assign(value, result.data);
   const problem = addLinks(input, ["githubUrl", "linkedinUrl", "behanceUrl"]);
