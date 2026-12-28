@@ -45,7 +45,10 @@ test("the admin screens see the admin member list, not the public one", async ()
     data: { members: [{ id: "1", title_en: "Unlisted" }] },
   });
   const Names = () => useClub().data.members.map((member) => member.title_en);
-  const markup = await render(h(QueryClientProvider, { client }, h(AdminMembers, null, h(Names))));
+  const markup = await render(h(QueryClientProvider, { client }, h(AdminMembers, null, h(Names))), {
+    data: { members: [{ id: "2", title_en: "Public" }] },
+  });
   assert.match(text(markup), /Unlisted/);
+  assert.doesNotMatch(text(markup), /Public/);
   client.clear();
 });
