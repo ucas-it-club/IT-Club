@@ -75,7 +75,7 @@ function SiteHeader({ status }: { status: boolean }) {
   return (
     <header className="club-header sticky top-3 z-40 mx-auto w-full max-w-7xl px-3 sm:px-4">
       <div className="club-header-surface">
-        <div className="club-header-row flex items-center justify-between gap-2 px-3 py-2 sm:px-4">
+        <div className="club-header-row flex items-center justify-between gap-2 px-3 py-1.5 sm:px-4">
           <ClubLink className="club-header-brand flex shrink-0 items-center gap-2">
             <img
               src={logo}
@@ -139,7 +139,7 @@ function SiteHeader({ status }: { status: boolean }) {
               onClick={() => setOpen((value) => !value)}
               aria-expanded={open}
               aria-label={ar ? "القائمة" : "Menu"}
-              className="rounded-xl p-2 xl:hidden"
+              className="grid size-11 place-items-center rounded-xl xl:hidden"
             >
               <IconSwap on={open ? <X /> : null} off={open ? null : <Menu />} />
             </button>

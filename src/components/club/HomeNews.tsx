@@ -144,7 +144,7 @@ export function HomeStories({
         </div>
       </Reveal>
       {n > 1 && (
-        <div className="mt-3 flex items-center justify-center gap-2" dir="ltr">
+        <div className="mt-3 flex items-center justify-center sm:gap-2" dir="ltr">
           <button
             type="button"
             className="hs-btn hs-side"
@@ -154,7 +154,7 @@ export function HomeStories({
             <ChevronLeft size={20} aria-hidden="true" />
           </button>
           <div
-            className="flex items-center"
+            className="flex min-w-0 flex-wrap items-center justify-center"
             dir={ar ? "rtl" : "ltr"}
             role="group"
             aria-label={title}
