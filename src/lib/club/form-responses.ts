@@ -177,7 +177,6 @@ export function memberFromAnswers(questions: ResponseQuestion[], answers: FormAn
   };
 }
 
-/** A join application as one member import row, plus the ticked skills the club's list lacks. */
 export function applicationRecord(
   questions: ResponseQuestion[],
   answers: FormAnswers,
@@ -205,16 +204,11 @@ export function applicationRecord(
     ...(skills.length && { skills: skills.join(";") }),
     status: "active",
   };
-  // Membership starts on acceptance; an existing member keeps their date.
   if (!state.members.some((m) => m.student_id === found.student_id.trim()))
     record["joined_on"] = new Date().toLocaleDateString("en-CA");
   return { record, unknownSkills };
 }
 
-/**
- * Bulk accept. New members (and ones with nothing to change) go through; a row that would change
- * an existing member, or cannot be saved, is held so an admin reviews it on its own.
- */
 export function planApplications(
   responses: Pick<FormResponse, "id" | "answers" | "status">[],
   questions: ResponseQuestion[],

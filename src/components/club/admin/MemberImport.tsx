@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { BrandButton } from "../BrandButton";
 import { isSuperAdmin } from "@/lib/club/admin-access";
@@ -10,22 +10,9 @@ import {
   updateColumns,
   type PlannedRow,
 } from "@/lib/club/member-update";
-import {
-  importMembers,
-  loadImportState,
-  memberRecordsKey,
-  memberSkillsKey,
-} from "@/lib/club/supabase";
-import { clubPublicKey } from "@/lib/club/public-api";
+import { importMembers, loadImportState } from "@/lib/club/supabase";
+import { refreshMembers } from "@/lib/club/admin-queries";
 import { useClub } from "../club-context";
-
-/** Everything a saved member import makes stale. */
-export const refreshMembers = (queryClient: QueryClient) =>
-  Promise.all(
-    [clubPublicKey, memberRecordsKey, memberSkillsKey, ["member-private"], ["member-history"]].map(
-      (queryKey) => queryClient.invalidateQueries({ queryKey }),
-    ),
-  );
 
 export function ImportChanges({ ar, row }: { ar: boolean; row: PlannedRow }) {
   return (

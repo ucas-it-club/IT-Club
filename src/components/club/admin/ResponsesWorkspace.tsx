@@ -42,9 +42,9 @@ import {
 } from "@/lib/club/form-responses";
 import { planImport, type ImportState } from "@/lib/club/member-update";
 import { inLang, pick } from "@/lib/club/model";
-import { formResponsesKey, responseFormsKey } from "@/lib/club/admin-queries";
+import { formResponsesKey, refreshMembers, responseFormsKey } from "@/lib/club/admin-queries";
 import { useClub } from "../club-context";
-import { ImportChanges, refreshMembers } from "./MemberImport";
+import { ImportChanges } from "./MemberImport";
 import {
   importMembers,
   loadFormResponses,
@@ -569,7 +569,6 @@ function ResponsePanel({ form, ar, role }: { form: ResponseForm; ar: boolean; ro
                           hideLabel
                           value={response.status}
                           onChange={(status) => {
-                            // Accepting a join application goes through the member dialog.
                             if (form.kind === "join" && status === "accepted") {
                               setNotice("");
                               setAdding(response);
@@ -737,7 +736,6 @@ function AddMember(props: {
 }) {
   const t = inLang(props.ar ? "ar" : "en");
   const superAdmin = isSuperAdmin(props.role);
-  // Read afresh each time: the preview below is only as good as this.
   const state = useQuery({
     queryKey: ["member-import-state"],
     queryFn: () => loadImportState(superAdmin),
