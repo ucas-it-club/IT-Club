@@ -68,7 +68,7 @@ const fieldLabels: Record<string, Pair> = {
   committee: ["اللجنة", "Committee"],
   major: ["التخصص", "Major"],
   studyYear: ["السنة الدراسية", "Study year"],
-  skillList: ["المهارات", "Skills"],
+  skillList: ["المهارات المختارة", "Selected skills"],
   hasExperience: ["سبق المشاركة التطوعية", "Volunteered before"],
   portfolio: ["رابط الأعمال", "Portfolio link"],
 };
