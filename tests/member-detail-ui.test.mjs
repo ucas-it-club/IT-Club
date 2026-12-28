@@ -50,10 +50,8 @@ test("an unknown member shows content not found with a way back to the team", as
 });
 
 test("the member editor saves separate Arabic and English titles", async () => {
-  const { contentEditorStrategy } = await load(
-    "/src/components/club/admin/content-editor-strategies.ts",
-  );
-  const result = contentEditorStrategy("members").buildData({
+  const { memberData } = await load("/src/components/club/admin/member-save.ts");
+  const result = memberData({
     ar: false,
     values: { role: "نائب الرئيس", role_en: "Vice President" },
     committee: "media",
