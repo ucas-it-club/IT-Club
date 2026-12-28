@@ -1,3 +1,5 @@
+import { newsKey, refreshClub } from "@/lib/club/admin-queries";
+import { AdminDashboard } from "./AdminDashboard";
 import { cn } from "@/lib/utils";
 import { RegistrationAdmin } from "../RegistrationAdmin";
 import { sheetLinks } from "@/lib/club/sheets";
@@ -35,9 +37,9 @@ import {
 import { loadPublic } from "@/lib/club/public-api";
 import { isCollection } from "@/lib/club/page-route";
 import { matchesArticleSearch, normalizeAdminSearch } from "@/lib/club/admin-search";
-import { collections, labels, type Content, type ContentCollection } from "@/lib/club/model";
+import { labels, type Content, type ContentCollection } from "@/lib/club/model";
 import { BrandButton } from "@/components/club/BrandButton";
-import { MemberTable } from "./MemberTable";
+import { CollectionCard } from "./LayerCard";
 import { MemberImport } from "./MemberImport";
 import { SkillListEditor } from "./MemberSkills";
 import { hasSkill, levelLabels, skillLevels, type SkillLevel } from "@/lib/club/skills";
@@ -50,27 +52,41 @@ import {
   SelectGroup,
   SelectItem,
 } from "@/components/ui/select";
-import {
-  Plus,
-  LogOut,
-  Pencil,
-  Users,
-  CalendarDays,
-  Newspaper,
-  Handshake,
-  Eye,
-  EyeOff,
-} from "lucide-react";
+import { Plus, LogOut, Users, CalendarDays, Newspaper, Handshake, Eye, EyeOff } from "lucide-react";
 import { ContentEditor } from "./ContentEditor";
 
-export function AdminWorkspace({
+type WorkspaceProps = { role: string; user: User; sections: AdminSections };
+
+export function AdminWorkspace(props: WorkspaceProps) {
+  if (!props.sections.tabs.some(([id]) => id === "dashboard"))
+    return <SectionWorkspace {...props} />;
+  return (
+    <AdminDashboard
+      user={props.user}
+      sections={props.sections}
+      renderSection={(page, initialItem, onDirtyChange) => (
+        <SectionWorkspace
+          {...props}
+          initialPage={page}
+          initialItem={initialItem}
+          onDirtyChange={onDirtyChange}
+        />
+      )}
+    />
+  );
+}
+
+function SectionWorkspace({
   role,
   user,
   sections,
-}: {
-  role: string;
-  user: User;
-  sections: AdminSections;
+  initialPage,
+  initialItem,
+  onDirtyChange,
+}: WorkspaceProps & {
+  initialPage?: string;
+  initialItem?: Content | null | undefined;
+  onDirtyChange?: (value: boolean) => void;
 }) {
   const { lang, data, settings } = useClub();
   const ar = lang === "ar";
@@ -85,9 +101,10 @@ export function AdminWorkspace({
       (old) =>
         old && { ...old, data: { ...old.data, [kind]: old.data[kind].filter((c) => c.id !== id) } },
     );
+    void refreshClub(queryClient, kind === "news" ? [clubPublicKey, newsKey] : [clubPublicKey]);
   }
 
-  const [tab, setTab] = useState<string>(tabs[0][0]);
+  const [tab, setTab] = useState<string>(initialPage ?? tabs[0][0]);
   const [memberSearch, setMemberSearch] = useState("");
   const [skillFilter, setSkillFilter] = useState<{ skill: string; level: SkillLevel }>({
     skill: "",
@@ -132,8 +149,15 @@ export function AdminWorkspace({
 
   const activeCollection = isCollection(tab) ? tab : null;
 
-  const [editing, setEditing] = useState<Content | null | undefined>(undefined);
-  const [dirty, setDirty] = useState(false);
+  const [editing, setEditing] = useState<Content | null | undefined>(initialItem);
+  const [dirty, setLocalDirty] = useState(false);
+  const setDirty = useCallback(
+    (value: boolean) => {
+      setLocalDirty(value);
+      onDirtyChange?.(value);
+    },
+    [onDirtyChange],
+  );
   const confirmDiscard = () =>
     !dirty ||
     window.confirm(
@@ -171,85 +195,89 @@ export function AdminWorkspace({
 
   return (
     <div className="club-admin-workspace">
-      <div className="club-admin-banner mb-5 flex flex-wrap items-center justify-between gap-4 rounded-[2rem] bg-brand-gradient p-6 text-white sm:p-8">
-        <div>
-          <h1 className="text-3xl font-black">{title[locale]}</h1>
-          <p className="mt-2 break-all text-sm text-white/85">
-            {user.email} · {label[locale]}
-          </p>
-        </div>
-        <BrandButton
-          variant="outline"
-          className="border-white/30 bg-white/15 text-white hover:bg-white/25 hover:text-white"
-          onClick={() => {
-            if (!confirmDiscard()) return;
-            void signOut();
-          }}
-        >
-          <LogOut size={18} />
-          {ar ? "خروج" : "Sign out"}
-        </BrandButton>
-      </div>
-      <div className="club-admin-stats mb-5 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-        {[
-          {
-            key: "members" as const,
-            count: data.members.length,
-            label: ar ? "أعضاء الفريق" : "Team members",
-            Icon: Users,
-          },
-          {
-            key: "events" as const,
-            count: data.events.length,
-            label: ar ? "الفعاليات" : "Events",
-            Icon: CalendarDays,
-          },
-          {
-            key: "news" as const,
-            count: data.news.length,
-            label: ar ? "الأخبار" : "News",
-            Icon: Newspaper,
-          },
-          {
-            key: "partners" as const,
-            count: data.partners.length,
-            label: ar ? "الشراكات" : "Partners",
-            Icon: Handshake,
-          },
-        ]
-          .filter((item) => stats.includes(item.key))
-          .map(({ count, label, Icon }) => (
-            <div key={label} className="rounded-3xl border border-border bg-card p-5 sm:p-6">
-              <span className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-secondary text-primary">
-                <Icon size={21} />
-              </span>
-              <strong className="block text-3xl font-black text-primary">{count}</strong>
-              <span className="mt-1 block text-sm text-muted-foreground">{label}</span>
+      {!initialPage && (
+        <>
+          <div className="club-admin-banner mb-5 flex flex-wrap items-center justify-between gap-4 rounded-[2rem] bg-brand-gradient p-6 text-white sm:p-8">
+            <div>
+              <h1 className="text-3xl font-black">{title[locale]}</h1>
+              <p className="mt-2 break-all text-sm text-white/85">
+                {user.email} · {label[locale]}
+              </p>
             </div>
-          ))}
-      </div>
-      <nav
-        aria-label={ar ? "أقسام الإدارة" : "Administration sections"}
-        className="club-admin-nav mb-5 flex flex-wrap gap-2"
-      >
-        {tabs.map(([key, names]) => (
-          <BrandButton
-            key={key}
-            size="sm"
-            variant={tab === key ? "primary" : "outline"}
-            aria-pressed={tab === key}
-            onClick={() => {
-              if (!confirmDiscard()) return;
-              setTab(key);
-              setEditing(undefined);
-              setDirty(false);
-              setNotice("");
-            }}
+            <BrandButton
+              variant="outline"
+              className="border-white/30 bg-white/15 text-white hover:bg-white/25 hover:text-white"
+              onClick={() => {
+                if (!confirmDiscard()) return;
+                void signOut();
+              }}
+            >
+              <LogOut size={18} />
+              {ar ? "خروج" : "Sign out"}
+            </BrandButton>
+          </div>
+          <div className="club-admin-stats mb-5 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+            {[
+              {
+                key: "members" as const,
+                count: data.members.length,
+                label: ar ? "أعضاء الفريق" : "Team members",
+                Icon: Users,
+              },
+              {
+                key: "events" as const,
+                count: data.events.length,
+                label: ar ? "الفعاليات" : "Events",
+                Icon: CalendarDays,
+              },
+              {
+                key: "news" as const,
+                count: data.news.length,
+                label: ar ? "الأخبار" : "News",
+                Icon: Newspaper,
+              },
+              {
+                key: "partners" as const,
+                count: data.partners.length,
+                label: ar ? "الشراكات" : "Partners",
+                Icon: Handshake,
+              },
+            ]
+              .filter((item) => stats.includes(item.key))
+              .map(({ count, label, Icon }) => (
+                <div key={label} className="rounded-3xl border border-border bg-card p-5 sm:p-6">
+                  <span className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-secondary text-primary">
+                    <Icon size={21} />
+                  </span>
+                  <strong className="block text-3xl font-black text-primary">{count}</strong>
+                  <span className="mt-1 block text-sm text-muted-foreground">{label}</span>
+                </div>
+              ))}
+          </div>
+          <nav
+            aria-label={ar ? "أقسام الإدارة" : "Administration sections"}
+            className="club-admin-nav mb-5 flex flex-wrap gap-2"
           >
-            {names[locale]}
-          </BrandButton>
-        ))}
-      </nav>
+            {tabs.map(([key, names]) => (
+              <BrandButton
+                key={key}
+                size="sm"
+                variant={tab === key ? "primary" : "outline"}
+                aria-pressed={tab === key}
+                onClick={() => {
+                  if (!confirmDiscard()) return;
+                  setTab(key);
+                  setEditing(undefined);
+                  setDirty(false);
+                  setNotice("");
+                }}
+              >
+                {names[locale]}
+              </BrandButton>
+            ))}
+          </nav>
+        </>
+      )}
       <div className="club-admin-content rounded-[2rem] border border-border bg-card p-4 sm:p-6">
         {activeCollection === "events" && (
           <a
@@ -314,40 +342,9 @@ export function AdminWorkspace({
         )}
         {tab === "media" && <MediaLibrary />}
         {tab === "achievements" && <AchievementWorkspace role={role} ar={ar} />}
-        {tab === "dashboard" && (
-          <div className="py-4">
-            <h2 className="text-2xl font-black">
-              {ar ? "أهلًا بفريق النادي" : "Welcome to your workspace"}
-            </h2>
-            <p className="mt-2 text-muted-foreground">
-              {ar
-                ? "محتوى منظّم، وتجربة أفضل لمجتمعنا."
-                : "Keep your content organized and your community informed."}
-            </p>
-            <div className="mt-6 grid gap-4 sm:grid-cols-2">
-              {collections
-                .filter((kind) => tabs.some(([key]) => key === kind))
-                .map((kind) => (
-                  <button
-                    key={kind}
-                    className="rounded-2xl border border-border bg-background p-5 text-start"
-                    onClick={() => setTab(kind)}
-                  >
-                    <strong className="block text-lg">{labels[kind][ar ? 0 : 1]}</strong>
-                    <span className="mt-2 block text-sm text-muted-foreground">
-                      {ar ? "عرض المحتوى وإدارته" : "Browse and manage content"}
-                    </span>
-                  </button>
-                ))}
-            </div>
-            <p className="mt-3 text-muted-foreground">
-              {ar
-                ? "اختر أحد الأقسام أعلاه لإدارة محتوى النادي."
-                : "Choose a section above to manage club content."}
-            </p>
-          </div>
+        {activeCollection === "news" && canManageNews(role) && (
+          <NewsWorkspace userId={user.id} initialItem={initialItem} onDirtyChange={setDirty} />
         )}
-        {activeCollection === "news" && canManageNews(role) && <NewsWorkspace />}
         {activeCollection &&
           activeCollection !== "news" &&
           (editing !== undefined ? (
@@ -362,27 +359,46 @@ export function AdminWorkspace({
                     : "Loading…"}
               </p>
             ) : (
-              <ContentEditor
-                manageEventSheets={canManageEventSheets(role)}
-                memberRole={role}
-                key={tab + (editing?.id || "new")}
-                kind={activeCollection}
-                item={
-                  activeCollection === "members" && editing
-                    ? { ...editing, ...memberRecords.data?.[editing.id] }
-                    : editing
-                }
-                onDirtyChange={setDirty}
-                onCancel={() => {
-                  setEditing(undefined);
-                  setDirty(false);
-                }}
-                onSaved={() => {
-                  setEditing(undefined);
-                  setDirty(false);
-                  setNotice(ar ? "تم نشر المحتوى." : "Content published.");
-                }}
-              />
+              <>
+                <ContentEditor
+                  manageEventSheets={canManageEventSheets(role)}
+                  memberRole={role}
+                  key={tab + (editing?.id || "new")}
+                  kind={activeCollection}
+                  item={
+                    activeCollection === "members" && editing
+                      ? { ...editing, ...memberRecords.data?.[editing.id] }
+                      : editing
+                  }
+                  onDirtyChange={setDirty}
+                  onCancel={() => {
+                    setEditing(undefined);
+                    setDirty(false);
+                  }}
+                  onSaved={() => {
+                    setEditing(undefined);
+                    setDirty(false);
+                    setNotice(ar ? "تم نشر المحتوى." : "Content published.");
+                  }}
+                />
+                {editing && (activeCollection !== "members" || isSuperAdmin(role)) && (
+                  <div className="mt-6 flex justify-end border-t border-border pt-4">
+                    <DeleteButton
+                      label={
+                        (ar ? "حذف " : "Delete ") +
+                        (ar ? editing.title : editing.title_en || editing.title)
+                      }
+                      onDelete={() =>
+                        run(async () => {
+                          await deleteContent(activeCollection, editing.id);
+                          setDirty(false);
+                          setEditing(undefined);
+                        })
+                      }
+                    />
+                  </div>
+                )}
+              </>
             )
           ) : (
             <>
@@ -401,6 +417,7 @@ export function AdminWorkspace({
                         void run(async () => {
                           try {
                             await setTeamVisibility(nextVisible);
+                            void queryClient.invalidateQueries({ queryKey: clubPublicKey });
                             queryClient.setQueryData<Awaited<ReturnType<typeof loadPublic>>>(
                               clubPublicKey,
                               (old) =>
@@ -538,51 +555,28 @@ export function AdminWorkspace({
                   )}
                 </label>
               )}
-              {activeCollection === "members" ? (
-                <MemberTable
-                  ar={ar}
-                  members={memberItems}
-                  canDelete={isSuperAdmin(role)}
-                  onEdit={setEditing}
-                  onDelete={(id) => run(() => deleteContent("members", id))}
-                />
-              ) : (
-                <div className="space-y-3">
-                  {data[activeCollection].length === 0 && (
-                    <p>{ar ? "لا توجد عناصر بعد." : "No items yet."}</p>
-                  )}
-                  {(activeCollection === "events" ? eventItems : data[activeCollection]).map(
-                    (item) => (
-                      <article
-                        key={item.id}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-muted/50 px-5 py-4"
-                      >
-                        <div>
-                          <h3 className="break-words font-extrabold">
-                            {ar ? item.title : item.title_en}
-                          </h3>
-                          {item.date && (
-                            <p className="mt-1 text-xs text-muted-foreground">{item.date}</p>
-                          )}
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            {ar ? "آخر تعديل بواسطة" : "Last edited by"}: {item.updatedBy || "—"}
-                          </p>
-                        </div>
-                        <div className="flex gap-2">
-                          <BrandButton variant="outline" size="sm" onClick={() => setEditing(item)}>
-                            <Pencil size={16} />
-                            {ar ? "تعديل" : "Edit"}
-                          </BrandButton>
-                          <DeleteButton
-                            label={ar ? item.title : item.title_en || item.title}
-                            onDelete={() => run(() => deleteContent(activeCollection, item.id))}
-                          />
-                        </div>
-                      </article>
-                    ),
-                  )}
-                </div>
-              )}
+              <div className="layer-grid">
+                {activeCollection === "members" && !managedMembers.length && (
+                  <p>{ar ? "لا يوجد أعضاء ضمن هذه القائمة." : "No members in this list."}</p>
+                )}
+                {activeCollection !== "members" && !data[activeCollection].length && (
+                  <p>{ar ? "لا توجد عناصر بعد." : "No items yet."}</p>
+                )}
+                {(activeCollection === "members"
+                  ? memberItems
+                  : activeCollection === "events"
+                    ? eventItems
+                    : data[activeCollection]
+                ).map((item) => (
+                  <CollectionCard
+                    key={item.id}
+                    item={item}
+                    ar={ar}
+                    kind={activeCollection}
+                    open={() => setEditing(item)}
+                  />
+                ))}
+              </div>
             </>
           ))}
         {tab === "feedback" && <FeedbackWorkspace ar={ar} />}
@@ -611,7 +605,12 @@ export function AdminWorkspace({
             key={tab}
             initial={settings}
             onDirtyChange={setDirty}
-            onSave={(value) => run(() => saveSettings(value))}
+            onSave={(value) =>
+              run(async () => {
+                await saveSettings(value);
+                void queryClient.invalidateQueries({ queryKey: clubPublicKey });
+              })
+            }
           />
         )}
         {tab === "admins" && isSuperAdmin(role) && (

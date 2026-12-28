@@ -48,8 +48,6 @@ function check(error: { message: string; code?: string | undefined } | null) {
   throw new Error(error.message);
 }
 
-export const changed = () => window.dispatchEvent(new Event("club-data-changed"));
-
 type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
 type Row = Record<string, JsonValue>;
@@ -79,61 +77,6 @@ async function rows(table: string, order = "id", tie = "id", fields = "*") {
   }
 
   return result;
-}
-
-export function watchQuery<T>(
-  load: () => Promise<T>,
-  next: (value: T) => void,
-  fail: (error: Error) => void,
-  interval = 60000,
-) {
-  let active = true,
-    running = false,
-    again = false;
-
-  async function refresh() {
-    if (!active) return;
-
-    if (running) {
-      again = true;
-
-      return;
-    }
-
-    running = true;
-
-    try {
-      const value = await load();
-
-      if (active) next(value);
-    } catch (error) {
-      if (active) fail(error instanceof Error ? error : new Error("Request failed"));
-    } finally {
-      running = false;
-
-      if (again) {
-        again = false;
-        void refresh();
-      }
-    }
-  }
-
-  const visible = () => {
-    if (document.visibilityState === "visible") void refresh();
-  };
-
-  const changedHandler = () => void refresh();
-  void refresh();
-  const timer = window.setInterval(visible, interval);
-  window.addEventListener("club-data-changed", changedHandler);
-  document.addEventListener("visibilitychange", visible);
-
-  return () => {
-    active = false;
-    window.clearInterval(timer);
-    window.removeEventListener("club-data-changed", changedHandler);
-    document.removeEventListener("visibilitychange", visible);
-  };
 }
 
 export async function saveContent(
@@ -168,7 +111,6 @@ export async function saveContent(
     });
     check(moved.error);
     if (!moved.data) throw new Error("The moved article was not returned");
-    changed();
     return String(moved.data);
   }
 
@@ -180,7 +122,6 @@ export async function saveContent(
 
   check(result.error);
   if (!result.data) throw new Error("The saved content was not returned");
-  changed();
   return String(result.data.id);
 }
 
@@ -232,7 +173,6 @@ export async function loadMemberIdentities() {
 export async function importMembers(members: ImportMember[]) {
   const { error } = await supabase().rpc("club_import_members", { members });
   check(error);
-  changed();
 }
 
 export const memberRecordsKey = ["member-records"] as const;
@@ -309,7 +249,6 @@ export async function saveEventPeople(eventId: string, people: EventPerson[]) {
   });
 
   check(error);
-  changed();
 }
 
 const contributionFields =
@@ -360,7 +299,6 @@ export async function saveEventPartners(eventId: string, partnerIds: string[]) {
   });
 
   check(error);
-  changed();
 }
 
 export async function removeContent(kind: ContentCollection, id: string) {
@@ -372,7 +310,6 @@ export async function removeContent(kind: ContentCollection, id: string) {
     .single();
 
   check(error);
-  changed();
 }
 
 export async function saveSettings(data: Settings) {
@@ -380,14 +317,12 @@ export async function saveSettings(data: Settings) {
     .from("club_settings")
     .upsert({ id: "public", ...toColumns("settings", data) });
   check(error);
-  changed();
 }
 
 export async function setTeamVisibility(visible: boolean) {
   const result = await supabase().rpc("club_set_team_visibility", { is_visible: visible });
   check(result.error);
   if (result.data !== visible) throw new Error("The saved team visibility was not returned");
-  changed();
   return visible;
 }
 
@@ -417,7 +352,6 @@ export async function signIn(email: string, password: string) {
 export async function signOut() {
   const { error } = await supabase().auth.signOut();
   check(error);
-  changed();
 }
 
 export async function loadRole(id: string) {
@@ -462,7 +396,6 @@ export async function createAdminAccount(
   });
   check(error);
   if (!data?.created) throw new Error(data?.error || "Account creation failed");
-  changed();
 }
 
 export async function saveAdmin(
@@ -479,7 +412,6 @@ export async function saveAdmin(
   const { error } = await supabase().from("club_admins").upsert({ id, name, email, role });
 
   check(error);
-  changed();
 }
 
 export async function removeAdmin(id: string) {
@@ -488,7 +420,6 @@ export async function removeAdmin(id: string) {
   });
   check(error);
   if (!data?.deleted || data.id !== id) throw new Error(data?.error || "Account deletion failed");
-  changed();
 }
 
 export type MediaAsset = {
@@ -581,8 +512,6 @@ export async function uploadImage(file: File) {
     check(record.error);
   }
 
-  changed();
-
   return bucket.getPublicUrl(path).data.publicUrl;
 }
 
@@ -597,26 +526,30 @@ export async function renameMedia(id: string, name: string) {
     .single();
 
   check(error);
-  changed();
 }
 
 export async function deleteMedia(id: string) {
-  try {
-    const { data, error } = await supabase().functions.invoke("delete-media", {
-      body: { assetId: id },
-    });
-    if (error) {
-      let message = error.message;
-      if ("context" in error && error.context instanceof Response) {
-        const detail = await error.context.json().catch(() => null);
-        if (detail && typeof detail.error === "string") message = detail.error;
-      }
-      throw new Error(message);
+  const { data, error } = await supabase().functions.invoke("delete-media", {
+    body: { assetId: id },
+  });
+  if (error) {
+    let message = error.message;
+    if ("context" in error && error.context instanceof Response) {
+      const detail = await error.context.json().catch(() => null);
+      if (detail && typeof detail.error === "string") message = detail.error;
     }
-    if (!data?.deleted) throw new Error("The image could not be deleted. Please retry.");
-  } finally {
-    changed();
+    throw new Error(message);
   }
+  if (!data?.deleted) throw new Error("The image could not be deleted. Please retry.");
+}
+
+export async function loadNewFeedbackCount() {
+  const { count, error } = await supabase()
+    .from("club_feedback")
+    .select("id", { head: true, count: "exact" })
+    .eq("status", "new");
+  check(error);
+  return count ?? 0;
 }
 
 export async function loadFeedback() {

@@ -19,3 +19,8 @@ export function canManageMember(role: string, member: { committee?: string; isFo
     ? member.committee === "media" || member.committee === "relations"
     : role === "events_editor" && member.committee === "activities";
 }
+
+export function validAccessReason(reason: string) {
+  const length = Array.from(reason.trim()).length;
+  return length >= 10 && length <= 1000;
+}

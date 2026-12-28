@@ -1,47 +1,50 @@
 import { mediaTitle } from "@/lib/club/admin-sections";
-import { useCallback, useEffect, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { ContentEditor } from "./ContentEditor";
-import { useClub, clubPublicKey } from "../club-context";
+import { useCallback, useState } from "react";
+import { adminPolling, newsKey } from "@/lib/club/admin-queries";
+import { useQuery } from "@tanstack/react-query";
+import { CollectionCard } from "./LayerCard";
+import { NewsEditor } from "./NewsEditor";
+import { useClub } from "../club-context";
 import { BrandButton } from "../BrandButton";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
-import { loadNews, signOut, watchQuery } from "@/lib/club/supabase";
+import { loadNews, signOut } from "@/lib/club/supabase";
 import { matchesArticleSearch } from "@/lib/club/admin-search";
 import type { Content } from "@/lib/club/model";
 
-export function NewsWorkspace({ standalone = false }: { standalone?: boolean }) {
+export function NewsWorkspace({
+  userId,
+  standalone = false,
+  initialItem,
+  onDirtyChange,
+}: {
+  userId: string;
+  standalone?: boolean;
+  initialItem?: Content | null | undefined;
+  onDirtyChange?: (value: boolean) => void;
+}) {
   const { lang } = useClub();
   const ar = lang === "ar";
-  const queryClient = useQueryClient();
-  const [items, setItems] = useState<Content[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const {
+    data: items = [],
+    isPending: loading,
+    isError: error,
+    refetch,
+  } = useQuery({ ...adminPolling, queryKey: [...newsKey, userId], queryFn: loadNews });
   const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
-  const [editing, setEditing] = useState<Content | null>();
-  const [dirty, setDirty] = useState(false);
-  const [retry, setRetry] = useState(0);
-  useEffect(
-    () =>
-      watchQuery(
-        loadNews,
-        (rows) => {
-          setItems(rows);
-          setLoading(false);
-          setError(false);
-        },
-        () => {
-          setError(true);
-          setLoading(false);
-        },
-      ),
-    [retry],
+  const [editing, setEditing] = useState<Content | null | undefined>(initialItem);
+  const [dirty, setLocalDirty] = useState(false);
+  const setDirty = useCallback(
+    (value: boolean) => {
+      setLocalDirty(value);
+      onDirtyChange?.(value);
+    },
+    [onDirtyChange],
   );
-  const onDirty = useCallback((value: boolean) => setDirty(value), []);
   const discard = () =>
     !dirty || window.confirm(ar ? "تجاهل التعديلات غير المحفوظة؟" : "Discard unsaved changes?");
   const visible = items.filter(
@@ -75,11 +78,10 @@ export function NewsWorkspace({ standalone = false }: { standalone?: boolean }) 
       </div>
       {notice && <p role="status">{notice}</p>}
       {editing !== undefined ? (
-        <ContentEditor
+        <NewsEditor
           key={editing?.id || "new-news"}
-          kind="news"
           item={editing}
-          onDirtyChange={onDirty}
+          onDirtyChange={setDirty}
           onCancel={() => {
             if (discard()) {
               setEditing(undefined);
@@ -94,7 +96,6 @@ export function NewsWorkspace({ standalone = false }: { standalone?: boolean }) 
                 ? "تم حفظ الخبر بحالة النشر المحددة."
                 : "News saved with the selected publication status.",
             );
-            void queryClient.invalidateQueries({ queryKey: clubPublicKey });
           }}
         />
       ) : (
@@ -107,7 +108,7 @@ export function NewsWorkspace({ standalone = false }: { standalone?: boolean }) 
             <Alert variant="destructive">
               <AlertDescription>
                 {ar ? "تعذر تحميل الأخبار. أعد المحاولة." : "Could not load news. Please retry."}
-                <BrandButton variant="outline" onClick={() => setRetry((n) => n + 1)}>
+                <BrandButton variant="outline" onClick={() => void refetch()}>
                   {ar ? "إعادة المحاولة" : "Retry"}
                 </BrandButton>
               </AlertDescription>
@@ -157,28 +158,15 @@ export function NewsWorkspace({ standalone = false }: { standalone?: boolean }) 
                     : "No matching news. You can add a new draft."}
                 </p>
               )}
-              <div className="flex flex-col gap-3">
+              <div className="layer-grid">
                 {visible.map((item) => (
-                  <article
+                  <CollectionCard
                     key={item.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border p-5"
-                  >
-                    <div>
-                      <h2 className="font-bold">{ar ? item.title : item.title_en}</h2>
-                      <Badge variant="outline">
-                        {item.publicationStatus === "published"
-                          ? ar
-                            ? "منشور"
-                            : "Published"
-                          : ar
-                            ? "مسودة"
-                            : "Draft"}
-                      </Badge>
-                    </div>
-                    <BrandButton variant="outline" onClick={() => setEditing(item)}>
-                      {ar ? "تحرير ومعاينة" : "Edit and preview"}
-                    </BrandButton>
-                  </article>
+                    ar={ar}
+                    item={item}
+                    kind="news"
+                    open={() => setEditing(item)}
+                  />
                 ))}
               </div>
             </>

@@ -2,6 +2,8 @@ import type { Content, ContentCollection, EventPerson, Settings } from "./model"
 import type { FeedbackKind } from "./feedback";
 import type { FormAnswers, PublicForm } from "./forms";
 
+export const clubPublicKey = ["club-public"] as const;
+
 export const url = import.meta.env.VITE_SUPABASE_URL || "https://jxweaxenswbjpxxjmihb.supabase.co";
 
 export const key =
