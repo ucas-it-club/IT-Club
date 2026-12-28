@@ -81,12 +81,31 @@ async function rows(table: string, order = "id", tie = "id", fields = "*") {
   return result;
 }
 
+export type EventLinks = { people: EventPerson[]; partnerIds: string[] };
+
+const personRow = (person: EventPerson) => ({
+  id: person.id ?? null,
+  role: person.role,
+  member_id: person.memberId ?? null,
+  name: person.name ?? null,
+  name_en: person.name_en ?? null,
+  bio: person.bio ?? null,
+  bio_en: person.bio_en ?? null,
+  linkedin_url: person.linkedinUrl ?? null,
+  github_url: person.githubUrl ?? null,
+  details: person.details ?? null,
+  hours: person.hours ?? null,
+  proof_url: person.proofUrl ?? null,
+  show_on_event_page: person.showOnEventPage ?? null,
+});
+
 export async function saveContent(
   kind: ContentCollection,
   value: Omit<Content, "id">,
   id?: string,
   originalKind: ContentCollection = kind,
   slug?: string | null,
+  links?: EventLinks,
 ) {
   if (kind !== originalKind && ![kind, originalKind].every((x) => x === "events" || x === "news")) {
     throw new Error("Invalid content type change");
@@ -114,6 +133,18 @@ export async function saveContent(
     check(moved.error);
     if (!moved.data) throw new Error("The moved article was not returned");
     return String(moved.data);
+  }
+
+  if (links) {
+    const saved = await supabase().rpc("club_save_event", {
+      target_event: id ?? null,
+      event_row: values,
+      people: links.people.map(personRow),
+      partner_ids: links.partnerIds,
+    });
+    check(saved.error);
+    if (!saved.data) throw new Error("The saved content was not returned");
+    return String(saved.data);
   }
 
   const table = contentTables[kind];
@@ -232,29 +263,6 @@ export async function deleteSkill(id: string) {
   check(error);
 }
 
-export async function saveEventPeople(eventId: string, people: EventPerson[]) {
-  const { error } = await supabase().rpc("club_save_event_people", {
-    target_event: eventId,
-    people: people.map((person) => ({
-      id: person.id ?? null,
-      role: person.role,
-      member_id: person.memberId ?? null,
-      name: person.name ?? null,
-      name_en: person.name_en ?? null,
-      bio: person.bio ?? null,
-      bio_en: person.bio_en ?? null,
-      linkedin_url: person.linkedinUrl ?? null,
-      github_url: person.githubUrl ?? null,
-      details: person.details ?? null,
-      hours: person.hours ?? null,
-      proof_url: person.proofUrl ?? null,
-      show_on_event_page: person.showOnEventPage ?? null,
-    })),
-  });
-
-  check(error);
-}
-
 const contributionFields =
   "id,event_id,member_id,role,name,name_en,bio,bio_en,linkedin_url,github_url,details,hours,proof_url,approved_by,show_on_event_page,display_order";
 
@@ -294,15 +302,6 @@ export async function loadEventContributions(eventId: string): Promise<EventPers
 
 export async function loadContributions() {
   return (await rows("club_event_people", "event_id", "id", contributionFields)).map(contribution);
-}
-
-export async function saveEventPartners(eventId: string, partnerIds: string[]) {
-  const { error } = await supabase().rpc("club_save_event_partners", {
-    target_event: eventId,
-    partner_ids: partnerIds,
-  });
-
-  check(error);
 }
 
 export async function removeContent(kind: ContentCollection, id: string) {

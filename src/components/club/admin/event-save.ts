@@ -4,7 +4,6 @@ import {
   publicPeople,
   type EventRegistration,
 } from "@/lib/club/model";
-import { saveEventPeople, saveEventPartners } from "@/lib/club/supabase";
 import { checkPeople, type PersonRow } from "./EventPeopleEditor";
 import { articleData, type SaveInput } from "./editor-save";
 
@@ -51,11 +50,7 @@ export function eventData(context: Pick<SaveInput, "values" | "ar"> & EventDetai
   };
 }
 
-export async function saveEvent(
-  input: SaveInput,
-  options: EventOptions,
-  api = { saveEventPeople, saveEventPartners },
-) {
+export async function saveEvent(input: SaveInput, options: EventOptions) {
   const { ar, value, values, persist } = input;
   const { status, eventRegistration, peopleState, peopleRows, partnerIds } = options;
   const details = eventData({ ar, values, status, eventRegistration });
@@ -67,9 +62,7 @@ export async function saveEvent(
   const people = checkPeople(peopleRows, ar);
   if (typeof people === "string") return people;
   Object.assign(value, details.data);
-  const id = await persist(value);
-  await api.saveEventPeople(id, people);
-  await api.saveEventPartners(id, partnerIds);
+  await persist(value, { people, partnerIds });
   value.people = publicPeople(people);
   value.partnerIds = partnerIds;
   return undefined;

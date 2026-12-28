@@ -17,8 +17,8 @@ function fixture(values = {}) {
       images: ["cover"],
     },
     queryClient: new QueryClient(),
-    persist: async (value) => {
-      calls.push(["save", value]);
+    persist: async (value, links) => {
+      calls.push(["save", value, links]);
       return "id";
     },
   };
@@ -91,17 +91,13 @@ test("event save requires loaded people before writing", async () => {
     peopleRows: [],
     partnerIds: ["partner"],
   };
-  const api = {
-    saveEventPeople: async (...args) => calls.push(["people", ...args]),
-    saveEventPartners: async (...args) => calls.push(["partners", ...args]),
-  };
-  assert.match(await saveEvent(input, options, api), /not loaded/);
+  assert.match(await saveEvent(input, options), /not loaded/);
   assert.equal(calls.length, 0);
   options.peopleState = "ready";
-  await saveEvent(input, options, api);
+  await saveEvent(input, options);
+  assert.equal(calls.length, 1, "one write for the event, its people and its partners");
   assert.equal(calls[0][1].durationMinutes, 90);
-  assert.deepEqual(calls[1], ["people", "id", []]);
-  assert.deepEqual(calls[2], ["partners", "id", ["partner"]]);
+  assert.deepEqual(calls[0][2], { people: [], partnerIds: ["partner"] });
 });
 test("committee roles preserve member restrictions and cannot write private fields", async () => {
   const { saveMember } = await editor("member-save");
@@ -144,19 +140,16 @@ test("event contributions are checked before writing", async () => {
       peopleRows: [{ key: 1, name: "Speaker", role: "presenter" }],
       partnerIds: [],
     };
-    const api = {
-      saveEventPeople: async (id, people) => calls.push(people),
-      saveEventPartners: async () => {},
-    };
-    assert.match(await saveEvent(input, options, api), /bio/);
+    assert.match(await saveEvent(input, options), /bio/);
     assert.equal(calls.length, 0);
     options.peopleRows[0].bio = "A short bio";
     options.peopleRows.push({ key: 2, name: "Organizer", role: "organizer", memberId: "member" });
-    await saveEvent(input, options, api);
+    await saveEvent(input, options);
+    const { people } = calls[0][2];
     assert.deepEqual(
-      calls[1].map((person) => person.role),
+      people.map((person) => person.role),
       ["presenter", "organizer"],
     );
-    assert.equal(calls[1][0].key, undefined);
+    assert.equal(people[0].key, undefined);
   }
 });

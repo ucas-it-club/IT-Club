@@ -1,12 +1,13 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { safeUrl, type Content } from "@/lib/club/model";
+import type { EventLinks } from "@/lib/club/supabase";
 
 export type SaveInput = {
   ar: boolean;
   values: Record<string, string>;
   value: Omit<Content, "id">;
   queryClient: QueryClient;
-  persist: (value: Omit<Content, "id">) => Promise<string>;
+  persist: (value: Omit<Content, "id">, links?: EventLinks) => Promise<string>;
 };
 
 export function addLinks(

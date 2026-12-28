@@ -132,8 +132,8 @@ export function EditorForm({
         values,
         value,
         queryClient,
-        persist: async (payload) => {
-          const id = await saveContent(kind, payload, savedItemId, kind, typedSlug || null);
+        persist: async (payload, links) => {
+          const id = await saveContent(kind, payload, savedItemId, kind, typedSlug || null, links);
           saved = true;
           setSavedItemId(id);
           return id;
