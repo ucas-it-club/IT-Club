@@ -370,7 +370,7 @@
     --lift: 4.5rem;
   }
 }
-.club-peek:is([data-out], :hover, :focus-visible) {
+.club-peek:is([data-out], :hover, :has(:focus-visible)) {
   translate: none;
 }
 .club-peek .club-join-bubble {
@@ -380,7 +380,7 @@
     opacity var(--dur-enter) var(--ease-out),
     scale var(--dur-enter) var(--ease-out);
 }
-.club-peek:is([data-out], :hover, :focus-visible) .club-join-bubble {
+.club-peek:is([data-out], :hover, :has(:focus-visible)) .club-join-bubble {
   opacity: 1;
   scale: 1;
   transition-delay: 300ms;
@@ -396,6 +396,9 @@
   .club-peek img,
   .club-peek .club-join-bubble::after {
     display: none;
+  }
+  .club-peek .club-peek-dismiss {
+    width: 100%;
   }
   .club-peek .club-join-bubble {
     writing-mode: vertical-rl;

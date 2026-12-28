@@ -1,6 +1,15 @@
-import { expect, test, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+test.skip(
+  readFileSync("src/components/club/ClubSite.tsx", "utf8").includes(
+    "showFloatingJoin: boolean = false",
+  ),
+  "the mascot is switched off in ClubSite",
+);
 
 const phone = { width: 375, height: 812 };
+const join = (peek: Locator) => peek.getByRole("link");
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -22,10 +31,13 @@ async function mascot(page: Page) {
   await page.clock.resume();
   const link = page.locator(".club-peek");
   await expect(async () => {
-    await page.evaluate(() => window.dispatchEvent(new Event("club-data-changed")));
+    await page.clock.fastForward(61_000);
     await expect(link).toBeAttached({ timeout: 1000 });
   }).toPass({ timeout: 60_000 });
   await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+  await page.addStyleTag({
+    content: "#club-main > *, .club-site footer > * { visibility: hidden }",
+  });
   return link;
 }
 
@@ -75,10 +87,10 @@ test("the keyboard brings it in and reaches the join page", async ({ page }) => 
 
   for (let i = 0; i < 80; i++) {
     await page.keyboard.press("Tab");
-    if (await link.evaluate((el) => el === document.activeElement)) break;
+    if (await join(link).evaluate((el) => el === document.activeElement)) break;
   }
 
-  await expect(link).toBeFocused();
+  await expect(join(link)).toBeFocused();
   await expect(link).toBeInViewport({ ratio: 1 });
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/en\/join$/);
@@ -95,7 +107,7 @@ test("on a phone in Arabic it is small, sits at the right and reaches the join p
   const box = (await link.boundingBox())!;
   expect(box.x + box.width / 2).toBeGreaterThan(phone.width / 2);
   expect((await link.locator("img").boundingBox())!.height).toBeLessThanOrEqual(64);
-  await expect(link).toHaveAccessibleName("انضم إلينا");
+  await expect(join(link)).toHaveAccessibleName("انضم إلينا");
 
   await link.click();
   await expect(page).toHaveURL(/\/join$/);
@@ -114,7 +126,8 @@ for (const [name, tag, classes] of [
         const action = document.createElement(tag!);
         action.id = "in-the-way";
         action.className = classes!;
-        action.style.cssText = "position:fixed;left:0;bottom:0;width:100%;height:4rem";
+        action.style.cssText =
+          "visibility:visible;position:fixed;left:0;bottom:0;width:100%;height:4rem";
         document.getElementById("club-main")!.append(action);
       },
       [tag, classes],
@@ -175,4 +188,48 @@ test("reduced motion shows a small still tab at the screen edge", async ({ page 
 
   await link.click();
   await expect(page).toHaveURL(/\/en\/join$/);
+});
+
+for (const [path, name] of [
+  ["/about", "إخفاء زر الانضمام"],
+  ["/en/about", "Dismiss the join button"],
+] as const)
+  test(`can be dismissed from the keyboard at ${path} and stays dismissed`, async ({ page }) => {
+    await page.setViewportSize(phone);
+    const link = await open(page, path);
+    const dismiss = link.getByRole("button", { name });
+
+    await dismiss.focus();
+    await expect(link).toBeInViewport({ ratio: 1 });
+    const box = (await dismiss.boundingBox())!;
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+
+    await page.keyboard.press("Enter");
+    await expect(link).not.toBeAttached();
+    await expect(page.locator("#club-main")).toBeFocused();
+
+    await page.reload();
+    await page.clock.fastForward(61_000);
+    await page.clock.runFor(10_000);
+    await expect(link).not.toBeAttached();
+  });
+
+test("waits instead of covering text", async ({ page }) => {
+  await page.setViewportSize(phone);
+  const link = await open(page, "/en/about");
+  await page.addStyleTag({ content: "#club-main { animation: none !important }" });
+  await page.evaluate(() => {
+    const text = document.createElement("p");
+    text.id = "in-the-way";
+    text.textContent = "words ".repeat(60);
+    text.style.cssText = "position:fixed;left:0;bottom:0;width:100%;margin:0;visibility:visible";
+    document.getElementById("club-main")!.append(text);
+  });
+
+  await page.clock.runFor(10_000);
+  await expect(link).not.toBeInViewport();
+
+  await page.evaluate(() => document.getElementById("in-the-way")!.remove());
+  await page.clock.runFor(4100);
+  await expect(link).toBeInViewport({ ratio: 1 });
 });

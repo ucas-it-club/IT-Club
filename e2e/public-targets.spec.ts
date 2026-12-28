@@ -28,7 +28,6 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
-// The page is rendered on the server with live data; the mocks arrive with the minute refetch.
 async function open(page: Page, path: string) {
   await page.clock.install();
   await page.goto(path);
@@ -46,7 +45,6 @@ async function expectTargets(targets: Locator) {
   }
 }
 
-// Home swaps to swipe rows below 1024px, so only /events has arrows on a phone.
 for (const [path, width] of [
   ["/events", 320],
   ["/events", 390],
@@ -70,7 +68,6 @@ for (const [path, width] of [
     for (const section of await page.locator("section:has(.hs-stage)").all()) {
       await section.locator(".hs-side").first().scrollIntoViewIfNeeded();
       await expect(section.locator(".hs-stage img:visible").first()).toBeVisible();
-      // Polled: cards rest a little lower, still transparent, until their reveal has run.
       await expect
         .poll(() =>
           section.evaluate((el) => {
