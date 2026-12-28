@@ -11,7 +11,7 @@ import { ContentImage } from "./ContentImage";
 import { Reveal } from "./Reveal";
 import { SectionHeading } from "./SectionHeading";
 import { slideCards } from "@/lib/club/card-slide";
-import { storyMark } from "@/lib/club/story-slider";
+import { storyCards, storyMark } from "@/lib/club/story-slider";
 
 const badges = {
   upcoming: { className: "bg-primary text-primary-foreground", label: ["قادمة", "Upcoming"] },
@@ -25,7 +25,7 @@ export function topNews(news: Content[]) {
         Number(b.featured === true) - Number(a.featured === true) ||
         (b.date || "").localeCompare(a.date || ""),
     )
-    .slice(0, 5);
+    .slice(0, storyCards);
 }
 
 export function HomeNews() {
@@ -211,7 +211,7 @@ function Story({
   return (
     <ClubLink
       path={itemPage(kind, item, data)}
-      className="image-outline group relative block overflow-hidden rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      className="story-card image-outline group relative block overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     >
       <ContentImage
         src={contentImageUrls(item)[0]}

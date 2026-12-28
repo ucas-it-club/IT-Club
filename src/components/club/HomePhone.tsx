@@ -42,7 +42,7 @@ function Card({ item, kind }: { item: Content; kind: "events" | "news" }) {
   return (
     <ClubLink
       path={itemPage(kind, item, data)}
-      className="image-outline group relative block overflow-hidden rounded-lg bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      className="story-card image-outline group relative block overflow-hidden bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     >
       <ContentImage
         src={contentImageUrls(item)[0]}
