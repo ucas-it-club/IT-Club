@@ -74,7 +74,7 @@ export function SiteFooter() {
           </ul>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-x-6 text-sm text-muted-foreground lg:mt-6">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 text-sm text-[color-mix(in_oklab,var(--muted-foreground),var(--foreground)_20%)] lg:mt-6">
           <div className="flex flex-wrap items-center gap-x-4">
             <p>© {new Date().getFullYear()}</p>
             <Link to={hrefOf(lang, "privacy")} className={item}>

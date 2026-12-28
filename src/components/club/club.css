@@ -67,8 +67,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 40px;
-  height: 40px;
+  min-width: 44px;
+  height: 44px;
   padding-inline: 8px;
   border-radius: 8px;
   color: var(--foreground);
@@ -370,7 +370,7 @@
     --lift: 4.5rem;
   }
 }
-.club-peek:is([data-out], :hover, :focus-visible) {
+.club-peek:is([data-out], :hover, :has(:focus-visible)) {
   translate: none;
 }
 .club-peek .club-join-bubble {
@@ -380,7 +380,7 @@
     opacity var(--dur-enter) var(--ease-out),
     scale var(--dur-enter) var(--ease-out);
 }
-.club-peek:is([data-out], :hover, :focus-visible) .club-join-bubble {
+.club-peek:is([data-out], :hover, :has(:focus-visible)) .club-join-bubble {
   opacity: 1;
   scale: 1;
   transition-delay: 300ms;
@@ -396,6 +396,10 @@
   .club-peek img,
   .club-peek .club-join-bubble::after {
     display: none;
+  }
+  .club-peek .club-peek-dismiss {
+    width: 1.5rem;
+    align-self: flex-start;
   }
   .club-peek .club-join-bubble {
     writing-mode: vertical-rl;

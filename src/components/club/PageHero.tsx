@@ -16,7 +16,7 @@ export function PageHero({
   const { lang } = useClub();
 
   return (
-    <header className="page-hero">
+    <div className="page-hero">
       <div className="page-title" dir="ltr">
         <img src={bracketLeft} alt="" width={151} height={265} />
         <h1 id={titleId} dir={lang === "ar" ? "rtl" : "ltr"}>
@@ -25,6 +25,6 @@ export function PageHero({
         <img src={bracketRight} alt="" width={148} height={254} />
       </div>
       {intro && <p>{intro}</p>}
-    </header>
+    </div>
   );
 }
