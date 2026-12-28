@@ -59,7 +59,11 @@ function roles(cell) {
     });
 }
 
-const phone = (value) => (/^97[02]\d+$/.test(value) ? `+${value}` : value);
+const phone = (value) => (/^[1-9]\d{7,15}$/.test(value) ? `+${value}` : value);
+const realDate = (text) => {
+  const day = text.slice(0, 10);
+  return !Number.isNaN(Date.parse(text)) && new Date(day).toISOString().startsWith(day);
+};
 const committeeKey = (value) => committeeNames.find(([, name]) => name === value)?.[0] ?? value;
 
 function layout(header) {
@@ -85,6 +89,7 @@ function application(cell) {
     roles: roles(cell("المجالات")),
   };
   for (const [field, column] of Object.entries(applyColumns)) data[field] = cell(column);
+  data.contribution ||= cell("مساهمة المتقدم");
   data.hasExperience = { نعم: "yes", لا: "no" }[data.hasExperience] ?? data.hasExperience;
   for (const field of ["commitment", "hours"]) data[field] = choice(field, data[field]);
   return joinAnswers(data);
@@ -129,7 +134,7 @@ export function readSheets(files) {
       if (!uuid.test(id)) return errors.push(`${at}: the request id is missing or not a UUID`);
       if (
         !/^\d{4}-\d\d-\d\d( \d\d:\d\d|T\d\d:\d\d:\d\d(\.\d+)?Z)$/.test(created) ||
-        Number.isNaN(Date.parse(created))
+        !realDate(created)
       )
         return errors.push(`${at} (${id}): unreadable date`);
       if (seen.has(id)) {
@@ -209,7 +214,7 @@ begin
         array['ألتزم بالحضور في موعد الفعالية'], coalesce(i.attendance, false))
     ) k(kind, label, label_en, options, used)
     where i.event is not null and k.used and not exists (
-      select 1 from public.club_form_questions q where q.form_id = i.form_id and q.kind = k.kind)
+      select 1 from public.club_form_questions q where q.form_id = i.form_id and q.kind = k.kind and q.label = k.label)
   loop
     insert into public.club_form_questions(form_id, position, kind, label, label_en, options)
       select wanted.form_id, coalesce(max(q.position) + 1, 0), wanted.kind, wanted.label,
@@ -223,7 +228,8 @@ begin
         when 'phone' then to_jsonb(i.phone)
         else to_jsonb(q.options[1:1]) end), '{}')
     from (select distinct on (kind) * from public.club_form_questions
-      where form_id = i.form_id and kind in ('short_text','phone','checkboxes')
+      where form_id = i.form_id and (kind, label) in (('short_text','الاسم الكامل'),
+        ('phone','رقم الهاتف'), ('checkboxes','الالتزام بالحضور'))
       order by kind, position) q
     where case q.kind when 'short_text' then i.name is not null
       when 'phone' then i.phone is not null else i.attendance end

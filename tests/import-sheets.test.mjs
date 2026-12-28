@@ -52,7 +52,18 @@ const files = [
     name: "old.csv",
     text: csv(legacy, [
       ...[request(2), "2026-10-01T09:00:00Z", "media", "قديم", "120230001", "970599000001"],
-      ...["o@smail.ucas.edu.ps", "سبب", "مهارة", "المونتاج", "", "", "", "نعم", `${major} - 3`, ""],
+      ...[
+        "o@smail.ucas.edu.ps",
+        "سبب",
+        "مهارة",
+        "المونتاج",
+        "",
+        "",
+        "",
+        "نعم",
+        `${major} - 3`,
+        "مساهمة قديمة",
+      ],
     ]),
   },
   { name: "event.csv", text: csv(eventHeader, signup(3), signup(4)) },
@@ -137,6 +148,34 @@ test("event rows need no student ID and lose no column the form stopped asking",
     short_text: "زائر",
     checkboxes: ["ألتزم بالحضور في موعد الفعالية"],
   });
+});
+
+test("a sign-up never lands under another question of the same kind", async () => {
+  await db.exec(
+    "update club_form_questions set label = 'مقاس القميص' where kind = 'short_text' and form_id in (select id from club_forms where kind = 'event')",
+  );
+  await run([{ name: "more.csv", text: csv(eventHeader, signup(8)) }], { apply: true });
+  const { rows } = await db.query(
+    `select q.label from club_form_responses r join club_form_questions q
+     on q.form_id = r.form_id and r.answers->q.id::text = '"زائر"' where r.id = $1`,
+    [request(8)],
+  );
+  assert.deepEqual(rows, [{ label: "الاسم الكامل" }]);
+});
+
+test("a legacy contribution and a foreign number are kept", async () => {
+  assert.equal((await answers(2))[q(11)], "مساهمة قديمة");
+  const row = applicant(9, "120230009");
+  row[5] = "201000000000";
+  const { rows } = readSheets([{ name: "a.csv", text: csv(current, row) }]);
+  assert.equal(rows[0].answers[q(4)], "+201000000000");
+});
+
+test("a date that does not exist is refused by row", () => {
+  const row = signup(10);
+  row[1] = "2026-02-31 10:00";
+  const { errors } = readSheets([{ name: "d.csv", text: csv(eventHeader, row) }]);
+  assert.match(errors.join(), /d\.csv row 2.*date/);
 });
 
 test("a sheet of a deleted event stops the whole import", async () => {

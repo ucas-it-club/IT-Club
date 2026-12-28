@@ -54,8 +54,8 @@ repeat step 2: every line must read `0 new`. Then delete `~/club-csv`.
 - The same student ID in several applications is kept, and listed by the first command.
 - Running it again adds only rows that are not there. A response an admin deleted since the
   last run comes back.
-- Old event sign-ups have no student ID. A name, phone or attendance value whose question the
-  event form lacks gets that question added.
+- Old Event registrations have no student ID. A name, phone or attendance value whose question
+  (same kind and Arabic label) the event form lacks gets that question added.
 - An event whose registration is now off gets a closed form to hold its sign-ups.
 - A sheet of a deleted event stops the import: take that file out of the folder.
 - Imported applications count toward the join limit.
