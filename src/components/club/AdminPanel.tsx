@@ -48,6 +48,7 @@ export function AdminPanel() {
         return;
       }
 
+      setRegistering(false);
       setChecking(true);
       stopRole = watchQuery(
         () => loadRole(current.id),

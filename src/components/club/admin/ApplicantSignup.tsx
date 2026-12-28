@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { createSignupFlow } from "@/lib/club/applicant-signup";
+import { supabase } from "@/lib/club/supabase";
 import { BrandButton } from "../BrandButton";
 import { PasswordInput } from "../PasswordInput";
 import { Input } from "@/components/ui/input";
@@ -24,7 +25,7 @@ export function ApplicantSignup({ ar, onBack }: Props) {
     setError("");
     setResent(false);
     try {
-      const signup = (flow.current ??= createSignupFlow());
+      const signup = (flow.current ??= createSignupFlow(supabase().auth));
       if (step === "email" || resend) {
         setEmail(await signup.send(resend ? email : String(form.get("email"))));
         setStep("code");
@@ -39,9 +40,9 @@ export function ApplicantSignup({ ar, onBack }: Props) {
           setError(ar ? "كلمتا المرور غير متطابقتين." : "Passwords do not match.");
           return;
         }
-        await signup.save(password, confirm);
+        const signedIn = await signup.save(password, confirm);
         flow.current = null;
-        setStep("done");
+        if (!signedIn) setStep("done");
       }
     } catch (err) {
       if (err && typeof err === "object" && "status" in err && err.status === 429)
@@ -152,7 +153,11 @@ export function ApplicantSignup({ ar, onBack }: Props) {
         </>
       )}
       {step === "done" && (
-        <p role="status">{ar ? "سجّل الدخول لتقديم طلب الوصول." : "Sign in to request access."}</p>
+        <p role="status">
+          {ar
+            ? "تعذّر الدخول التلقائي. سجّل الدخول بكلمة المرور الجديدة لمتابعة طلبك."
+            : "Automatic sign-in failed. Sign in with your new password to continue."}
+        </p>
       )}
       <p className="rounded-xl bg-primary/5 p-4 text-sm text-muted-foreground">
         {ar

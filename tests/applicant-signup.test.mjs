@@ -20,27 +20,52 @@ test("signup starts with email alone in Arabic and English", async () => {
 const email = "applicant@example.com";
 const password = "example-passphrase";
 const token = "001234";
-const session = { user: { email, email_confirmed_at: "2026-01-01" } };
+const session = {
+  access_token: "test-access",
+  refresh_token: "test-refresh",
+  user: { id: "applicant", email, email_confirmed_at: "2026-01-01" },
+};
 
-async function fixture(result = { data: { session }, error: null }, expectedToken = token) {
+async function fixture(
+  result = { data: { session }, error: null },
+  expectedToken = token,
+  current = session,
+  fail = "",
+) {
   const { signupFlow } = await load("/src/lib/club/applicant-signup.ts");
   const writes = [];
-  const flow = signupFlow({
-    async signInWithOtp(args) {
-      assert.deepEqual(args, { email, options: { shouldCreateUser: true } });
-      return { error: null };
+  const transfers = [];
+  const flow = signupFlow(
+    {
+      async signInWithOtp(args) {
+        assert.deepEqual(args, { email, options: { shouldCreateUser: true } });
+        return { error: null };
+      },
+      async verifyOtp(args) {
+        assert.deepEqual(args, { email, token: expectedToken, type: "email" });
+        return result;
+      },
+      async updateUser(args) {
+        writes.push(args);
+        return {
+          data: { user: session.user },
+          error: fail === "password" ? new Error("save failed") : null,
+        };
+      },
+      async getSession() {
+        return { data: { session: current }, error: null };
+      },
     },
-    async verifyOtp(args) {
-      assert.deepEqual(args, { email, token: expectedToken, type: "email" });
-      return result;
+    {
+      async setSession(tokens) {
+        transfers.push(tokens);
+        if (fail === "transfer") throw new Error("offline");
+        return { data: { session: current }, error: null };
+      },
     },
-    async updateUser(args) {
-      writes.push(args);
-      return { error: null };
-    },
-  });
+  );
   assert.equal(await flow.send(" Applicant@example.com "), email);
-  return { flow, writes };
+  return { flow, writes, transfers };
 }
 
 test("email codes reach Supabase intact for all supported lengths", async () => {
@@ -87,4 +112,39 @@ test("requesting another code clears prior verification", async () => {
   await flow.send(email);
   await assert.rejects(flow.save(password, password));
   assert.deepEqual(writes, []);
+});
+
+test("only a saved password connects the verified applicant to the app", async () => {
+  const { flow, transfers } = await fixture();
+  await flow.verify(token);
+  assert.deepEqual(transfers, []);
+  assert.equal(await flow.save(password, password), true);
+  assert.deepEqual(transfers, [
+    { access_token: session.access_token, refresh_token: session.refresh_token },
+  ]);
+});
+test("failed password update leaves the app signed out", async () => {
+  const { flow, transfers } = await fixture(undefined, token, session, "password");
+  await flow.verify(token);
+  await assert.rejects(flow.save(password, password), /save failed/);
+  assert.deepEqual(transfers, []);
+});
+test("missing or changed sessions cannot be transferred after saving", async () => {
+  for (const current of [
+    null,
+    { ...session, user: { ...session.user, id: "other" } },
+    { ...session, user: { ...session.user, email_confirmed_at: null } },
+  ]) {
+    const { flow, transfers } = await fixture(undefined, token, current);
+    await flow.verify(token);
+    assert.equal(await flow.save(password, password), false);
+    assert.deepEqual(transfers, []);
+  }
+});
+test("failed transfer allows manual sign-in without a second password write", async () => {
+  const { flow, writes } = await fixture(undefined, token, session, "transfer");
+  await flow.verify(token);
+  assert.equal(await flow.save(password, password), false);
+  await assert.rejects(flow.save(password, password));
+  assert.equal(writes.length, 1);
 });

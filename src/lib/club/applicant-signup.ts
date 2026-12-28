@@ -2,9 +2,13 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { loginEmail } from "./admin-access";
 import { url, key } from "./public-api";
 
-type Auth = Pick<SupabaseClient["auth"], "signInWithOtp" | "verifyOtp" | "updateUser">;
+type Auth = Pick<
+  SupabaseClient["auth"],
+  "signInWithOtp" | "verifyOtp" | "updateUser" | "getSession"
+>;
+type AppAuth = Pick<SupabaseClient["auth"], "setSession">;
 
-export function signupFlow(auth: Auth) {
+export function signupFlow(auth: Auth, appAuth: AppAuth) {
   let email = "";
   let verified = false;
 
@@ -34,15 +38,33 @@ export function signupFlow(auth: Auth) {
   async function save(password: string, confirm: string) {
     if (!verified || password.length < 14 || password.length > 128 || password !== confirm)
       throw new Error("Invalid registration");
-    const { error } = await auth.updateUser({ password });
+    const { data, error } = await auth.updateUser({ password });
     if (error) throw error;
     verified = false;
+    try {
+      const { data: current, error: sessionError } = await auth.getSession();
+      const session = current.session;
+      if (
+        sessionError ||
+        !session?.user.email_confirmed_at ||
+        session.user.email?.toLowerCase() !== email ||
+        session.user.id !== data.user?.id
+      )
+        return false;
+      const result = await appAuth.setSession({
+        access_token: session.access_token,
+        refresh_token: session.refresh_token,
+      });
+      return !result.error && result.data.session?.user.id === session.user.id;
+    } catch {
+      return false;
+    }
   }
 
   return { send, verify, save };
 }
 
-export function createSignupFlow() {
+export function createSignupFlow(appAuth: AppAuth) {
   const client = createClient(url, key, {
     auth: {
       storageKey: "club-applicant-" + crypto.randomUUID(),
@@ -51,5 +73,5 @@ export function createSignupFlow() {
       autoRefreshToken: false,
     },
   });
-  return signupFlow(client.auth);
+  return signupFlow(client.auth, appAuth);
 }
