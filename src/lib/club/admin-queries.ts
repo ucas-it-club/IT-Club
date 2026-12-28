@@ -1,4 +1,5 @@
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import { clubPublicKey } from "./public-api";
 
 export const adminPolling = {
   refetchInterval: 60000,
@@ -8,6 +9,7 @@ export const adminPolling = {
   gcTime: 0,
 } as const;
 
+export const adminMembersKey = [...clubPublicKey, "admin-members"] as const;
 export const mediaKey = ["club-media"] as const;
 export const newsKey = ["dashboard-news"] as const;
 export const adminsKey = ["club-admin", "accounts"] as const;
@@ -25,6 +27,7 @@ export function clearAdminData(client: QueryClient) {
   for (const queryKey of [
     mediaKey,
     newsKey,
+    adminMembersKey,
     ["club-admin"],
     ["member-records"],
     ["member-private"],

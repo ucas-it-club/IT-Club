@@ -11,6 +11,7 @@ import { BrandButton } from "@/components/club/BrandButton";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "./PasswordInput";
 import { AdminWorkspace } from "./admin/AdminWorkspace";
+import { AdminMembers } from "./admin/AdminMembers";
 
 export function AdminPanel() {
   const queryClient = useQueryClient();
@@ -160,5 +161,9 @@ export function AdminPanel() {
       </div>
     );
 
-  return <AdminWorkspace key={user.id + role} role={role} user={user} sections={sections} />;
+  return (
+    <AdminMembers>
+      <AdminWorkspace key={user.id + role} role={role} user={user} sections={sections} />
+    </AdminMembers>
+  );
 }
