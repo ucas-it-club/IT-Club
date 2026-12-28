@@ -157,7 +157,16 @@ export function MemberImport({ ar, role }: { ar: boolean; role: string }) {
       );
       setRows([]);
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : String(e));
+      const text = e instanceof Error ? e.message : String(e);
+      const moved = /import_position_changed (\S+)/.exec(text)?.[1];
+      if (moved) setRows([]);
+      setMessage(
+        !moved
+          ? text
+          : ar
+            ? `تغيّر منصب العضو ${moved} بعد المعاينة ولم يُحفظ شيء. اختر الملف من جديد.`
+            : `The position of member ${moved} changed after the preview. Nothing was saved. Choose the file again.`,
+      );
     } finally {
       setBusy(false);
     }
@@ -193,6 +202,9 @@ export function MemberImport({ ar, role }: { ar: boolean; role: string }) {
           type="file"
           accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           aria-label={ar ? "ملف CSV أو Excel" : "CSV or Excel file"}
+          onClick={(event) => {
+            event.currentTarget.value = "";
+          }}
           onChange={(event) => {
             const file = event.target.files?.[0];
             if (file) void preview(file);

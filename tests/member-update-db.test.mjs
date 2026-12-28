@@ -154,7 +154,7 @@ test("a position that changed after the preview saves nothing", async () => {
     position: "head",
     position_committee: "media",
   };
-  await assert.rejects(save([stale]), /import_position_changed/);
+  await assert.rejects(save([stale]), /import_position_changed 120230003/);
   await assert.rejects(
     save([{ ...stale, from_position: null, from_committee: null }]),
     /import_position_changed/,
