@@ -62,6 +62,27 @@ test("a committee alone moves a plain member but never demotes a head", async ()
   assert.deepEqual([named.patch.position, named.patch.position_committee], ["head", "activities"]);
 });
 
+test("a position change keeps a typed title in the file and shows one it replaces", async () => {
+  const titled = {
+    ...current,
+    members: [member("plain", { student_id: "120230001", role_en: "Designer" })],
+  };
+  const { parseUpdateCsv, planImport } = await load("/src/lib/club/member-update.ts");
+  const run = (csv) => planImport(parseUpdateCsv(csv).records, titled, { role: "super_admin" })[0];
+  const kept = run("student_id,committee,role_en\n120230001,activities,Designer");
+  assert.equal(kept.patch.role_en, "Designer");
+  const replaced = run("student_id,committee\n120230001,activities");
+  assert.deepEqual(
+    replaced.changes.find((change) => change.field === "role_en"),
+    { field: "role_en", from: "Designer", to: "—" },
+  );
+});
+
+test("a skill listed twice rejects the row", async () => {
+  const [row] = await plan("student_id,skills\n120230001,Design:good;تصميم:expert");
+  assert.equal(row.status, "rejected");
+});
+
 test("missing or repeated IDs, another member's email and bad values are rejected", async () => {
   const rows = await plan(
     "student_id,name_en,committee,email,joined_on\n" +

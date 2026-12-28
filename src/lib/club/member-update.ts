@@ -9,7 +9,7 @@ import {
   type CommitteeList,
   type Position,
 } from "./model.ts";
-import type { Skill, SkillLevel } from "./skills.ts";
+import { levelLabels, skillLevels, type Skill, type SkillLevel } from "./skills.ts";
 
 type Text = [ar: string, en: string];
 type Parse = (value: string) => string | null;
@@ -136,7 +136,7 @@ const emailTaken: Text = [
   "Another member has this email. If it is the same person, add the student ID to their record first",
 ];
 const positionNames = Object.fromEntries(positions.map(([id, ar, en]) => [id, [ar, en]]));
-const levelNames = { basic: ["أساسي"], good: ["جيد"], expert: ["خبير"] };
+const levelNames = Object.fromEntries(skillLevels.map((level) => [level, levelLabels[level]]));
 
 export function planImport(
   records: Record<string, string>[],
@@ -218,14 +218,26 @@ export function planImport(
       if (next.committee !== (open?.committee ?? null))
         changes.push({
           field: "committee",
-          from: open?.committee ?? "",
+          from: open?.committee ?? member?.committee ?? "",
           to: next.committee ?? "—",
         });
       if (next.position !== open?.position)
         changes.push({ field: "position", from: open?.position ?? "", to: next.position });
     }
 
+    if (member && next) {
+      for (const header of ["role_ar", "role_en"]) {
+        const column = fields[header]![0];
+        const from = String(member[column] ?? "");
+        const typed = value(header);
+        if (typed) patch[column] = typed;
+        else if (from)
+          changes.push({ field: header, from, to: next.position === "member" ? "—" : "auto" });
+      }
+    }
+
     const skills: { skill_id: string; level: SkillLevel }[] = [];
+    const listed = new Set<string>();
     for (const part of value("skills").split(/[;,،؛]/)) {
       if (!part.trim()) continue;
       const [name = "", wanted = ""] = part.split(":").map((piece) => piece.trim().toLowerCase());
@@ -238,7 +250,9 @@ export function planImport(
       const level = wanted
         ? (oneOf(levelNames)(wanted) as SkillLevel | null)
         : (current ?? "basic");
-      if (!skill || !level) errors.push(invalid(`skills (${part.trim()})`));
+      const repeated = !!skill && listed.has(skill.id);
+      if (skill) listed.add(skill.id);
+      if (!skill || !level || repeated) errors.push(invalid(`skills (${part.trim()})`));
       else if (level !== current) {
         skills.push({ skill_id: skill.id, level });
         changes.push({
