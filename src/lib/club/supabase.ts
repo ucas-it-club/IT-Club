@@ -586,6 +586,16 @@ export async function loadJoinStatus() {
   return { limit: form.data!.max_responses as number | null, count: responses.count ?? 0 };
 }
 
+export async function saveRegistrationOpen(open: boolean) {
+  const { error } = await supabase()
+    .from("club_settings")
+    .update({ registration_open: open })
+    .eq("id", "public")
+    .select("id")
+    .single();
+  check(error);
+}
+
 export async function saveJoinLimit(limit: number) {
   const { error } = await supabase()
     .from("club_forms")

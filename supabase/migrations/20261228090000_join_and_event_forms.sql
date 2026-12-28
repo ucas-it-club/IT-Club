@@ -17,7 +17,8 @@ $$;
 alter table public.club_form_questions add constraint club_form_questions_unique_kind
  check (not unique_answer or kind in ('phone','email','student_id'));
 
--- A campus Wi-Fi shares one IP, so the hourly budget per form and IP goes from 5 to 300.
+-- A campus Wi-Fi shares one IP, so the hourly budget per form and IP goes from 5 to 300. The
+-- join form gets 30: with 300, one script could fill its limit of 40.
 create or replace function public.club_form_attempt(form_slug text, ip text) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -32,7 +33,8 @@ begin
   perform pg_advisory_xact_lock(hashtext(target::text || encode(ip_key, 'hex')));
   delete from club_private.form_rate where created_at < now() - interval '1 hour';
   insert into club_private.form_rate(form_id, ip_hash) values (target, ip_key);
-  if (select count(*) from club_private.form_rate where form_id = target and ip_hash = ip_key) > 300 then
+  if (select count(*) from club_private.form_rate where form_id = target and ip_hash = ip_key)
+    > (case when target = '60000000-0000-4000-8000-000000000000' then 30 else 300 end) then
     raise exception 'form_rate_limited';
   end if;
 end;
@@ -75,22 +77,72 @@ begin
 end;
 $$;
 
--- The old script only took university addresses. form_invalid is what submit-form already reports.
-create function club_private.check_join_email() returns trigger
-language plpgsql set search_path = '' as $$
+-- The submit function of 20261203160000, plus the join form's email check.
+create or replace function public.club_submit_form(form_slug text, answers jsonb, website text, ip text)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  f public.club_forms;
+  bad text;
+  q public.club_form_questions;
+  state text;
+  answer text;
 begin
-  if lower(trim(new.answers->>'60000000-0000-4000-8000-000000000005')) !~ '@smail[.]ucas[.]edu[.]ps$' then
+  -- The honeypot is a field people never see; only bots fill it.
+  if coalesce(website, '') <> '' then raise exception 'form_rejected'; end if;
+
+  -- Locking the form serialises its submissions, so the full and duplicate checks cannot race.
+  select * into f from public.club_forms where slug = form_slug for update;
+  if not found then raise exception 'form_not_found'; end if;
+  state := club_private.form_state(f);
+  if state = 'closed' then raise exception 'form_closed'; end if;
+  if state = 'full' then raise exception 'form_full'; end if;
+
+  bad := club_private.form_answers_error(f.id, club_submit_form.answers);
+  if bad is not null then raise exception 'form_invalid' using detail = bad; end if;
+
+  -- The old script only took university addresses. Checked before the duplicate check, so an
+  -- outside address cannot learn whether a student ID has applied.
+  if f.id = '60000000-0000-4000-8000-000000000000' and coalesce(lower(trim(
+      club_submit_form.answers->>'60000000-0000-4000-8000-000000000005')), '')
+      !~ '@smail[.]ucas[.]edu[.]ps$' then
     raise exception 'form_invalid' using detail = '60000000-0000-4000-8000-000000000005';
   end if;
+
+  for q in select * from public.club_form_questions where form_id = f.id and unique_answer loop
+    answer := lower(trim(club_submit_form.answers->>q.id::text));
+    if coalesce(answer, '') <> '' and exists (select 1 from public.club_form_responses r
+        where r.form_id = f.id and lower(trim(r.answers->>q.id::text)) = answer) then
+      raise exception 'form_duplicate' using detail = q.id::text;
+    end if;
+  end loop;
+
+  insert into public.club_form_responses(form_id, answers) values (f.id, club_submit_form.answers);
+  return f.thank_you_message;
+end;
+$$;
+
+-- Deleting a form deletes its responses, so the API cannot delete the join form or an event
+-- form, nor change its kind to get round that. The SQL owner still can.
+create function club_private.keep_form() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if current_user in ('anon','authenticated','service_role')
+    and (old.id = '60000000-0000-4000-8000-000000000000' or old.kind = 'event')
+    and (tg_op = 'DELETE' or new.kind <> old.kind or new.id <> old.id) then
+    raise exception 'form_protected';
+  end if;
+  if tg_op = 'DELETE' then return old; end if;
   return new;
 end;
 $$;
-create trigger club_join_email before insert on public.club_form_responses
- for each row when (new.form_id = '60000000-0000-4000-8000-000000000000')
- execute function club_private.check_join_email();
+create trigger club_forms_keep before delete or update on public.club_forms
+ for each row execute function club_private.keep_form();
 
--- An event's registration form. Deleting the form unlinks it, and an event that still has
--- registration on gets a new one.
+-- An event's registration form.
 alter table public.club_events add column form_slug text unique
  references public.club_forms(slug) on update cascade on delete set null;
 

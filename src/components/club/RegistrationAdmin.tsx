@@ -6,7 +6,7 @@ import { BrandButton } from "@/components/club/BrandButton";
 import { DashboardLink } from "@/components/club/admin/DashboardLink";
 import { Input } from "@/components/ui/input";
 import { sheetLinks } from "@/lib/club/sheets";
-import { loadJoinStatus, saveJoinLimit, saveSettings } from "@/lib/club/supabase";
+import { loadJoinStatus, saveJoinLimit, saveRegistrationOpen } from "@/lib/club/supabase";
 
 export function RegistrationAdmin({ canEdit }: { canEdit: boolean }) {
   const { lang, settings } = useClub();
@@ -68,7 +68,7 @@ export function RegistrationAdmin({ canEdit }: { canEdit: boolean }) {
 
                 try {
                   await saveJoinLimit(Number(limit));
-                  await saveSettings({ ...settings, registrationOpen: enabled });
+                  if (draftEnabled !== undefined) await saveRegistrationOpen(draftEnabled);
                   await client.invalidateQueries({ queryKey: registrationKey });
                   void client.invalidateQueries({ queryKey: clubPublicKey });
                   setLimit(undefined);

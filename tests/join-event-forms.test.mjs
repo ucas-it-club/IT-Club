@@ -145,6 +145,13 @@ test("the join form takes only university email addresses", async () => {
   await assert.rejects(submit(join.joinSlug, answers), /form_invalid/);
 });
 
+test("a non-university address is refused before the duplicate check", async () => {
+  const answers = join.joinAnswers(application("media"));
+  await submit(join.joinSlug, answers);
+  answers[join.joinQuestionId("email")] = "probe@gmail.com";
+  await assert.rejects(submit(join.joinSlug, answers), /form_invalid/);
+});
+
 test("Site settings close the join form", async () => {
   await owner();
   await db.exec("update club_settings set registration_open = false");
@@ -228,8 +235,30 @@ test("a new event saved with the default settings gets the student ID and phone 
   );
 });
 
-test("a campus sharing one IP is not stopped at five", async () => {
+const attempts = async (slug, count) => {
   await asService(db);
-  for (let i = 0; i < 40; i++)
-    await db.query("select public.club_form_attempt($1,'203.0.113.7')", [join.joinSlug]);
+  for (let i = 0; i < count; i++)
+    await db.query("select public.club_form_attempt($1,'203.0.113.7')", [slug]);
+};
+
+test("one IP gets 30 join attempts an hour, and more on an event form", async () => {
+  await attempts(join.joinSlug, 30);
+  await assert.rejects(attempts(join.joinSlug, 1), /form_rate_limited/);
+  await attempts(`event-${english}`, 40);
+});
+
+test("the API cannot delete the join form or an event form, even after changing its kind", async () => {
+  await submit(join.joinSlug, join.joinAnswers(application("media")));
+  await actAs(db, admin);
+  for (const where of [`id = '${joinId}'`, `slug = 'event-${english}'`]) {
+    await assert.rejects(db.query(`delete from club_forms where ${where}`), /form_protected/);
+    await assert.rejects(
+      db.query(`update club_forms set kind = 'other' where ${where}`),
+      /form_protected/,
+    );
+  }
+  await db.query("insert into club_forms(slug,kind,title) values('poll','other','Poll')");
+  assert.equal((await db.query("delete from club_forms where slug = 'poll'")).affectedRows, 1);
+  await owner();
+  assert.equal((await one(db, "select count(*)::int n from club_form_responses")).n, 1);
 });
