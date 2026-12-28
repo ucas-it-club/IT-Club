@@ -144,17 +144,20 @@ export function EditorForm({
         return;
       }
       if (item?.id && kind !== "news") {
-        queryClient.setQueryData<Awaited<ReturnType<typeof loadPublic>>>(clubPublicKey, (old) => {
-          if (!old) return old;
-          const updated = {
-            ...item,
-            ...value,
-          };
-          for (const key of clearMissing) if (value[key] === undefined) delete updated[key];
-          const nextData = { ...old.data };
-          nextData[kind] = [updated, ...old.data[kind].filter((c) => c.id !== item.id)];
-          return { ...old, data: nextData };
-        });
+        queryClient.setQueriesData<Awaited<ReturnType<typeof loadPublic>>>(
+          { queryKey: clubPublicKey },
+          (old) => {
+            if (!old) return old;
+            const updated = {
+              ...item,
+              ...value,
+            };
+            for (const key of clearMissing) if (value[key] === undefined) delete updated[key];
+            const nextData = { ...old.data };
+            nextData[kind] = [updated, ...old.data[kind].filter((c) => c.id !== item.id)];
+            return { ...old, data: nextData };
+          },
+        );
       }
 
       onSaved();

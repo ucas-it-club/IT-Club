@@ -93,8 +93,8 @@ function SectionWorkspace({
 
   async function deleteContent(kind: ContentCollection, id: string) {
     await removeContent(kind, id);
-    queryClient.setQueryData<Awaited<ReturnType<typeof loadPublic>>>(
-      clubPublicKey,
+    queryClient.setQueriesData<Awaited<ReturnType<typeof loadPublic>>>(
+      { queryKey: clubPublicKey },
       (old) =>
         old && { ...old, data: { ...old.data, [kind]: old.data[kind].filter((c) => c.id !== id) } },
     );
