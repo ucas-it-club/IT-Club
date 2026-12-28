@@ -93,9 +93,7 @@ export function CollectionCard({
         : "Administrative board"
       : committees.find(([id]) => id === item.committee)?.[ar ? 1 : 2];
   const caption = member
-    ? ar
-      ? item.role
-      : item.role_en || item.role
+    ? pick(ar ? "ar" : "en", item.role, item.role_en)
     : kind === "news"
       ? item.publicationStatus === "published"
         ? ar

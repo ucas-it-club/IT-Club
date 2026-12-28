@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Github, Linkedin } from "lucide-react";
 import {
   eventPeople,
+  fallbackAttrs,
   local,
   safeUrl,
   type Content,
@@ -58,13 +59,20 @@ export function MemberDetail({
           <Portrait photo={photo} alt={name} />
         </div>
         <div className="min-w-0">
-          <h1 className="text-balance break-words text-2xl font-black leading-relaxed sm:text-3xl sm:leading-relaxed">
+          <h1
+            {...fallbackAttrs(member, "title", lang)}
+            className="text-balance break-words text-2xl font-black leading-relaxed sm:text-3xl sm:leading-relaxed"
+          >
             {name}
           </h1>
           <p className="mt-1 font-bold text-primary">
             {local(member, "role", lang) || (ar ? "عضو النادي التكنولوجي" : "UCAS IT Club member")}
           </p>
-          <RichText value={description} className="mt-3 leading-loose" />
+          <RichText
+            value={description}
+            {...fallbackAttrs(member, "description", lang)}
+            className="mt-3 leading-loose"
+          />
           {bio && plainRichText(bio).trim() !== plainRichText(description).trim() && (
             <RichText value={bio} className="mt-3 leading-loose" />
           )}
@@ -103,7 +111,10 @@ export function MemberDetail({
                   path={itemPage("events", event, data)}
                   className="club-shape block bg-background/60 p-4 hover:bg-background"
                 >
-                  <span className="block font-extrabold text-pretty">
+                  <span
+                    {...fallbackAttrs(event, "title", lang)}
+                    className="block font-extrabold text-pretty"
+                  >
                     {local(event, "title", lang)}
                   </span>
                   <span className="mt-1 block text-sm text-muted-foreground">

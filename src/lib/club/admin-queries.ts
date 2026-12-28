@@ -32,6 +32,7 @@ export function clearAdminData(client: QueryClient) {
     ["club-feedback"],
     ["club-contributions"],
     ["dashboard-applications"],
+    resourcesKey,
     responseFormsKey,
     ["form-responses"],
   ])

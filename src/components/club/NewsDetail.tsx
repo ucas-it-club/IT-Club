@@ -28,7 +28,10 @@ export function NewsDetail({
     <article className={panelPage}>
       <header className="px-1 sm:px-0">
         {back}
-        <h1 className="mt-3 text-balance text-xl font-black leading-relaxed text-primary sm:text-2xl sm:leading-relaxed">
+        <h1
+          {...fallbackAttrs(news, "title", lang)}
+          className="mt-3 text-balance text-xl font-black leading-relaxed text-primary sm:text-2xl sm:leading-relaxed"
+        >
           {title}
         </h1>
         <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-bold text-muted-foreground">

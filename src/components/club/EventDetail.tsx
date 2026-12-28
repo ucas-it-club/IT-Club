@@ -27,21 +27,6 @@ import { RichText } from "./RichText";
 import { ClubLink, panelPage } from "./ClubContent";
 import { useClub } from "./club-context";
 
-function localizedEventField(
-  event: Content,
-  arabicKey: keyof Content,
-  englishKey: keyof Content,
-  lang: Lang,
-) {
-  const preferred = lang === "en" ? event[englishKey] : event[arabicKey];
-  const fallback = event[arabicKey];
-  return typeof preferred === "string"
-    ? preferred.trim()
-    : typeof fallback === "string"
-      ? fallback.trim()
-      : "";
-}
-
 function EventFact({
   icon: Icon,
   label,
