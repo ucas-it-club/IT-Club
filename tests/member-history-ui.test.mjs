@@ -63,6 +63,21 @@ test("a new member picks a Committee, a saved member gets the history instead", 
   assert.match(fresh, /Committee/);
 });
 
+test("the editor shows the card title the history rows last saved", async () => {
+  const { createElement: h } = await import("react");
+  const { MemberEditor } = await load("/src/components/club/admin/MemberEditor.tsx");
+  const item = { ...omar, role_en: "Old title" };
+  const data = club({ members: [{ ...omar, role_en: "Media committee deputy" }] }).data;
+  const client = new QueryClient();
+  const markup = await render(
+    h(QueryClientProvider, { client }, h(MemberEditor, { memberRole: "super_admin", item })),
+    { lang: "en", data },
+  );
+  client.clear();
+  assert.match(markup, /value="Media committee deputy"/);
+  assert.doesNotMatch(markup, /Old title/);
+});
+
 test("updating a member never writes the Committee, and the title only when retyped", async () => {
   const { memberData } = await load("/src/components/club/admin/member-save.ts");
   const { saveContent } = await load("/src/lib/club/supabase.ts");

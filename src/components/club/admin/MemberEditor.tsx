@@ -33,8 +33,18 @@ const memberFields: ContentEditorField[] = [
 ];
 
 export function MemberEditor({ memberRole, ...props }: EditorProps & { memberRole: string }) {
-  const { item } = props;
-  const { lang, committees } = useClub();
+  const { lang, committees, data } = useClub();
+  const saved = data.members.find((member) => member.id === props.item?.id);
+  const item =
+    props.item && saved
+      ? {
+          ...props.item,
+          role: saved.role ?? "",
+          role_en: saved.role_en ?? "",
+          committee: saved.committee ?? "",
+          isFounder: saved.isFounder ?? false,
+        }
+      : props.item;
   const ar = lang === "ar";
   const allowedCommittees = committees.filter(([key]) =>
     canManageMember(memberRole, { committee: key }),
@@ -49,6 +59,7 @@ export function MemberEditor({ memberRole, ...props }: EditorProps & { memberRol
   return (
     <EditorForm
       {...props}
+      item={item}
       kind="members"
       extraFields={memberFields}
       clearMissing={[
@@ -62,7 +73,13 @@ export function MemberEditor({ memberRole, ...props }: EditorProps & { memberRol
         "githubUrl",
         "linkedinUrl",
       ]}
-      onSave={(input) => saveMember(input, memberRole, committee, undefined, item)}
+      onSave={async (input) =>
+        input.values["historyDraft"]
+          ? ar
+            ? "احفظ سطر اللجنة والمنصب المفتوح أو ألغه أولًا."
+            : "Save or cancel the open committee and position row first."
+          : saveMember(input, memberRole, committee, undefined, item)
+      }
     >
       {(markDirty) => (
         <>
