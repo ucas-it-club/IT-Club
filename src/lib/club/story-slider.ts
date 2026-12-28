@@ -1,7 +1,7 @@
 import { byDate, eventDisplayStatus, eventHasEnded } from "./event-timing";
 import type { Content } from "./model";
 
-const storyCards = 3;
+export const storyCards = 6;
 
 export function storyEvents(events: Content[], now = new Date()) {
   const live = events.filter((e) => !eventHasEnded(e, now)).sort(byDate);

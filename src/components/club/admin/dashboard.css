@@ -1,5 +1,5 @@
 .uc-dashboard {
-  --side: 236px;
+  --side: 98px;
   --ink: #132e4c;
   --quiet: #445e76;
   --link: #1157aa;
@@ -132,18 +132,6 @@
   box-shadow: var(--drop);
   min-width: 0;
 }
-.uc-dashboard .side {
-  position: fixed;
-  inset-block: 0;
-  inset-inline-start: 0;
-  width: var(--side);
-  border-inline-end: 1px solid var(--line);
-  display: flex;
-  flex-direction: column;
-  padding: 0 14px;
-  background: var(--glass);
-  z-index: 3;
-}
 .uc-dashboard .club-id,
 .uc-dashboard .account,
 .uc-dashboard .navitem,
@@ -185,14 +173,6 @@
   color: var(--link);
   letter-spacing: 0.55px;
   text-align: start;
-}
-.uc-dashboard .side nav {
-  flex: 1;
-  overflow: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
-  margin: 5px -5px;
-  padding: 4px 5px 8px;
 }
 .uc-dashboard .navitem {
   min-height: 43px;
@@ -751,31 +731,9 @@
     box-shadow: 0 0 0 3px #568ac9a6;
   }
 }
-@media (min-width: 1051px) {
-  .uc-dashboard.collapsed {
-    --side: 82px;
-  }
-  .uc-dashboard.collapsed .side .club-id span + span,
-  .uc-dashboard.collapsed .side .navitem span,
-  .uc-dashboard.collapsed .side .account span + span,
-  .uc-dashboard.collapsed .account > svg,
-  .uc-dashboard.collapsed .navtitle {
-    display: none;
-  }
-  .uc-dashboard.collapsed .navitem,
-  .uc-dashboard.collapsed .account,
-  .uc-dashboard.collapsed .side .club-id {
-    justify-content: center;
-    padding: 0;
-  }
-}
 @media (max-width: 1240px) {
   .uc-dashboard {
-    --side: 212px;
     --pad: 20px;
-  }
-  .uc-dashboard .side {
-    padding-inline: 10px;
   }
   .uc-dashboard .navitem {
     font-size: 14px;
@@ -815,8 +773,6 @@
   .uc-dashboard {
     --side: 0px;
   }
-  .uc-dashboard .side,
-  .uc-dashboard .tools .fold,
   .uc-dashboard .find kbd,
   .uc-dashboard .find span {
     display: none;
@@ -1146,17 +1102,8 @@
   isolation: isolate;
 }
 @media (max-height: 900px) and (min-width: 1051px) {
-  .uc-dashboard .side .navitem {
-    min-height: 39px;
-  }
-  .uc-dashboard .side .navtitle {
-    margin-top: 11px;
-  }
   .uc-dashboard .pagehead {
     padding-block: 18px;
-  }
-  .uc-dashboard .side .account {
-    min-height: 64px;
   }
 }
 @media (max-width: 370px) {

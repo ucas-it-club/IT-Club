@@ -17,7 +17,7 @@ import { ClubLink } from "./ClubContent";
 import { ContentImage } from "./ContentImage";
 import { FollowLink } from "./FollowLink";
 import { StoryBadge, topNews } from "./HomeNews";
-import { HomeTimeline } from "./HomeTimeline";
+import { about } from "./HomeTimeline";
 import { Reveal } from "./Reveal";
 import { SectionHeading } from "./SectionHeading";
 import { MemberCard } from "./TeamPage";
@@ -42,7 +42,7 @@ function Card({ item, kind }: { item: Content; kind: "events" | "news" }) {
   return (
     <ClubLink
       path={itemPage(kind, item, data)}
-      className="image-outline group relative block overflow-hidden rounded-lg bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      className="story-card image-outline group relative block overflow-hidden bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     >
       <ContentImage
         src={contentImageUrls(item)[0]}
@@ -116,7 +116,9 @@ export function HomePhone() {
 
   return (
     <div className="home-phone mx-auto flex w-full max-w-2xl flex-col gap-16 lg:hidden">
-      <HomeTimeline />
+      <p className="text-balance text-center text-base font-bold leading-relaxed text-muted-foreground">
+        {about[lang]}
+      </p>
 
       {data.events.length > 0 && (
         <section>

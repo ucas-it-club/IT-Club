@@ -22,8 +22,6 @@ import {
   MessageSquare,
   Moon,
   Newspaper,
-  PanelRight,
-  PanelRightClose,
   Pause,
   Play,
   Plus,
@@ -62,8 +60,10 @@ import {
   type DashboardPage,
 } from "@/lib/club/dashboard";
 import { collections, type Content } from "@/lib/club/model";
+import { canManageMember } from "@/lib/club/admin-access";
 import type { AdminSections } from "@/lib/club/admin-sections";
 import { DashboardAgenda } from "./DashboardAgenda";
+import { AdminNavigation } from "./AdminNavigation";
 import { WeeklyChart } from "./WeeklyChart";
 import "./dashboard.css";
 
@@ -103,6 +103,7 @@ const colors: Partial<Record<DashboardPage, string>> = {
   feedback: "violet",
 };
 const extra = {
+  dashboard: ["نظرة عامة", "Overview"],
   review: ["صندوق المراجعة", "Review inbox"],
   agenda: ["أجندة النادي", "Club agenda"],
   more: ["كل الأقسام", "All sections"],
@@ -152,6 +153,7 @@ function Chip({ name, size = 19 }: { name: DashboardPage; size?: number }) {
 }
 
 type Props = {
+  role: string;
   user: User;
   sections: AdminSections;
   renderSection: (
@@ -161,14 +163,13 @@ type Props = {
   ) => ReactNode;
 };
 
-export function AdminDashboard({ user, sections, renderSection }: Props) {
+export function AdminDashboard({ role, user, sections, renderSection }: Props) {
   const { data, lang, loading, error } = useClub();
   const ar = lang === "ar";
   const locale = ar ? 0 : 1;
   const location = useLocation();
   const navigate = useNavigate();
   const { dark, toggle } = useTheme();
-  const [collapsed, collapse] = useState(false);
   const [paused, pause] = useState(false);
   const [week, setWeek] = useState(0);
   const [term, setTerm] = useState("");
@@ -183,6 +184,9 @@ export function AdminDashboard({ user, sections, renderSection }: Props) {
     name in extra
       ? extra[name as keyof typeof extra][locale]
       : (sections.tabs.find(([id]) => id === name)?.[1][locale] ?? "");
+  const available = (id: DashboardPage) => resolvePage(id, sections.tabs) === id;
+  const hasInbox = available("review");
+  const hasAgenda = available("agenda");
   const canReview = isTab("admins");
   const canEditNews = isTab("news");
   const general = page === "dashboard";
@@ -244,7 +248,7 @@ export function AdminDashboard({ user, sections, renderSection }: Props) {
   const registration = useQuery({
     queryKey: registrationKey,
     queryFn: loadJoinStatus,
-    enabled: !canReview && (general || page === "review"),
+    enabled: hasInbox && !canReview && (general || page === "review"),
     staleTime: 60000,
     refetchInterval: 120000,
     retry: false,
@@ -270,7 +274,11 @@ export function AdminDashboard({ user, sections, renderSection }: Props) {
     joinRequests: canReview ? summary.data?.total : registration.data?.count,
     feedback: feedback.data,
   };
-  const entries = { ...data, news: canEditNews ? (news.data ?? data.news) : data.news };
+  const entries = {
+    ...data,
+    members: data.members.filter((member) => canManageMember(role, member)),
+    news: canEditNews ? (news.data ?? data.news) : data.news,
+  };
   const eventCounts: Record<string, number> = {};
   for (const event of data.events)
     if (event.date) eventCounts[event.date] = (eventCounts[event.date] ?? 0) + 1;
@@ -305,7 +313,7 @@ export function AdminDashboard({ user, sections, renderSection }: Props) {
     </DashboardLink>
   );
   const menu = groups.map(([arabic, english, keys]) => {
-    const visible = keys.filter((id) => isTab(id) || id === "review" || id === "agenda");
+    const visible = keys.filter(available);
     return visible.length ? (
       <div key={english}>
         {english && <p className="navtitle">{ar ? arabic : english}</p>}
@@ -431,7 +439,14 @@ export function AdminDashboard({ user, sections, renderSection }: Props) {
   ) : null;
   const overview = (
     <>
-      <div className="numbers glass">
+      <div
+        className="numbers glass"
+        style={
+          sections.stats.length < 3
+            ? { gridTemplateColumns: "repeat(" + sections.stats.length + ", minmax(0,1fr))" }
+            : undefined
+        }
+      >
         {sections.stats.map((kind) => {
           const body = (
             <>
@@ -465,23 +480,42 @@ export function AdminDashboard({ user, sections, renderSection }: Props) {
         })}
       </div>
       {status}
-      <div className="summary-grid">
-        <WeeklyChart
-          ar={ar}
-          applicationAccess={canReview}
-          today={today}
-          week={week}
-          setWeek={setWeek}
-          counts={canReview ? summary.data?.counts : noData ? undefined : eventCounts}
-          failed={canReview ? summary.isError : error}
-          retry={() => {
-            if (canReview) void summary.refetch();
-            else window.location.reload();
-          }}
-        />
-        {inbox}
-        {!noData && latest}
-        {!noData && (
+      <div
+        className="summary-grid"
+        style={!available("updates") ? { gridTemplateColumns: "1fr" } : undefined}
+      >
+        {hasAgenda && (
+          <WeeklyChart
+            ar={ar}
+            applicationAccess={canReview}
+            today={today}
+            week={week}
+            setWeek={setWeek}
+            counts={canReview ? summary.data?.counts : noData ? undefined : eventCounts}
+            failed={canReview ? summary.isError : error}
+            retry={() => {
+              if (canReview) void summary.refetch();
+              else window.location.reload();
+            }}
+          />
+        )}
+        {hasInbox && inbox}
+        {!noData && available("updates") && latest}
+        {!hasInbox && (
+          <section className="glass queuebox">
+            <div className="heading">
+              <h2>{sections.title[locale]}</h2>
+            </div>
+            {sections.tabs.map(([key, names]) => (
+              <DashboardLink key={key} hash={key} className="entry">
+                <Chip name={key} />
+                <b>{names[locale]}</b>
+                <ChevronLeft size={17} />
+              </DashboardLink>
+            ))}
+          </section>
+        )}
+        {hasAgenda && !noData && (
           <section className="glass nextbox">
             {titleRow(label("agenda"), "agenda", ar ? "الجدول" : "Agenda")}
             <DashboardLink hash="agenda" className="strip">
@@ -651,32 +685,16 @@ export function AdminDashboard({ user, sections, renderSection }: Props) {
   }
 
   return (
-    <div className={"uc-dashboard" + (collapsed ? " collapsed" : "") + (paused ? " still" : "")}>
+    <div className={"uc-dashboard" + (paused ? " still" : "")}>
       <SiteBackground />
-      <aside className="side">
-        {brand}
-        <nav aria-label={ar ? "القائمة الجانبية" : "Sidebar"}>{menu}</nav>
-        {account}
-      </aside>
       <div className="workarea">
         <header className="tools">
-          <button
-            type="button"
-            className="tool fold"
-            onClick={() => collapse(!collapsed)}
-            aria-expanded={!collapsed}
-            aria-label={
-              collapsed
-                ? ar
-                  ? "توسيع القائمة"
-                  : "Expand sidebar"
-                : ar
-                  ? "تصغير القائمة"
-                  : "Collapse sidebar"
-            }
-          >
-            {collapsed ? <PanelRight size={20} /> : <PanelRightClose size={20} />}
-          </button>
+          <AdminNavigation
+            ar={ar}
+            sections={sections}
+            active={page === "calendar" ? "agenda" : page}
+            dashboard={{ label, totals, username }}
+          />
           {brand}
           <DashboardLink hash="search" className="find" aria-label={label("search")}>
             <Search size={19} />
@@ -713,14 +731,16 @@ export function AdminDashboard({ user, sections, renderSection }: Props) {
           >
             {dark ? <Sun size={20} /> : <Moon size={20} />}
           </button>
-          <DashboardLink
-            className="tool bell"
-            hash="review"
-            aria-label={ar ? "الإشعارات" : "Notifications"}
-          >
-            <Bell size={20} />
-            {!!feedback.data && <i />}
-          </DashboardLink>
+          {hasInbox && (
+            <DashboardLink
+              className="tool bell"
+              hash="review"
+              aria-label={ar ? "الإشعارات" : "Notifications"}
+            >
+              <Bell size={20} />
+              {!!feedback.data && <i />}
+            </DashboardLink>
+          )}
         </header>
         <div className="dashboard-body">
           <div className="pagehead">
@@ -748,6 +768,7 @@ export function AdminDashboard({ user, sections, renderSection }: Props) {
       </div>
       <nav className="mobile" aria-label={ar ? "التنقّل السفلي" : "Bottom navigation"}>
         {(["dashboard", "review", "add", "agenda", "more"] as const).map((id, index) => {
+          if (!available(id)) return null;
           const Icon = icons[id];
           return (
             <DashboardLink
