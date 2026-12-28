@@ -209,7 +209,6 @@ export function applicationRecord(
     ...(name && { [/\p{Script=Arabic}/u.test(name) ? "name_ar" : "name_en"]: name }),
     ...(major && { major }),
     ...(skills.length && { skills: skills.join(";") }),
-    status: "active",
   };
   return { record, unknownSkills };
 }
@@ -220,10 +219,37 @@ function localToday() {
   return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
 }
 
-export function withJoinDate(record: Record<string, string>, members: ImportState["members"]) {
-  return members.some((m) => m.student_id === record["student_id"]?.trim())
-    ? record
-    : { ...record, joined_on: localToday() };
+export type Kept = { field: string; stored: string; applied: string };
+
+export function forMember(record: Record<string, string>, state: ImportState) {
+  const id = record["student_id"]?.trim();
+  const member = state.members.find((m) => m.student_id === id);
+  if (!member)
+    return {
+      record: { ...record, status: "active", joined_on: localToday() } as Record<string, string>,
+      stored: {} as Record<string, string>,
+      kept: [] as Kept[],
+    };
+  const open = state.roles.find((r) => r.member_id === member.id);
+  const stored: Record<string, string> = Object.fromEntries(
+    Object.entries({
+      name_ar: member["title"],
+      name_en: member["title_en"],
+      email: member["email"],
+      major: member["major"],
+      whatsapp: state.private.find((r) => r.member_id === member.id)?.["whatsapp"],
+      committee: open ? (open.committee ?? "administrative") : member.committee,
+    }).map(([field, value]) => [field, String(value ?? "").trim()]),
+  );
+  const filled = { ...record };
+  const kept: Kept[] = [];
+  for (const [field, value] of Object.entries(stored)) {
+    const applied = record[field]?.trim() ?? "";
+    if (!value || !applied) continue;
+    delete filled[field];
+    if (applied.toLowerCase() !== value.toLowerCase()) kept.push({ field, stored: value, applied });
+  }
+  return { record: filled, stored, kept };
 }
 
 export function planApplications(
@@ -233,13 +259,18 @@ export function planApplications(
   options: Parameters<typeof planImport>[2],
 ) {
   const waiting = responses.filter((r) => r.status !== "accepted");
-  const mapped = waiting.map((r) => applicationRecord(questions, r.answers, state));
+  const mapped = waiting.map((r) => {
+    const { record, unknownSkills } = applicationRecord(questions, r.answers, state);
+    return { ...forMember(record, state), unknownSkills };
+  });
   const rows = planImport(
-    mapped.map((m) => withJoinDate(m.record, state.members)),
+    mapped.map((m) => m.record),
     state,
     options,
   );
-  const ok = (i: number) => rows[i]!.status === "new" || rows[i]!.status === "same";
+  const ok = (i: number) =>
+    (rows[i]!.status === "new" || rows[i]!.status === "same") &&
+    !mapped[i]!.kept.some((k) => k.field === "committee");
   return {
     patches: rows.filter((r) => r.status === "new").map((r) => r.patch),
     accept: waiting.filter((_, i) => ok(i)).map((r) => r.id),

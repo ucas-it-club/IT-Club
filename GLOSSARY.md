@@ -24,7 +24,7 @@ Where a piece of Site Feedback stands for the admins:
 Where one response to a form stands for the admins. Every admin who can see the form shares it.
 
 - **New**: not decided yet.
-- **Accepted**: taken. Accepting a Committee application creates the Member, or updates the one with the same student ID; setting it back to New or Rejected does not undo that. On other forms it only marks the response.
+- **Accepted**: taken. Accepting a Committee application creates the Member, or, for the Member with the same student ID, fills only what that record has empty (never their status); setting it back to New or Rejected does not undo that. On other forms it only marks the response.
 - **Rejected**: not taken.
 
 Whether a response has been **read** is a separate mark.

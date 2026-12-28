@@ -24,7 +24,7 @@ import { canManageMember, isSuperAdmin } from "@/lib/club/admin-access";
 import {
   answerText,
   applicationRecord,
-  withJoinDate,
+  forMember,
   filterResponses,
   isChoice,
   noFilters,
@@ -778,10 +778,20 @@ export function AcceptForm({
   const [{ record, unknownSkills }] = useState(() =>
     applicationRecord(form.questions, response.answers, state),
   );
-  const [values, setValues] = useState(record);
+  const [edits, setEdits] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
-  const row = planImport([withJoinDate(values, state.members)], state, { role, committees })[0]!;
+  const filled = forMember(
+    { ...record, student_id: edits["student_id"] ?? record["student_id"] ?? "" },
+    state,
+  );
+  const values: Record<string, string> = { ...filled.record, ...edits };
+  const row = planImport([values], state, { role, committees })[0]!;
+  const kept = filled.kept.filter((k) => !edits[k.field]);
+  const committeeName = (key: string) => {
+    const found = committees.find(([id]) => id === key);
+    return found ? found[ar ? 1 : 2] : key;
+  };
   const superAdmin = isSuperAdmin(role);
   const fields: [string, [string, string]][] = [
     ["name_ar", ["الاسم بالعربية", "Arabic name"]],
@@ -791,7 +801,7 @@ export function AcceptForm({
     ["major", ["التخصص", "Major"]],
     ...(superAdmin ? [["whatsapp", ["واتساب", "WhatsApp"]] as [string, [string, string]]] : []),
   ];
-  const set = (name: string, value: string) => setValues((old) => ({ ...old, [name]: value }));
+  const set = (name: string, value: string) => setEdits((old) => ({ ...old, [name]: value }));
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -850,7 +860,7 @@ export function AcceptForm({
         <label key={name} className="grid gap-1 text-sm font-bold">
           <span>{t(label)}</span>
           <Input
-            value={values[name] ?? ""}
+            value={values[name] ?? filled.stored[name] ?? ""}
             onChange={(e) => set(name, e.target.value)}
             dir="auto"
           />
@@ -858,7 +868,7 @@ export function AcceptForm({
       ))}
       <Choice
         label={t(["اللجنة", "Committee"])}
-        value={values["committee"] ?? ""}
+        value={values["committee"] ?? filled.stored["committee"] ?? ""}
         onChange={(committee) => set("committee", committee)}
         options={committees.map(([key, arName, enName]) => [key, ar ? arName : enName])}
         ar={ar}
@@ -871,6 +881,28 @@ export function AcceptForm({
           ])}
           <bdi>{unknownSkills.join(ar ? "، " : ", ")}</bdi>
         </p>
+      )}
+      {kept.length > 0 && (
+        <div role="status" className="rounded-xl bg-muted p-3 text-sm">
+          <strong>
+            {t([
+              "تبقى القيم المحفوظة. لتغيير قيمة، اكتبها أو اخترها في حقلها.",
+              "Stored values are kept. To change one, type or choose it in its field.",
+            ])}
+          </strong>
+          <ul className="ms-4">
+            {kept.map(({ field, stored, applied }) => {
+              const shown = field === "committee" ? committeeName : (value: string) => value;
+              return (
+                <li key={field} className="break-words">
+                  <code dir="ltr">{field}</code>: <bdi>{shown(stored)}</bdi> (
+                  {t(["في الطلب: ", "application: "])}
+                  <bdi>{shown(applied)}</bdi>)
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       )}
       {row.status === "update" && (
         <div role="status" className="rounded-xl bg-secondary p-3 text-sm">

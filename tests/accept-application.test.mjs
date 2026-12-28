@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
-import { applicationRecord, planApplications } from "../src/lib/club/form-responses.ts";
+import { applicationRecord, forMember, planApplications } from "../src/lib/club/form-responses.ts";
 import { joinAnswers, joinQuestionId } from "../src/lib/club/join-form.ts";
 import { migrate } from "./helpers/migrations.mjs";
 import { actAs, fakeSupabase, one } from "./helpers/supabase-fake.mjs";
@@ -95,6 +95,34 @@ test("accepting creates one member with the Committee row and skills, once", asy
   assert.equal(await count("club_members"), 1);
   assert.equal(await count("club_member_skills"), 2);
   assert.equal(await count("club_member_history where to_date is null and committee='media'"), 1);
+});
+
+test("an application never replaces what an existing member has stored", async () => {
+  await db.query(
+    "update club_members set member_status='alumni', email=null where student_id='220230001'",
+  );
+  const applied = applicationRecord(
+    questions,
+    answers({ fullName: "Someone Else", committee: "activities", whatsapp: "+970599000002" }),
+    await state(),
+  ).record;
+  const { record, kept } = forMember({ ...applied, name_ar: "اسم آخر" }, await state());
+  assert.deepEqual(
+    kept.map((k) => k.field),
+    ["name_ar", "whatsapp", "committee"],
+  );
+  assert.deepEqual(
+    [record.status, record.joined_on, record.name_ar, record.whatsapp, record.committee],
+    [undefined, undefined, undefined, undefined, undefined],
+  );
+  assert.equal(record.name_en, "Someone Else");
+  assert.equal(record.email, "sara@smail.ucas.edu.ps");
+  const fresh = forMember({ ...applied, student_id: "220230009" }, await state()).record;
+  assert.deepEqual([fresh.status, fresh.committee], ["active", "activities"]);
+  await db.query(
+    "update club_members set member_status='active', email=$1 where student_id='220230001'",
+    ["sara@smail.ucas.edu.ps"],
+  );
 });
 
 test("an existing member is held for review in bulk, and skipped if already accepted", async () => {
