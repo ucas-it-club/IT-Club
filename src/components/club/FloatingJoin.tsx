@@ -58,7 +58,7 @@ function coversContent(peek: HTMLElement) {
     while (texts.nextNode()) {
       const node = texts.currentNode;
       if (!node.textContent?.trim()) continue;
-      if (!node.parentElement?.checkVisibility({ visibilityProperty: true })) continue;
+      if (node.parentElement?.checkVisibility?.({ visibilityProperty: true }) === false) continue;
       range.selectNodeContents(node);
       if ([...range.getClientRects()].some(under)) return true;
     }
@@ -91,7 +91,7 @@ export function FloatingJoin({ ar }: { ar: boolean }) {
     };
     wait(nextPeek(saved(), Date.now()));
     const retract = () => {
-      if (root.current && coversContent(root.current)) setOut(false);
+      if (root.current?.dataset["out"] && coversContent(root.current)) setOut(false);
     };
     window.addEventListener("scroll", retract, { passive: true });
 

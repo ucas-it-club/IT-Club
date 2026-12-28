@@ -398,7 +398,8 @@
     display: none;
   }
   .club-peek .club-peek-dismiss {
-    width: 100%;
+    width: 1.5rem;
+    align-self: flex-start;
   }
   .club-peek .club-join-bubble {
     writing-mode: vertical-rl;
