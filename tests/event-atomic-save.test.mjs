@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
 import { migrate } from "./helpers/migrations.mjs";
 import { actAs, fakeSupabase, one } from "./helpers/supabase-fake.mjs";
+import { close, load } from "./helpers/render.mjs";
 
 const id = (n) => `00000000-0000-4000-8000-00000000000${n}`;
 const managers = { super_admin: id(1), editor: id(2), events_editor: id(3) };
@@ -86,7 +87,10 @@ before(async () => {
     )
   ).id;
 });
-after(async () => db?.close());
+after(async () => {
+  await close();
+  await db.close();
+});
 beforeEach(async () => {
   await actAs(db, managers.super_admin);
   existing = await save(null);
@@ -153,4 +157,66 @@ test("every other role is refused and nothing changes", async () => {
 
 test("saving a deleted event fails instead of doing nothing", async () => {
   await assert.rejects(() => save(id(9)), /Event not found/);
+});
+
+test("what the admin sends is what the database keeps", async (t) => {
+  let body;
+  t.mock.method(globalThis, "fetch", async (input, init) => {
+    assert.equal(new URL(input).pathname, "/rest/v1/rpc/club_save_event");
+    body = JSON.parse(init.body);
+    return Response.json(id(9));
+  });
+  const { saveContent } = await load("/src/lib/club/supabase.ts");
+  const content = {
+    title: "ورشة",
+    title_en: "Sent",
+    description: "تفاصيل",
+    description_en: "Details",
+    summary: "ملخص",
+    summary_en: "Summary",
+    images: [],
+    date: "2099-06-01",
+    status: "upcoming",
+    eventTime: "11:30",
+    durationMinutes: 90,
+    eventType: "ورشة",
+    eventType_en: "Workshop",
+    eventRegistration: {
+      enabled: true,
+      nameEnabled: true,
+      phoneEnabled: false,
+      attendanceEnabled: true,
+    },
+    attendeeCount: 12,
+    campusBranch: "female",
+  };
+  const person = {
+    role: "presenter",
+    name: "Guest",
+    name_en: "Guest en",
+    bio: "A short bio",
+    bio_en: "Bio en",
+    linkedinUrl: "https://example.com/in",
+    githubUrl: "https://example.com/gh",
+    details: "Gave the talk",
+    hours: 2,
+    proofUrl: "https://example.com/proof",
+    showOnEventPage: true,
+  };
+  await saveContent("events", content, undefined, "events", "sent-event", {
+    people: [person],
+    partnerIds: [partner],
+  });
+
+  await actAs(db, managers.events_editor);
+  const saved = await save(body.target_event, body.event_row, body.people, body.partner_ids);
+  await db.exec("reset role");
+  const row = await one(db, "select *, date::text as day from club_events where id=$1", [saved]);
+  for (const [column, value] of Object.entries(body.event_row))
+    assert.deepEqual(column === "date" ? row.day : row[column], value, column);
+  assert.equal(Object.keys(body.event_row).length, 20);
+  const kept = await one(db, "select * from club_event_people where event_id=$1", [saved]);
+  for (const [column, value] of Object.entries(body.people[0]))
+    if (column !== "id")
+      assert.equal(column === "hours" ? Number(kept[column]) : kept[column], value, column);
 });
