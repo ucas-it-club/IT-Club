@@ -103,6 +103,13 @@ export async function saveContent(
     ...(slug === undefined ? {} : { slug }),
   };
 
+  if (id && kind === "members") {
+    delete values["committee"];
+    delete values["is_founder"];
+    for (const column of ["role", "role_en"] as const)
+      if (content[column] === undefined) delete values[column];
+  }
+
   if (id && kind !== originalKind) {
     const moved = await supabase().rpc("club_move_article", {
       source_kind: originalKind,

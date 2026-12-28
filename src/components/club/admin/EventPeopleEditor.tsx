@@ -11,8 +11,9 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { normalizeAdminSearch } from "@/lib/club/admin-search";
+import { useClub } from "../club-context";
 import {
-  committees,
+  type CommitteeList,
   contributionRoles,
   maxEventPeople,
   pick,
@@ -35,16 +36,20 @@ export function initialPeopleRows(people: EventPerson[]): PersonRow[] {
   return rows.some((row) => row.role === "presenter") ? rows : [searchRow("presenter"), ...rows];
 }
 
-const committeeName = (key: string | undefined, en: boolean) =>
+const committeeName = (committees: CommitteeList, key: string | undefined, en: boolean) =>
   key === "administrative"
     ? en
       ? "Administrative board"
       : "الهيئة الإدارية"
     : committees.find(([value]) => value === key)?.[en ? 2 : 1];
 
-function fromMember(member: Content, role: EventPerson["role"]): EventPerson {
+function fromMember(
+  committees: CommitteeList,
+  member: Content,
+  role: EventPerson["role"],
+): EventPerson {
   const bio = (en: boolean) =>
-    [en ? member.role_en : member.role, committeeName(member.committee, en)]
+    [en ? member.role_en : member.role, committeeName(committees, member.committee, en)]
       .filter(Boolean)
       .join(" · ") || undefined;
 
@@ -127,6 +132,7 @@ function PersonSearch({
   ar: boolean;
   onPick: (person: EventPerson) => void;
 }) {
+  const { committees } = useClub();
   const [query, setQuery] = useState("");
   const normalized = normalizeAdminSearch(query);
   const matches = normalized
@@ -176,7 +182,7 @@ function PersonSearch({
               <button
                 type="button"
                 className="flex w-full flex-col items-start px-3 py-2 text-start hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
-                onClick={() => onPick(fromMember(member, role))}
+                onClick={() => onPick(fromMember(committees, member, role))}
               >
                 <span className="font-bold">
                   {pick(ar ? "ar" : "en", member.title, member.title_en)}

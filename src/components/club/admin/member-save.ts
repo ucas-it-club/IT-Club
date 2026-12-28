@@ -16,13 +16,20 @@ export function memberData({
   values,
   committee,
   ar,
-}: Pick<SaveInput, "values" | "ar"> & { committee: string }) {
+  original,
+}: Pick<SaveInput, "values" | "ar"> & {
+  committee: string;
+  original?: Content | null | undefined;
+}) {
+  const role = values["role"] || "";
+  const role_en = values["role_en"] || "";
+  const retitled =
+    !original || role !== (original.role ?? "") || role_en !== (original.role_en ?? "");
   const data: Partial<Content> = {
-    role: values["role"] || "",
-    role_en: values["role_en"] || "",
+    ...(retitled ? { role, role_en } : {}),
     profileEnabled: values["profileEnabled"] === "on",
     showOnTeam: values["showOnTeam"] === "on",
-    committee,
+    ...(committee ? { committee } : {}),
     isFounder: committee === "administrative",
     memberStatus: memberStatuses.find((s) => s === values["memberStatus"]) ?? "active",
   };
@@ -62,11 +69,12 @@ export async function saveMember(
   memberRole: string,
   committee: string,
   api = { saveMemberPrivate, saveMemberSkills },
+  original?: Content | null,
 ) {
   const { ar, values, value, queryClient, persist } = input;
   if (!canManageMember(memberRole, { committee, isFounder: committee === "administrative" }))
     return ar ? "ليس لديك صلاحية لإدارة هذه اللجنة." : "You cannot manage this committee.";
-  const result = memberData({ ar, values, committee });
+  const result = memberData({ ar, values, committee, original });
   if ("error" in result) return result.error;
   Object.assign(value, result.data);
   const problem = addLinks(input, ["githubUrl", "linkedinUrl", "behanceUrl"]);

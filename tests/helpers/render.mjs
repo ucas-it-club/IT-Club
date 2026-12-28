@@ -59,11 +59,12 @@ async function html(url, element) {
 
 export async function render(element, { lang = "ar", data = club().data, settings = {} } = {}) {
   const { ClubContext } = await load("/src/components/club/club-context.ts");
-  const { emptySettings } = await load("/src/lib/club/model.ts");
+  const { committees, emptySettings } = await load("/src/lib/club/model.ts");
   const value = {
     lang,
     data,
     settings: { ...emptySettings, ...settings },
+    committees,
     visitorCount: null,
     loading: false,
     error: false,

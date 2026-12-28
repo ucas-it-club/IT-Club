@@ -282,6 +282,22 @@ export const committees = [
   ["activities", "الأنشطة", "Activities"],
 ] as const;
 
+export type CommitteeList = readonly (readonly [id: string, ar: string, en: string])[];
+
+export const positions = [
+  ["president", "رئيس النادي", "President"],
+  ["vice_president", "نائب رئيس النادي", "Vice president"],
+  ["head", "رئيس اللجنة", "Committee head"],
+  ["deputy", "نائب رئيس اللجنة", "Committee deputy"],
+  ["member", "عضو", "Member"],
+] as const;
+export type Position = (typeof positions)[number][0];
+
+export const hasNoCommittee = (position: Position) =>
+  position === "president" || position === "vice_president";
+export const isBoardPosition = (position: Position) =>
+  hasNoCommittee(position) || position === "head";
+
 type PairKey = "title" | "description" | "summary" | "role" | "partnershipType" | "eventType";
 
 export function local(item: Content, key: PairKey, lang: Lang) {

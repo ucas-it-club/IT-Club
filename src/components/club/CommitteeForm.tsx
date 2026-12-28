@@ -25,7 +25,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { aboutStep, committees, type Pair, type Question } from "@/lib/club/committee-forms";
+import {
+  aboutStep,
+  committees as joinCommittees,
+  type Pair,
+  type Question,
+} from "@/lib/club/committee-forms";
 import {
   applicationSchema,
   applicationsOpen,
@@ -153,7 +158,11 @@ export function ApplicationReceived({ lang, committee }: { lang: Lang; committee
 }
 
 export function CommitteeForm() {
-  const { lang, settings } = useClub();
+  const { lang, settings, committees: names } = useClub();
+  const committees = joinCommittees.map((c) => {
+    const found = names.find(([id]) => id === c.id);
+    return found ? { ...c, name: [found[1], found[2]] as Pair } : c;
+  });
   const ar = lang === "ar";
   const t = inLang(lang);
   const [cid, setCid] = useState<string | null>(null);
@@ -171,7 +180,7 @@ export function CommitteeForm() {
   const heading = useRef<HTMLHeadingElement>(null);
 
   const committee = committees.find((c) => c.id === cid);
-  const panelsOf = (c: (typeof committees)[number]): Panel[] =>
+  const panelsOf = (c: (typeof joinCommittees)[number]): Panel[] =>
     c.steps.map((s, i) => ({ id: `${c.id}:${i}`, scope: c.id, ...s }));
   const flow: Panel[] = [
     { id: "choose", title: chooseTitle, questions: [], scope: "" },

@@ -7,7 +7,8 @@ import {
   Users,
   Handshake,
 } from "lucide-react";
-import { committees, pick, type Content, type ContentCollection } from "@/lib/club/model";
+import { useClub } from "../club-context";
+import { pick, type Content, type ContentCollection } from "@/lib/club/model";
 import { contentImageUrls } from "@/lib/club/content-images";
 import "./layer-card.css";
 
@@ -86,6 +87,7 @@ export function CollectionCard({
   open: () => void;
 }) {
   const member = kind === "members";
+  const { committees } = useClub();
   const committee =
     item.isFounder || item.committee === "administrative"
       ? ar

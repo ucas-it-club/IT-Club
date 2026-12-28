@@ -64,6 +64,10 @@ _Avoid_: user, volunteer, team member (the Team page is a view of Members, not a
 One of the three standing groups every active Member belongs to: Activities, Relations, Media.
 _Avoid_: team, department
 
+**Position**:
+What a Member is in the club, from a fixed list: President, Vice president, Committee head, Committee deputy, Member. Each change of Committee or position is a dated row; the open row is the current one.
+_Avoid_: rank, title (the title is the text on the card)
+
 **Board**:
 The Members who run the club: its officers and the Committee leads. Arabic: "الهيئة الإدارية". Not a Committee. A Board Member is listed under the Board on the Team page, not again under a Committee.
 _Avoid_: administrative committee, founders

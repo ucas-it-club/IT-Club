@@ -32,7 +32,8 @@ export function MemberCard({
 }) {
   const ar = lang === "ar";
   const name = local(member, "title", lang);
-  const typed = group.id === "board" ? local(member, "role", lang) : "";
+  const titled = group.id === "board" || member.role_en?.endsWith(" committee deputy");
+  const typed = titled ? local(member, "role", lang) : "";
   const role = typed || inLang(lang)(group.role);
   const photo = contentImageUrls(member)[0];
   const profile = member.profileEnabled !== false;
@@ -104,10 +105,10 @@ export function JoinBlock() {
 }
 
 export function TeamPage() {
-  const { lang, data } = useClub();
+  const { lang, data, committees } = useClub();
   const ar = lang === "ar";
   const text = inLang(lang);
-  const groups = teamGroups(data.members);
+  const groups = teamGroups(data.members, committees);
   const total = groups.reduce((sum, group) => sum + group.members.length, 0);
   useEffect(() => {
     const id = window.location.hash.slice(1);

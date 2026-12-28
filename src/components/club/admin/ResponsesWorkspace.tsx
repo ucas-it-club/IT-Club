@@ -40,9 +40,10 @@ import {
   type ResponseStatus,
 } from "@/lib/club/form-responses";
 import { checkImport, importErrorLabels } from "@/lib/club/member-import";
-import { committees, inLang, pick } from "@/lib/club/model";
+import { inLang, pick } from "@/lib/club/model";
 import { formResponsesKey, responseFormsKey } from "@/lib/club/admin-queries";
 import { clubPublicKey } from "@/lib/club/public-api";
+import { useClub } from "../club-context";
 import {
   importMembers,
   loadFormResponses,
@@ -693,6 +694,7 @@ function AddMember({
 }) {
   const lang: Lang = ar ? "ar" : "en";
   const t = inLang(lang);
+  const { committees } = useClub();
   const queryClient = useQueryClient();
   const found = memberFromAnswers(form.questions, response.answers);
   const [committee, setCommittee] = useState<string>(found.committee);
@@ -717,6 +719,7 @@ function AddMember({
     try {
       const [row] = checkImport([{ ...record, committee }], {
         existing: await loadMemberIdentities(),
+        committees,
         canManage: (key) => canManageMember(role, { committee: key }),
         whatsapp: superAdmin,
       });

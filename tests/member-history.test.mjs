@@ -53,7 +53,6 @@ const end = (name, kind = "role") =>
     [ids[name], kind],
   );
 
-// The four Board titles production holds, and the other values the column allows.
 const before97 = [
   ["vp1", "administrative", { role: "نائب رئيس النادي ", role_en: "Club vice president" }],
   ["vp2", "administrative", { role: "نائب رئيس النادي", role_en: "Club vice president" }],
@@ -139,9 +138,10 @@ test("past rows and date corrections leave a typed title alone", async () => {
      values($1,'role','media','member','2024-01-01','2024-06-01')`,
     [ids.p1],
   );
-  await db.query("update club_member_history set from_date='2025-01-01' where member_id=$1 and to_date is null", [
-    ids.p1,
-  ]);
+  await db.query(
+    "update club_member_history set from_date='2025-01-01' where member_id=$1 and to_date is null",
+    [ids.p1],
+  );
   assert.equal((await member("p1")).role_en, " President of the Club");
 });
 
@@ -203,7 +203,10 @@ test("a committee editor moves members inside their scope only", async () => {
   await assert.rejects(give("outside", "member", "media", "2027-02-01"), denied);
   await assert.rejects(end("scoped"), denied);
   assert.deepEqual(await open("scoped"), ["role:relations:member"]);
-  assert.equal((await db.query("update club_committees set name_en='No' returning id")).rows.length, 0);
+  assert.equal(
+    (await db.query("update club_committees set name_en='No' returning id")).rows.length,
+    0,
+  );
 });
 
 test("visitors read the Committee names and no history", async () => {

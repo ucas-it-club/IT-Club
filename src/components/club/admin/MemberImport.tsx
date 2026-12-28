@@ -12,6 +12,7 @@ import {
 } from "@/lib/club/member-import";
 import { importMembers, loadMemberIdentities, memberRecordsKey } from "@/lib/club/supabase";
 import { clubPublicKey } from "@/lib/club/public-api";
+import { useClub } from "../club-context";
 import { pick } from "@/lib/club/model";
 
 export function MemberImport({ ar, role }: { ar: boolean; role: string }) {
@@ -19,6 +20,7 @@ export function MemberImport({ ar, role }: { ar: boolean; role: string }) {
   const [rows, setRows] = useState<ImportRow[]>([]);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const { committees } = useClub();
   const superAdmin = isSuperAdmin(role);
   const valid = rows.filter((row) => row.errors.length === 0);
 
@@ -34,6 +36,7 @@ export function MemberImport({ ar, role }: { ar: boolean; role: string }) {
       setRows(
         checkImport(records, {
           existing: await loadMemberIdentities(),
+          committees,
           canManage: (committee) => canManageMember(role, { committee }),
           whatsapp: superAdmin,
         }),

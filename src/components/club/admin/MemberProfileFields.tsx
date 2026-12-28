@@ -18,8 +18,8 @@ export function MemberProfileFields({
         </legend>
         <p className="mb-4 text-sm font-normal text-muted-foreground">
           {ar
-            ? "اكتب الصفة التي تظهر أسفل اسم العضو، مثل: نائب الرئيس. ولكل عضو مسمّى خاص به."
-            : "Enter the position shown below the member’s name, such as Vice President. Each member has their own title."}
+            ? "اكتب الصفة التي تظهر أسفل اسم العضو، مثل: نائب الرئيس. تغيير المنصب يستبدله."
+            : "Enter the position shown below the member’s name, such as Vice President. Changing the position replaces it."}
         </p>
         <div className="grid gap-5 sm:grid-cols-2">
           {(

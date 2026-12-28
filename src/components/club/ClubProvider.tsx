@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { emptySettings, type Settings } from "@/lib/club/model";
+import { committees as builtInCommittees, emptySettings, type Settings } from "@/lib/club/model";
 import { configured, loadPublic, SetupRequiredError } from "@/lib/club/public-api";
 import { recordVisit } from "@/lib/club/visits";
 import { useLocation } from "@tanstack/react-router";
@@ -45,6 +45,8 @@ export function ClubProvider({ children }: { children: ReactNode }) {
     [query.data?.settings],
   );
 
+  const committees = query.data?.committees ?? builtInCommittees;
+
   const loading = configured && query.isLoading;
   const setupRequired = query.error instanceof SetupRequiredError;
   const error = Boolean(query.error) && !setupRequired;
@@ -58,8 +60,8 @@ export function ClubProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ lang, data, settings, loading, error, setupRequired, visitorCount }),
-    [lang, data, settings, loading, error, setupRequired, visitorCount],
+    () => ({ lang, data, settings, committees, loading, error, setupRequired, visitorCount }),
+    [lang, data, settings, committees, loading, error, setupRequired, visitorCount],
   );
 
   return <ClubContext.Provider value={value}>{children}</ClubContext.Provider>;

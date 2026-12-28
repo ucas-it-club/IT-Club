@@ -12,7 +12,8 @@ import {
 } from "@/components/ui/select";
 import { MemberProfileFields } from "./MemberProfileFields";
 import { useState } from "react";
-import { committees, membershipLength } from "@/lib/club/model";
+import { membershipLength } from "@/lib/club/model";
+import { MemberHistory } from "./MemberHistory";
 import { useClub } from "../club-context";
 import { EditorForm, type EditorProps } from "./EditorForm";
 import type { ContentEditorField } from "./ContentFields";
@@ -33,17 +34,17 @@ const memberFields: ContentEditorField[] = [
 
 export function MemberEditor({ memberRole, ...props }: EditorProps & { memberRole: string }) {
   const { item } = props;
-  const ar = useClub().lang === "ar";
+  const { lang, committees } = useClub();
+  const ar = lang === "ar";
   const allowedCommittees = committees.filter(([key]) =>
     canManageMember(memberRole, { committee: key }),
   );
-  const [committee, setCommittee] = useState(
-    item?.isFounder || item?.committee === "administrative"
+  const [picked, setCommittee] = useState<string>(allowedCommittees[0]?.[0] || "media");
+  const committee = !item
+    ? picked
+    : item.isFounder || item.committee === "administrative"
       ? "administrative"
-      : item?.committee && committees.some(([key]) => key === item.committee)
-        ? item.committee
-        : allowedCommittees[0]?.[0] || "media",
-  );
+      : (item.committee ?? "");
 
   return (
     <EditorForm
@@ -61,7 +62,7 @@ export function MemberEditor({ memberRole, ...props }: EditorProps & { memberRol
         "githubUrl",
         "linkedinUrl",
       ]}
-      onSave={(input) => saveMember(input, memberRole, committee)}
+      onSave={(input) => saveMember(input, memberRole, committee, undefined, item)}
     >
       {(markDirty) => (
         <>
@@ -87,35 +88,39 @@ export function MemberEditor({ memberRole, ...props }: EditorProps & { memberRol
               </p>
             </label>
           )}
-          <label className="block">
-            <span className="mb-2 block">{ar ? "اللجنة" : "Committee"}</span>
-            <Select
-              dir={ar ? "rtl" : "ltr"}
-              value={committee}
-              onValueChange={(v) => {
-                setCommittee(v);
-                markDirty();
-              }}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent dir={ar ? "rtl" : "ltr"}>
-                <SelectGroup>
-                  {canManageAllMembers(memberRole) && (
-                    <SelectItem value="administrative">
-                      {ar ? "الهيئة الإدارية" : "Administrative board"}
-                    </SelectItem>
-                  )}
-                  {allowedCommittees.map(([key, a, en]) => (
-                    <SelectItem key={key} value={key}>
-                      {ar ? a : en}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </label>
+          {item ? (
+            <MemberHistory ar={ar} memberId={item.id} memberRole={memberRole} />
+          ) : (
+            <label className="block">
+              <span className="mb-2 block">{ar ? "اللجنة" : "Committee"}</span>
+              <Select
+                dir={ar ? "rtl" : "ltr"}
+                value={committee}
+                onValueChange={(v) => {
+                  setCommittee(v);
+                  markDirty();
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent dir={ar ? "rtl" : "ltr"}>
+                  <SelectGroup>
+                    {canManageAllMembers(memberRole) && (
+                      <SelectItem value="administrative">
+                        {ar ? "الهيئة الإدارية" : "Administrative board"}
+                      </SelectItem>
+                    )}
+                    {allowedCommittees.map(([key, a, en]) => (
+                      <SelectItem key={key} value={key}>
+                        {ar ? a : en}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </label>
+          )}
           <div className="grid gap-5 sm:grid-cols-2">
             <label className="block">
               <span className="mb-2 block">{ar ? "حالة العضوية" : "Membership status"}</span>

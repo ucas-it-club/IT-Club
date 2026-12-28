@@ -81,9 +81,11 @@ function Row({ kind, items }: { kind: "events" | "news"; items: Content[] }) {
 }
 
 export function HomeBoard() {
-  const { lang, data, settings } = useClub();
+  const { lang, data, settings, committees } = useClub();
   const ar = lang === "ar";
-  const groups = isUnavailableSection("members", data, settings) ? [] : teamGroups(data.members);
+  const groups = isUnavailableSection("members", data, settings)
+    ? []
+    : teamGroups(data.members, committees);
   const board = groups.find((group) => group.id === "board");
   const total = groups.reduce((sum, group) => sum + group.members.length, 0);
 
