@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { applicationSchema, contactSchema, eventSignupSchema, joinSchema } from "./model";
+import { applicationSchema, eventSignupSchema } from "./model";
 
 export const sheetLinks = {
   contact:
@@ -10,8 +10,6 @@ export const sheetLinks = {
 };
 
 const endpoints = {
-  contact:
-    "https://script.google.com/a/macros/ucas.edu.ps/s/AKfycbxbRhHH3dTxdsvpAD0TSGFae6mtBmLwf3zUApDqe6VGiNvZrE-M4Ni164_0LDu-e1MTow/exec",
   join: "https://script.google.com/macros/s/AKfycbxV5GRTEe8Y2QEcEPHDFURBXZsZpg6JTZxkya40NJFTBL-sklDQSKrkwmJYmTSQBn1q/exec",
   applications:
     "https://script.google.com/macros/s/AKfycbwCYy0Q3hh5Ez7k2tUkefoQu29t8Y4bdpVeVzvJoUTXBGnIdvgYXw_Zo0rGREdrYhlE/exec",
@@ -140,15 +138,6 @@ export async function loadApplications(offset = 0, limit = 50): Promise<Committe
     applications: value.applications as CommitteeApplicationRecord[],
     total: value.total as number,
   };
-}
-
-export async function submitToSheet(
-  join: boolean,
-  values: Record<string, string>,
-  requestId: string,
-) {
-  const data = (join ? joinSchema : contactSchema).parse(values);
-  await request(join ? "join" : "contact", { action: join ? "join" : "contact", requestId, data });
 }
 
 export async function submitApplication(values: unknown, requestId: string) {

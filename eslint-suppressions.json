@@ -51,7 +51,7 @@
   },
   "tests/google-sheets.test.mjs": {
     "local/no-comments": {
-      "count": 3
+      "count": 1
     }
   },
   "tests/helpers/migrations.mjs": {
