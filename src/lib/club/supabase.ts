@@ -23,6 +23,7 @@ import {
 import { loginEmail } from "./admin-access";
 import type { Feedback, FeedbackStatus } from "./feedback";
 import type { MemberSkill, MemberSkillsSave, Skill } from "./skills";
+import type { ImportState, MemberPatch } from "./member-update";
 import type { ImportMember } from "./member-import";
 import type { ResponseForm, FormResponse } from "./form-responses";
 
@@ -179,7 +180,38 @@ export async function loadMemberIdentities() {
   }[];
 }
 
-export async function importMembers(members: ImportMember[]) {
+export async function loadImportState(superAdmin: boolean): Promise<ImportState> {
+  const [members, details, history, skills, levels] = await Promise.all([
+    rows(
+      "club_members",
+      "id",
+      "id",
+      "id,student_id,email,title,title_en,description,description_en,role,role_en,committee," +
+        "is_founder,member_status,certificate_name_en,campus_branch,major,graduation_year," +
+        "joined_on,github_url,linkedin_url,behance_url,software",
+    ),
+    superAdmin
+      ? rows(
+          "club_member_private",
+          "member_id",
+          "member_id",
+          "member_id,whatsapp,shirt_size,equipment,notes",
+        )
+      : [],
+    rows("club_member_history", "id", "id", "member_id,kind,committee,position,to_date"),
+    rows("club_skills", "created_at", "id", "id,name,name_en"),
+    rows("club_member_skills", "member_id", "skill_id", "member_id,skill_id,level"),
+  ]);
+  return {
+    members,
+    private: details,
+    roles: history.filter((row) => row["kind"] === "role" && !row["to_date"]),
+    skills,
+    levels,
+  } as unknown as ImportState;
+}
+
+export async function importMembers(members: (ImportMember | MemberPatch)[]) {
   const { error } = await supabase().rpc("club_import_members", { members });
   check(error);
 }
