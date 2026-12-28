@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
-import { useClub } from "./club-context";
+import { adminPolling, registrationKey } from "@/lib/club/admin-queries";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { clubPublicKey, useClub } from "./club-context";
 import { BrandButton } from "@/components/club/BrandButton";
 import { Input } from "@/components/ui/input";
 import {
@@ -9,78 +11,42 @@ import {
   loadRegistration,
   sheetLinks,
   submissionError,
-  type Registration,
-  type CommitteeApplicationPage,
 } from "@/lib/club/sheets";
 import { saveSettings } from "@/lib/club/supabase";
 
 export function RegistrationAdmin({ canEdit }: { canEdit: boolean }) {
   const { lang, settings } = useClub();
   const ar = lang === "ar";
-  const [status, setStatus] = useState<Registration>();
-  const [limit, setLimit] = useState("40");
-  const [enabled, setEnabled] = useState(false);
+  const client = useQueryClient();
+  const { data: status, isError: unavailable } = useQuery({
+    ...adminPolling,
+    queryKey: registrationKey,
+    queryFn: loadRegistration,
+  });
+  const [draftLimit, setLimit] = useState<string>();
+  const [draftEnabled, setEnabled] = useState<boolean>();
+  const limit = draftLimit ?? String(status?.limit ?? 40);
+  const enabled = draftEnabled ?? status?.enabled ?? false;
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
-  const [unavailable, setUnavailable] = useState(false);
-  const [applications, setApplications] = useState<CommitteeApplicationPage | null>(null);
-  const [applicationsOffset, setApplicationsOffset] = useState(0);
-  const [applicationsBusy, setApplicationsBusy] = useState(false);
-  const [applicationsError, setApplicationsError] = useState("");
-
-  async function refreshApplications(offset = applicationsOffset) {
-    setApplicationsBusy(true);
-    setApplicationsError("");
-    try {
-      setApplications(await loadApplications(offset));
-      setApplicationsOffset(offset);
-    } catch {
-      setApplicationsError(
-        ar
-          ? "تعذر تحميل الطلبات. تحققي من صلاحية المدير والاتصال."
-          : "Could not load applications. Check admin access and connection.",
-      );
-    } finally {
-      setApplicationsBusy(false);
-    }
+  const [offset, setOffset] = useState<number | null>(null);
+  const applicationsOffset = offset ?? 0;
+  const {
+    data: applications,
+    isFetching: applicationsBusy,
+    isError: applicationsError,
+    refetch,
+  } = useQuery({
+    queryKey: ["club-admin", "applications", applicationsOffset],
+    queryFn: () => loadApplications(applicationsOffset),
+    enabled: canEdit && offset !== null,
+    retry: false,
+    gcTime: 0,
+  });
+  function refreshApplications(next = applicationsOffset) {
+    if (offset === next) void refetch();
+    else setOffset(next);
   }
-  useEffect(() => {
-    let active = true;
-
-    const load = () =>
-      loadRegistration()
-        .then((value) => {
-          if (active) {
-            setStatus(value);
-            setUnavailable(false);
-          }
-        })
-        .catch(() => {
-          if (active) setUnavailable(true);
-        });
-
-    void loadRegistration()
-      .then((value) => {
-        if (active) {
-          setStatus(value);
-          setLimit(String(value.limit));
-          setEnabled(value.enabled);
-        }
-      })
-      .catch(() => {
-        if (active) setUnavailable(true);
-      });
-
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") void load();
-    }, 60000);
-
-    return () => {
-      active = false;
-      clearInterval(timer);
-    };
-  }, []);
-
   return (
     <section className="space-y-5 rounded-3xl border border-border bg-card p-6">
       <h2 className="text-2xl font-black">
@@ -124,14 +90,17 @@ export function RegistrationAdmin({ canEdit }: { canEdit: boolean }) {
 
                 try {
                   const value = await configureRegistration(enabled, Number(limit));
-                  setStatus(value);
-                  setUnavailable(false);
+                  await client.cancelQueries({ queryKey: registrationKey });
+                  client.setQueryData(registrationKey, value);
+                  setLimit(undefined);
+                  setEnabled(undefined);
 
                   const open = isOpen(value);
 
                   if (open !== settings.registrationOpen) {
                     try {
                       await saveSettings({ ...settings, registrationOpen: open });
+                      void client.invalidateQueries({ queryKey: clubPublicKey });
                     } catch {
                       setNotice(
                         ar
@@ -228,7 +197,13 @@ export function RegistrationAdmin({ canEdit }: { canEdit: boolean }) {
                     : "Load applications"}
             </BrandButton>
           </div>
-          {applicationsError && <p role="alert">{applicationsError}</p>}
+          {applicationsError && (
+            <p role="alert">
+              {ar
+                ? "تعذر تحميل الطلبات. تحقق من صلاحيات الإدارة والاتصال."
+                : "Could not load applications. Check admin access and connection."}
+            </p>
+          )}
           {applications &&
             (applications.total ? (
               <>

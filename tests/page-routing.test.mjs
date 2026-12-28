@@ -29,7 +29,7 @@ const site = club({ members: [sara, hidden], news: [older, newer] });
 
 const answer = async (lang, splat, loaded = site) => {
   const { loadPage } = await load("/src/lib/club/page-route.ts");
-  const { clubPublicKey } = await load("/src/lib/club/query-keys.ts");
+  const { clubPublicKey } = await load("/src/lib/club/public-api.ts");
   const queryClient = new QueryClient();
   queryClient.setQueryData(clubPublicKey, loaded);
 
@@ -99,7 +99,7 @@ test("a hidden or empty section answers not found", async () => {
 
 test("old /club addresses move to the current page", async () => {
   const { Route } = await load("/src/routes/club.$.tsx");
-  const { clubPublicKey } = await load("/src/lib/club/query-keys.ts");
+  const { clubPublicKey } = await load("/src/lib/club/public-api.ts");
   const queryClient = new QueryClient();
   queryClient.setQueryData(clubPublicKey, site);
   const moved = async (splat) => {

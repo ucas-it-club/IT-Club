@@ -4,16 +4,10 @@ import { adminSections } from "@/lib/club/admin-sections";
 import { NewsWorkspace } from "./admin/NewsWorkspace";
 import { useEffect, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
-import { useQueryClient } from "@tanstack/react-query";
+import { adminPolling, clearAdminData } from "@/lib/club/admin-queries";
+import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { useClub } from "./club-context";
-import {
-  configured,
-  observeAuth,
-  signIn,
-  signOut,
-  loadRole,
-  watchQuery,
-} from "@/lib/club/supabase";
+import { configured, observeAuth, signIn, signOut, loadRole } from "@/lib/club/supabase";
 import { BrandButton } from "@/components/club/BrandButton";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "./PasswordInput";
@@ -24,50 +18,30 @@ export function AdminPanel() {
   const { lang, setupRequired } = useClub();
   const ar = lang === "ar";
   const [user, setUser] = useState<User | null>(null);
-  const [role, setRole] = useState("");
   const [checking, setChecking] = useState(configured);
+  const access = useQuery({
+    ...adminPolling,
+    queryKey: ["club-admin", "role", user?.id],
+    queryFn: () => (user ? loadRole(user.id) : Promise.resolve("")),
+    enabled: !!user,
+    refetchInterval: 30000,
+  });
+  const role = access.isError ? "" : (access.data ?? "");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [registering, setRegistering] = useState(false);
   useEffect(() => {
     if (!configured) return;
-    let stopRole = () => {};
     let currentUserId: string | null | undefined;
 
-    const stopAuth = observeAuth((current) => {
+    return observeAuth((current) => {
       if (currentUserId === (current?.id ?? null)) return;
       currentUserId = current?.id ?? null;
-      queryClient.removeQueries({ queryKey: ["club-media"] });
-      stopRole();
+      clearAdminData(queryClient);
       setUser(current);
-      setRole("");
-
-      if (!current) {
-        setChecking(false);
-
-        return;
-      }
-
-      setRegistering(false);
-      setChecking(true);
-      stopRole = watchQuery(
-        () => loadRole(current.id),
-        (value) => {
-          setRole(value);
-          setChecking(false);
-        },
-        () => {
-          setRole("");
-          setChecking(false);
-        },
-        30000,
-      );
+      setChecking(false);
+      if (current) setRegistering(false);
     });
-
-    return () => {
-      stopAuth();
-      stopRole();
-    };
   }, [queryClient]);
 
   async function login(e: FormEvent<HTMLFormElement>) {
@@ -115,7 +89,8 @@ export function AdminPanel() {
       </div>
     );
 
-  if (checking) return <p role="status">{ar ? "جارٍ التحقق من الصلاحيات…" : "Checking access…"}</p>;
+  if (checking || (user && access.isPending))
+    return <p role="status">{ar ? "جارٍ التحقق من الصلاحيات…" : "Checking access…"}</p>;
 
   if (!user && registering) return <ApplicantSignup ar={ar} onBack={() => setRegistering(false)} />;
 
@@ -186,6 +161,6 @@ export function AdminPanel() {
       </div>
     );
 
-  if (sections.standalone) return <NewsWorkspace key={user.id} standalone />;
+  if (sections.standalone) return <NewsWorkspace key={user.id} userId={user.id} standalone />;
   return <AdminWorkspace key={user.id + role} role={role} user={user} sections={sections} />;
 }

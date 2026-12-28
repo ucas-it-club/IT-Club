@@ -75,7 +75,7 @@ export async function render(element, { lang = "ar", data = club().data, setting
 
 export async function renderPage(url, loaded = club()) {
   const { ClubSite, ContentPage } = await load("/src/components/club/ClubSite.tsx");
-  const { clubPublicKey } = await load("/src/lib/club/query-keys.ts");
+  const { clubPublicKey } = await load("/src/lib/club/public-api.ts");
   const queryClient = new QueryClient();
   if (loaded) queryClient.setQueryData(clubPublicKey, loaded);
 

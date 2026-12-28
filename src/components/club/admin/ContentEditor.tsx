@@ -1,3 +1,4 @@
+import { newsKey, refreshClub } from "@/lib/club/admin-queries";
 import { EventRegistrationAdmin } from "../EventRegistrationAdmin";
 import { ContentCard } from "../ClubContent";
 import { EventDetail } from "../EventDetail";
@@ -252,8 +253,10 @@ export function ContentEditor({
     setBusy(true);
     setError("");
 
+    let saved = false;
     try {
       const savedId = await saveContent(targetKind, value, savedItemId, kind, typedSlug || null);
+      saved = true;
       setSavedItemId(savedId);
       if (targetKind === "events" && typeof checkedPeople !== "string") {
         await saveEventPeople(savedId, checkedPeople);
@@ -309,7 +312,6 @@ export function ContentEditor({
           return { ...old, data: nextData };
         });
       }
-      void queryClient.invalidateQueries({ queryKey: clubPublicKey });
 
       onSaved();
     } catch (error) {
@@ -338,6 +340,11 @@ export function ContentEditor({
             : "Content could not be saved. Check permissions and connection."),
       );
     } finally {
+      if (saved)
+        void refreshClub(
+          queryClient,
+          kind === "news" || targetKind === "news" ? [clubPublicKey, newsKey] : [clubPublicKey],
+        );
       setBusy(false);
     }
   }

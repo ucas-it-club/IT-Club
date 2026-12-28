@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
@@ -5,6 +6,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { close, load } from "./helpers/render.mjs";
 
 after(close);
+function renderWithClient(element) {
+  return renderToStaticMarkup(
+    createElement(QueryClientProvider, { client: new QueryClient() }, element),
+  );
+}
 
 test("request reason counts Unicode characters after trimming", async () => {
   const { validAccessReason } = await load("/src/lib/club/admin-access.ts");
@@ -39,7 +45,7 @@ test("owner request panel supports Arabic and English", async () => {
   const { OwnerRequests } = await load("/src/components/club/admin/AccessRequests.tsx");
 
   for (const ar of [true, false]) {
-    const html = renderToStaticMarkup(createElement(OwnerRequests, { ar }));
+    const html = renderWithClient(createElement(OwnerRequests, { ar }));
 
     assert.match(html, ar ? /طلبات صلاحيات الإدارة/ : /Admin access requests/);
   }
@@ -48,7 +54,7 @@ test("owner request panel supports Arabic and English", async () => {
 test("owner actions remain hidden until the current account is verified", async () => {
   const { AdminUsersEditor } = await load("/src/components/club/admin/AdminUsersEditor.tsx");
   for (const ar of [true, false]) {
-    const html = renderToStaticMarkup(
+    const html = renderWithClient(
       createElement(AdminUsersEditor, {
         ar,
         currentUserId: "admin",

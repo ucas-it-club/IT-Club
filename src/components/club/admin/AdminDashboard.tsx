@@ -1,3 +1,4 @@
+import { registrationKey, newsKey } from "@/lib/club/admin-queries";
 import { DashboardLink } from "./DashboardLink";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useBlocker, useLocation, useNavigate } from "@tanstack/react-router";
@@ -223,7 +224,7 @@ export function AdminDashboard({ user, sections, renderSection }: Props) {
     gcTime: 120000,
   });
   const registration = useQuery({
-    queryKey: ["dashboard-registration"],
+    queryKey: registrationKey,
     queryFn: loadRegistration,
     enabled: !canReview && (general || page === "review"),
     staleTime: 60000,
@@ -238,7 +239,7 @@ export function AdminDashboard({ user, sections, renderSection }: Props) {
     retry: false,
   });
   const news = useQuery({
-    queryKey: ["dashboard-news", user.id],
+    queryKey: [...newsKey, user.id],
     queryFn: loadNews,
     enabled:
       canEditNews &&

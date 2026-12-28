@@ -1,6 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { clubPublicKey } from "@/lib/club/query-keys";
-import { configured, loadPublic } from "@/lib/club/public-api";
+import { clubPublicKey, configured, loadPublic } from "@/lib/club/public-api";
 
 const TTL = 60;
 const cacheOrigin = import.meta.env.VITE_SITE_URL || "https://ucas.itclub-143.workers.dev";
