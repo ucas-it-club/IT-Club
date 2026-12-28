@@ -331,30 +331,6 @@ export function safeUrl(value: string | undefined) {
 
 const text = z.string().trim().min(2).max(200);
 
-export const contactSchema = z.object({
-  name: text,
-  email: z.string().trim().email().max(254),
-  message: z.string().trim().min(10).max(4000),
-});
-
-export const joinSchema = z.object({
-  fullName: text,
-  email: z
-    .string()
-    .trim()
-    .email()
-    .max(254)
-    .regex(/@smail\.ucas\.edu\.ps$/),
-  phone: z.string().regex(/^(?:05[69][0-9]{6,7})?$/),
-  studentId: z
-    .string()
-    .trim()
-    .regex(/^[0-9]{9}$/),
-  major: z.enum(majors),
-  preferredCommittee: z.enum(["media", "relations", "activities"]),
-  message: z.string().trim().min(10).max(4000),
-});
-
 const longText = z.string().trim().min(10).max(1000);
 
 export const applicationSchema = z

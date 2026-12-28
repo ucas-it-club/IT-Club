@@ -1,65 +1,9 @@
-/** Set FORM_KIND to contact or join in this Apps Script project properties. */
+/** Event Registration and event sheets. Set FORM_KIND to join in the Script Properties. */
 const CLUB = {
-  contactSheet: "1-k2MvrFu2lvOq0ypMJCo-Zs_Q2lw3MD7_sTNAXUi6rc",
   joinSheet: "1v6RYlzZujoRSAHvOwsY_FQ7X5s3UOHW8E9b3SGxzcWg",
   supabaseUrl: "https://jxweaxenswbjpxxjmihb.supabase.co",
-  contactTab: "رسائل الموقع",
-  joinTab: "طلبات الموقع",
-  applyTab: "طلبات اللجان",
 };
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const MAJORS = [
-  "تصميم و برمجة تطبيقات الموبايل",
-  "تصميم و برمجة الألعاب الموبايل",
-  "تصميم و برمجة صفحات الويب",
-  "تكنولوجيا الوسائط المتعددة",
-];
-const COMMITTEES = { media: "الإعلام", relations: "العلاقات العامة", activities: "الأنشطة" };
-const HEADERS = {
-  apply: [
-    "معرّف الطلب",
-    "التاريخ",
-    "اللجنة",
-    "الاسم الكامل",
-    "الرقم الجامعي",
-    "الواتساب",
-    "البريد الإلكتروني",
-    "لماذا الانضمام",
-    "المهارات",
-    "المجالات",
-    "الخبرة",
-    "رابط الأعمال",
-    "القيادة",
-    "التعهد",
-    "التخصص والسنة الدراسية",
-    "مساهمة المتقدم",
-    "سبق المشاركة التطوعية",
-    "الالتزام الأسبوعي",
-    "الساعات الأسبوعية",
-    "التأخر عن موعد التسليم",
-    "مهمة خارج مجال التفضيل",
-    "فكرة الفعالية والفائدة",
-    "الاستعداد للورشة",
-    "المبادرة عند ملاحظة نقص",
-    "التعامل مع عدم التزام عضو",
-    "التعامل مع تغيير مفاجئ",
-    "التخصص المحدد",
-    "السنة الدراسية المحددة",
-  ],
-  contact: ["معرّف الطلب", "التاريخ", "الاسم", "البريد الإلكتروني", "الرسالة"],
-  join: [
-    "معرّف الطلب",
-    "التاريخ",
-    "الاسم الكامل",
-    "البريد الإلكتروني",
-    "الهاتف",
-    "الرقم الجامعي",
-    "التخصص",
-    "اللجنة",
-    "عرّفنا بنفسك",
-  ],
-};
-
 function response_(data) {
   return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(
     ContentService.MimeType.JSON,
@@ -72,10 +16,8 @@ function errorResponse_(error) {
   const known = [
     "INVALID_INPUT",
     "UNAUTHORIZED",
-    "JOIN_CLOSED",
     "EVENT_CLOSED",
     "EVENT_SHEET_MISSING",
-    "ALREADY_REGISTERED",
     "BUSY",
     "NOT_CONFIGURED",
     "SHEET_HEADERS_CHANGED",
@@ -92,82 +34,20 @@ function locked_(operation) {
     lock.releaseLock();
   }
 }
-function sheet_(kind) {
-  const contact = kind === "contact";
-  const book = SpreadsheetApp.openById(contact ? CLUB.contactSheet : CLUB.joinSheet);
-  const name = contact ? CLUB.contactTab : kind === "apply" ? CLUB.applyTab : CLUB.joinTab;
-  let sheet = book.getSheetByName(name);
-  if (!sheet) sheet = book.insertSheet(name);
-  const headers = HEADERS[kind];
-  if (sheet.getLastRow() === 0) {
-    sheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight("bold");
-    sheet.setFrozenRows(1);
-    sheet.setRightToLeft(true);
-  } else {
-    const lastColumn = Math.max(sheet.getLastColumn(), 1);
-    const actual = sheet.getRange(1, 1, 1, lastColumn).getValues()[0];
-    if (kind === "apply" && lastColumn < headers.length &&
-        JSON.stringify(actual) === JSON.stringify(headers.slice(0, lastColumn))) {
-      sheet.getRange(1, lastColumn + 1, 1, headers.length - lastColumn)
-        .setValues([headers.slice(lastColumn)]).setFontWeight("bold");
-    } else if (JSON.stringify(actual) !== JSON.stringify(headers)) fail_("SHEET_HEADERS_CHANGED");
-  }
-  return sheet;
+function requireJoinProject_() {
+  if (PropertiesService.getScriptProperties().getProperty("FORM_KIND") !== "join")
+    fail_("NOT_CONFIGURED");
 }
-function formKind_() {
-  const kind = PropertiesService.getScriptProperties().getProperty("FORM_KIND");
-  if (kind !== "contact" && kind !== "join") fail_("NOT_CONFIGURED");
-  return kind;
-}
-function settings_() {
-  const raw = PropertiesService.getScriptProperties().getProperty("JOIN_SETTINGS");
-  return raw ? JSON.parse(raw) : { enabled: false, limit: 40 };
-}
-function rowCount_(sheet) {
-  return sheet.getLastRow() > 1
-    ? sheet
-        .getRange(2, 1, sheet.getLastRow() - 1, 1)
-        .getValues()
-        .filter(function (row) {
-          return !!row[0];
-        }).length
-    : 0;
-}
-function status_() {
-  const config = settings_();
-  // Old applications (join tab) and committee applications (apply tab) share one limit.
-  const count = rowCount_(sheet_("join")) + rowCount_(sheet_("apply"));
-  return {
-    open: config.enabled && count < config.limit,
-    enabled: config.enabled,
-    limit: config.limit,
-    count: count,
-    remaining: Math.max(0, config.limit - count),
-  };
-}
-/** Run ONCE from the Apps Script editor to authorize access to both spreadsheets. */
+/** Run ONCE from the Apps Script editor to authorize access to the spreadsheet. */
 function setup() {
-  return locked_(function () {
-    const kind = formKind_();
-    sheet_(kind);
-    if (kind === "contact") return { ready: true };
-    if (!PropertiesService.getScriptProperties().getProperty("JOIN_SETTINGS")) {
-      PropertiesService.getScriptProperties().setProperty(
-        "JOIN_SETTINGS",
-        JSON.stringify({ enabled: false, limit: 40 }),
-      );
-    }
-    return status_();
-  });
+  requireJoinProject_();
+  SpreadsheetApp.openById(CLUB.joinSheet);
+  return { ready: true };
 }
-/** Public endpoint exposes only registration availability and counts, never personal data. */
 function doGet() {
   try {
-    return response_(
-      formKind_() === "join"
-        ? { ok: true, registration: locked_(status_) }
-        : { ok: true, ready: true },
-    );
+    requireJoinProject_();
+    return response_({ ok: true, ready: true });
   } catch (error) {
     return errorResponse_(error);
   }
@@ -177,103 +57,6 @@ function text_(data, key, min, max) {
   const value = data[key].trim();
   if (value.length < min || value.length > max) fail_("INVALID_INPUT");
   return value;
-}
-function validate_(kind, data) {
-  const email = text_(data, "email", 3, 254);
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail_("INVALID_INPUT");
-  const message = text_(data, "message", 10, 4000);
-  if (kind === "contact") return [text_(data, "name", 2, 200), email, message];
-  if (!/@smail\.ucas\.edu\.ps$/.test(email)) fail_("INVALID_INPUT");
-  const phone = text_(data, "phone", 0, 10);
-  if (phone && !/^05[69][0-9]{6,7}$/.test(phone)) fail_("INVALID_INPUT");
-  const studentId = text_(data, "studentId", 9, 9);
-  const major = text_(data, "major", 2, 200);
-  const committee = text_(data, "preferredCommittee", 2, 30);
-  if (
-    !/^[0-9]{9}$/.test(studentId) ||
-    MAJORS.indexOf(major) < 0 ||
-    ["media", "relations", "activities"].indexOf(committee) < 0
-  )
-    fail_("INVALID_INPUT");
-  return [text_(data, "fullName", 2, 200), email, phone, studentId, major, committee, message];
-}
-/** Optional text: anything missing or null becomes an empty cell. */
-function optional_(data, key, max) {
-  const raw = data[key];
-  if (raw === undefined || raw === null) return "";
-  if (typeof raw !== "string") fail_("INVALID_INPUT");
-  const value = raw.trim();
-  if (value.length > max) fail_("INVALID_INPUT");
-  return value;
-}
-/** Committee application; returns the sheet row after the id and date columns. */
-function validateApply_(data) {
-  const committee = text_(data, "committee", 2, 30);
-  if (!COMMITTEES[committee]) fail_("INVALID_INPUT");
-  const studentId = text_(data, "studentId", 9, 9);
-  const whatsapp = text_(data, "whatsapp", 9, 17);
-  const email = text_(data, "email", 3, 254);
-  const portfolio = optional_(data, "portfolio", 300);
-  const major = text_(data, "major", 2, 200);
-  const studyYear = text_(data, "studyYear", 1, 1);
-  if (
-    !/^[0-9]{9}$/.test(studentId) || MAJORS.indexOf(major) < 0 ||
-    ["1", "2", "3", "4"].indexOf(studyYear) < 0 ||
-    !/^\+[0-9]{8,16}$/.test(whatsapp) ||
-    !/^[^\s@]+@smail\.ucas\.edu\.ps$/.test(email) ||
-    (portfolio && !/^https:\/\/\S+$/.test(portfolio)) ||
-    data.commit !== "yes" ||
-    !Array.isArray(data.roles) ||
-    data.roles.length < 1 ||
-    data.roles.length > 12 ||
-    data.roles.some(function (role) {
-      return typeof role !== "string" || role.length < 1 || role.length > 120;
-    })
-  )
-    fail_("INVALID_INPUT");
-  if (committee === "activities") {
-    if (["yes", "no"].indexOf(data.hasExperience) < 0 ||
-        ["full", "organised", "difficulty", "unsure"].indexOf(data.commitment) < 0 ||
-        ["lt2", "2to4", "4to6", "gt6", "variable"].indexOf(data.hours) < 0 ||
-        !Array.isArray(data.roles) || data.roles.length < 1 || data.roles.length > 12 ||
-        (data.hasExperience === "yes" && optional_(data, "experience", 1000).length < 10)) fail_("INVALID_INPUT");
-    return [COMMITTEES[committee], text_(data, "fullName", 2, 200), studentId, whatsapp, email,
-      text_(data, "why", 10, 1000), text_(data, "skills", 10, 1000), data.roles.join("، "),
-      optional_(data, "experience", 1000), portfolio, optional_(data, "leadership", 1000), "نعم",
-      major + " - " + studyYear, text_(data, "contribution", 10, 1000), data.hasExperience === "yes" ? "نعم" : "لا",
-      data.commitment, data.hours, text_(data, "lateTask", 10, 1000),
-      text_(data, "outsidePreference", 10, 1000), text_(data, "eventIdea", 10, 1000),
-      text_(data, "workshopPrep", 10, 1000), text_(data, "initiative", 10, 1000),
-      text_(data, "teamIssue", 10, 1000), text_(data, "eventChange", 10, 1000), major, studyYear];
-  }
-  return [
-    COMMITTEES[committee],
-    text_(data, "fullName", 2, 200),
-    studentId,
-    whatsapp,
-    email,
-    text_(data, "why", 10, 1000),
-    text_(data, "skills", 10, 1000),
-    data.roles.join("، "),
-    text_(data, "experience", 1, 1000),
-    portfolio,
-    optional_(data, "leadership", 1000),
-    "نعم",
-    major + " - " + studyYear,
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    major,
-    studyYear,
-  ];
 }
 function exists_(sheet, column, value) {
   if (sheet.getLastRow() < 2) return false;
@@ -470,7 +253,7 @@ function validateEvent_(data, config) {
   if (config.attendanceEnabled && attendance !== "yes") fail_("INVALID_INPUT");
   return [name, code, phone, attendance === "yes" ? "نعم" : ""];
 }
-function requireAdmin_(token, allowEvents) {
+function requireAdmin_(token) {
   if (typeof token !== "string" || token.length < 20 || token.length > 10000) fail_("UNAUTHORIZED");
   const key = PropertiesService.getScriptProperties().getProperty("SUPABASE_PUBLISHABLE_KEY");
   if (!key) fail_("NOT_CONFIGURED");
@@ -489,9 +272,9 @@ function requireAdmin_(token, allowEvents) {
   );
   if (result.getResponseCode() !== 200) fail_("UNAUTHORIZED");
   const rows = JSON.parse(result.getContentText());
-  if (!rows.length || (rows[0].role !== "super_admin" && !(allowEvents && rows[0].role === "events_editor"))) fail_("UNAUTHORIZED");
+  if (!rows.length || (rows[0].role !== "super_admin" && rows[0].role !== "events_editor")) fail_("UNAUTHORIZED");
 }
-/** POST JSON as text/plain. action: contact, join, or configure. */
+/** POST JSON as text/plain. action: eventRegister, eventSheetStatus or ensureEventSheet. */
 function doPost(event) {
   try {
     if (!event || !event.postData || event.postData.contents.length > 20000) fail_("INVALID_INPUT");
@@ -502,52 +285,19 @@ function doPost(event) {
       fail_("INVALID_INPUT");
     }
     if (!body || typeof body !== "object") fail_("INVALID_INPUT");
-    const kind = formKind_();
-    const joinActions = [
-      "join",
-      "apply",
-      "configure",
-      "eventRegister",
-      "eventSheetStatus",
-      "ensureEventSheet",
-      "configureEventSheet",
-    ];
-    if (
-      (kind === "contact" && body.action !== "contact") ||
-      (kind === "join" && joinActions.indexOf(body.action) < 0)
-    )
-      fail_("INVALID_INPUT");
+    requireJoinProject_();
     if (body.action === "eventSheetStatus") {
-      requireAdmin_(body.accessToken, true);
+      requireAdmin_(body.accessToken);
       return response_({ ok: true, sheet: eventSheetInfo_(body.eventId) });
     }
-    if (body.action === "ensureEventSheet" || body.action === "configureEventSheet") {
-      requireAdmin_(body.accessToken, true);
+    if (body.action === "ensureEventSheet") {
+      requireAdmin_(body.accessToken);
       if (!validUuid_(body.eventId)) fail_("INVALID_INPUT");
       const item = eventFromSupabase_(body.eventId);
       return response_(
         locked_(function () {
           ensureEventSheet_(body.eventId, item.title);
           return { ok: true, sheet: eventSheetInfo_(body.eventId) };
-        }),
-      );
-    }
-    if (body.action === "configure") {
-      requireAdmin_(body.accessToken);
-      if (
-        typeof body.enabled !== "boolean" ||
-        !Number.isInteger(body.limit) ||
-        body.limit < 1 ||
-        body.limit > 100000
-      )
-        fail_("INVALID_INPUT");
-      return response_(
-        locked_(function () {
-          PropertiesService.getScriptProperties().setProperty(
-            "JOIN_SETTINGS",
-            JSON.stringify({ enabled: body.enabled, limit: body.limit }),
-          );
-          return { ok: true, registration: status_() };
         }),
       );
     }
@@ -568,50 +318,7 @@ function doPost(event) {
         }),
       );
     }
-    if (body.action !== "contact" && body.action !== "join" && body.action !== "apply")
-      fail_("INVALID_INPUT");
-    if (
-      typeof body.requestId !== "string" ||
-      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.requestId)
-    )
-      fail_("INVALID_INPUT");
-    if (!body.data || typeof body.data !== "object") fail_("INVALID_INPUT");
-    if (body.action === "apply") {
-      const row = validateApply_(body.data);
-      return response_(
-        locked_(function () {
-          const sheet = sheet_("apply");
-          if (exists_(sheet, 1, body.requestId)) return { ok: true, duplicate: true };
-          if (!status_().open) fail_("JOIN_CLOSED");
-          // One application per student per committee; applying to both is allowed.
-          const same =
-            sheet.getLastRow() > 1 &&
-            sheet
-              .getRange(2, 3, sheet.getLastRow() - 1, 3)
-              .getDisplayValues()
-              .some(function (r) {
-                return r[0] === row[0] && r[2] === row[2];
-              });
-          if (same) fail_("ALREADY_REGISTERED");
-          append_(sheet, [body.requestId, new Date().toISOString()].concat(row));
-          return { ok: true, registration: status_() };
-        }),
-      );
-    }
-    const values = validate_(body.action, body.data);
-    return response_(
-      locked_(function () {
-        const sheet = sheet_(body.action);
-        // Reusing the request UUID after a network failure cannot create another row.
-        if (exists_(sheet, 1, body.requestId)) return { ok: true, duplicate: true };
-        if (body.action === "join") {
-          if (!status_().open) fail_("JOIN_CLOSED");
-          if (exists_(sheet, 6, values[3])) fail_("ALREADY_REGISTERED");
-        }
-        append_(sheet, [body.requestId, new Date().toISOString()].concat(values));
-        return { ok: true, registration: body.action === "join" ? status_() : undefined };
-      }),
-    );
+    fail_("INVALID_INPUT");
   } catch (error) {
     return errorResponse_(error);
   }

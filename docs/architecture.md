@@ -42,12 +42,10 @@ and `club_form_responses`. Visitors have no table rights:
 
 ### Registration
 
-Committee applications and event registrations still go to the join Google
-Apps Script deployment; database forms are the path meant to replace them
-(event signup moves in #60). Administrative configuration requests include the
-current Supabase access token, which the script verifies. The legacy contact
-deployment is kept separate and must not gain registration or configuration
-actions.
+Committee applications go to the Committee applications Google Apps Script;
+event registrations go to the join Apps Script (`Code.gs`), which serves nothing
+else. Database forms are the path meant to replace both (#60). Administrative
+requests include the current Supabase access token, which the script verifies.
 
 ## Module boundaries
 

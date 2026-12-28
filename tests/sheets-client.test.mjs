@@ -59,21 +59,15 @@ const json = (value) => ({
   json: async () => value,
 });
 
-const contact = {
-  name: "Test Name",
-  email: "test@example.com",
-  message: "A sufficiently long message",
-};
 const eventId = "00000000-0000-4000-8000-000000000900";
 const requestId = "00000000-0000-4000-8000-000000000901";
 
-test("contact targets its deployment and never accesses Supabase; retries preserve ID", async () => {
+test("event signup retries keep the request ID and never access Supabase", async () => {
   const h = harness(() => json({ ok: true }));
-  await h.api.submitToSheet(false, contact, "request-1");
-  await h.api.submitToSheet(false, contact, "request-1");
+  await h.api.submitEventSignup(eventId, {}, requestId);
+  await h.api.submitEventSignup(eventId, {}, requestId);
   assert.equal(h.authCalls(), 0);
-  assert.match(h.calls[0].url, /AKfycbxbRhHH/);
-  assert.equal(JSON.parse(h.calls[1].options.body).requestId, "request-1");
+  assert.equal(JSON.parse(h.calls[1].options.body).requestId, requestId);
   assert.equal(h.calls[0].options.credentials, "omit");
   assert.notEqual(h.calls[0].options.mode, "no-cors");
 });
@@ -81,13 +75,13 @@ test("contact targets its deployment and never accesses Supabase; retries preser
 test("HTML login pages, script errors and network failures cannot report success", async () => {
   for (const responder of [
     () => ({ ok: true, headers: { get: () => "text/html" } }),
-    () => json({ ok: false, code: "JOIN_CLOSED" }),
+    () => json({ ok: false, code: "EVENT_CLOSED" }),
     () => {
       throw Error("network");
     },
   ]) {
     const h = harness(responder);
-    await assert.rejects(() => h.api.submitToSheet(false, contact, "request-1"));
+    await assert.rejects(() => h.api.submitEventSignup(eventId, {}, requestId));
     assert.equal(h.authCalls(), 0);
   }
 });
