@@ -1,7 +1,7 @@
 import Papa from "papaparse";
 import { normalizeAdminSearch } from "./admin-search.ts";
 import type { FormAnswers, QuestionKind } from "./forms.ts";
-import { committees as joinForms } from "./committee-forms.ts";
+import { aboutStep } from "./committee-forms.ts";
 import { joinQuestionId } from "./join-form.ts";
 import { committeeKey } from "./member-import.ts";
 import { planImport, type ImportState } from "./member-update.ts";
@@ -178,11 +178,9 @@ export function memberFromAnswers(questions: ResponseQuestion[], answers: FormAn
   };
 }
 
-const joinSkills: (readonly string[])[] = joinForms
-  .flatMap((form) => form.steps.flatMap((step) => [...step.questions]))
-  .flatMap((question) =>
-    question.kind === "chips" && question.name === "skillList" ? question.options : [],
-  );
+const joinSkills: (readonly string[])[] = aboutStep.questions.flatMap((question) =>
+  question.kind === "chips" && question.name === "skillList" ? question.options : [],
+);
 
 export function applicationRecord(
   questions: ResponseQuestion[],
