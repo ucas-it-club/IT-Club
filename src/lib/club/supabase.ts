@@ -173,13 +173,6 @@ export async function saveMemberPrivate(memberId: string, details: MemberPrivate
   check(error);
 }
 
-export async function loadMemberIdentities() {
-  return (await rows("club_members", "id", "id", "student_id,email")) as {
-    student_id: string | null;
-    email: string | null;
-  }[];
-}
-
 export async function loadImportState(superAdmin: boolean): Promise<ImportState> {
   const [members, details, history, skills, levels] = await Promise.all([
     rows(

@@ -23,10 +23,11 @@ import {
 import { canManageMember, isSuperAdmin } from "@/lib/club/admin-access";
 import {
   answerText,
+  applicationRecord,
   filterResponses,
   isChoice,
-  memberFromAnswers,
   noFilters,
+  planApplications,
   responsesCsv,
   responseStatuses,
   sortResponses,
@@ -39,17 +40,16 @@ import {
   type ResponseSort,
   type ResponseStatus,
 } from "@/lib/club/form-responses";
-import { checkImport, importErrorLabels } from "@/lib/club/member-import";
+import { planImport, type ImportState } from "@/lib/club/member-update";
 import { inLang, pick } from "@/lib/club/model";
 import { formResponsesKey, responseFormsKey } from "@/lib/club/admin-queries";
-import { clubPublicKey } from "@/lib/club/public-api";
 import { useClub } from "../club-context";
+import { ImportChanges, refreshMembers } from "./MemberImport";
 import {
   importMembers,
   loadFormResponses,
-  loadMemberIdentities,
+  loadImportState,
   loadResponseForms,
-  memberRecordsKey,
   updateResponses,
 } from "@/lib/club/supabase";
 
@@ -156,6 +156,7 @@ function ResponsePanel({ form, ar, role }: { form: ResponseForm; ar: boolean; ro
   const [failure, setFailure] = useState("");
   const [adding, setAdding] = useState<FormResponse | null>(null);
   const [notice, setNotice] = useState("");
+  const { committees } = useClub();
 
   const columns: [string, string][] = [
     [t(["وقت الإرسال", "Submitted"]), "submitted"],
@@ -197,6 +198,50 @@ function ResponsePanel({ form, ar, role }: { form: ResponseForm; ar: boolean; ro
         t([
           "تعذر حفظ التغيير. تحقق من الصلاحية والاتصال.",
           "Could not save the change. Check access and connection.",
+        ]),
+      );
+    } finally {
+      await queryClient.invalidateQueries({ queryKey });
+      setBusy(false);
+    }
+  }
+
+  async function acceptAll(responses: FormResponse[]) {
+    setBusy(true);
+    setFailure("");
+    setNotice("");
+    try {
+      const plan = planApplications(
+        responses,
+        form.questions,
+        await loadImportState(isSuperAdmin(role)),
+        { role, committees },
+      );
+      if (plan.patches.length) {
+        await importMembers(plan.patches);
+        await refreshMembers(queryClient);
+      }
+      if (plan.accept.length) await updateResponses(plan.accept, { status: "accepted" });
+      const done = [
+        ar ? `قُبل ${plan.accept.length}.` : `${plan.accept.length} accepted.`,
+        plan.unknownSkills.length
+          ? (ar ? "مهارات ليست في القائمة ولم تُنسخ: " : "Skills not on the list, not copied: ") +
+            plan.unknownSkills.join(ar ? "، " : ", ")
+          : "",
+      ];
+      setNotice(done.filter(Boolean).join(" "));
+      if (plan.held.length)
+        setFailure(
+          (ar
+            ? "لم يُقبل، اقبل كل رد على حدة لمراجعته: "
+            : "Not accepted, accept each on its own to review it: ") +
+            plan.held.join(ar ? "، " : ", "),
+        );
+    } catch {
+      setFailure(
+        t([
+          "لم يكتمل القبول. تحقق من الاتصال ثم أعد المحاولة، ولن يتكرر أي عضو.",
+          "Accepting did not finish. Check the connection and retry; no member is added twice.",
         ]),
       );
     } finally {
@@ -424,7 +469,11 @@ function ResponsePanel({ form, ar, role }: { form: ResponseForm; ar: boolean; ro
                   size="sm"
                   variant="outline"
                   disabled={busy}
-                  onClick={() => void change(picked, values)}
+                  onClick={() =>
+                    void (form.kind === "join" && "status" in values && values.status === "accepted"
+                      ? acceptAll(shown.filter((r) => selected.has(r.id)))
+                      : change(picked, values))
+                  }
                 >
                   {t(names)}
                 </BrandButton>
@@ -519,9 +568,13 @@ function ResponsePanel({ form, ar, role }: { form: ResponseForm; ar: boolean; ro
                           label={label}
                           hideLabel
                           value={response.status}
-                          onChange={(status) =>
-                            void change([response.id], { status: status as ResponseStatus })
-                          }
+                          onChange={(status) => {
+                            // Accepting a join application goes through the member dialog.
+                            if (form.kind === "join" && status === "accepted") {
+                              setNotice("");
+                              setAdding(response);
+                            } else void change([response.id], { status: status as ResponseStatus });
+                          }}
                           options={statusOptions}
                           ar={ar}
                         />
@@ -568,14 +621,10 @@ function ResponsePanel({ form, ar, role }: { form: ResponseForm; ar: boolean; ro
               response={adding}
               ar={ar}
               role={role}
-              onAdded={() => {
+              onDone={(message) => {
                 setAdding(null);
-                setNotice(
-                  t([
-                    "أضيف العضو. هو مخفي من صفحة الفريق حتى تفعّل الإظهار.",
-                    "Member added. They stay off the team page until switched on.",
-                  ]),
-                );
+                setNotice(message);
+                void queryClient.invalidateQueries({ queryKey });
               }}
             />
           )}
@@ -679,64 +728,106 @@ export function ResponseSummary({
   );
 }
 
-function AddMember({
+function AddMember(props: {
+  form: ResponseForm;
+  response: FormResponse;
+  ar: boolean;
+  role: string;
+  onDone: (message: string) => void;
+}) {
+  const t = inLang(props.ar ? "ar" : "en");
+  const superAdmin = isSuperAdmin(props.role);
+  // Read afresh each time: the preview below is only as good as this.
+  const state = useQuery({
+    queryKey: ["member-import-state"],
+    queryFn: () => loadImportState(superAdmin),
+    gcTime: 0,
+  });
+  if (state.data) return <AcceptForm {...props} state={state.data} />;
+  return state.error ? (
+    <p role="alert" className="text-primary">
+      {t([
+        "تعذر تحميل الأعضاء. تحقق من الصلاحية والاتصال.",
+        "Could not load members. Check access and connection.",
+      ])}
+    </p>
+  ) : (
+    <p role="status">{t(["جارٍ التحميل…", "Loading…"])}</p>
+  );
+}
+
+export function AcceptForm({
   form,
   response,
   ar,
   role,
-  onAdded,
+  state,
+  onDone,
 }: {
   form: ResponseForm;
   response: FormResponse;
   ar: boolean;
   role: string;
-  onAdded: () => void;
+  state: ImportState;
+  onDone: (message: string) => void;
 }) {
   const lang: Lang = ar ? "ar" : "en";
   const t = inLang(lang);
   const { committees } = useClub();
   const queryClient = useQueryClient();
-  const found = memberFromAnswers(form.questions, response.answers);
-  const [committee, setCommittee] = useState<string>(found.committee);
+  const [{ record, unknownSkills }] = useState(() =>
+    applicationRecord(form.questions, response.answers, state),
+  );
+  const [values, setValues] = useState(record);
   const [busy, setBusy] = useState(false);
-  const [errors, setErrors] = useState<string[]>([]);
+  const [failure, setFailure] = useState("");
+  const row = planImport([values], state, { role, committees })[0]!;
   const superAdmin = isSuperAdmin(role);
-  const fields: [string, [string, string], string][] = [
-    ["name_ar", ["الاسم بالعربية", "Arabic name"], ""],
-    ["name_en", ["الاسم بالإنجليزية", "English name"], ""],
-    ["student_id", ["الرقم الجامعي", "Student ID"], found.student_id],
-    ["email", ["البريد الإلكتروني", "Email"], found.email],
-    ...(superAdmin
-      ? [["whatsapp", ["واتساب", "WhatsApp"], found.whatsapp] as [string, [string, string], string]]
-      : []),
+  const fields: [string, [string, string]][] = [
+    ["name_ar", ["الاسم بالعربية", "Arabic name"]],
+    ["name_en", ["الاسم بالإنجليزية", "English name"]],
+    ["student_id", ["الرقم الجامعي", "Student ID"]],
+    ["email", ["البريد الإلكتروني", "Email"]],
+    ["major", ["التخصص", "Major"]],
+    ...(superAdmin ? [["whatsapp", ["واتساب", "WhatsApp"]] as [string, [string, string]]] : []),
   ];
+  const set = (name: string, value: string) => setValues((old) => ({ ...old, [name]: value }));
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const record = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
     setBusy(true);
-    setErrors([]);
+    setFailure("");
+    let saved = false;
     try {
-      const [row] = checkImport([{ ...record, committee }], {
-        existing: await loadMemberIdentities(),
-        committees,
-        canManage: (key) => canManageMember(role, { committee: key }),
-        whatsapp: superAdmin,
-      });
-      if (row!.errors.length) return setErrors(row!.errors.map((e) => t(importErrorLabels[e])));
-      await importMembers([row!.member]);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: clubPublicKey }),
-        queryClient.invalidateQueries({ queryKey: memberRecordsKey }),
-      ]);
-      onAdded();
+      if (row.status !== "same") {
+        await importMembers([row.patch]);
+        saved = true;
+        await refreshMembers(queryClient);
+      }
+      if (response.status !== "accepted")
+        await updateResponses([response.id], { status: "accepted" });
+      onDone(
+        row.status === "new"
+          ? t([
+              "أضيف العضو. هو مخفي من صفحة الفريق حتى تفعّل الإظهار.",
+              "Member added. They stay off the team page until switched on.",
+            ])
+          : row.status === "update"
+            ? t(["حُدّث العضو.", "Member updated."])
+            : t(["هذا الشخص عضو بالفعل.", "Already a member."]),
+      );
     } catch {
-      setErrors([
-        t([
-          "لم تتم الإضافة. تحقق من الصلاحية والاتصال.",
-          "The member was not added. Check access and connection.",
-        ]),
-      ]);
+      setFailure(
+        saved
+          ? t([
+              "حُفظ العضو ولم تتغير حالة الرد. أعد المحاولة.",
+              "The member was saved but the response status was not. Try again.",
+            ])
+          : t([
+              "لم يُحفظ شيء. تحقق من الصلاحية والاتصال، ثم أغلق النافذة وأعد المحاولة.",
+              "Nothing was saved. Check access and connection, then reopen this window.",
+            ]),
+      );
     } finally {
       setBusy(false);
     }
@@ -754,28 +845,51 @@ function AddMember({
           </div>
         ))}
       </dl>
-      {fields.map(([name, label, value]) => (
+      {fields.map(([name, label]) => (
         <label key={name} className="grid gap-1 text-sm font-bold">
           <span>{t(label)}</span>
-          <Input name={name} defaultValue={value} dir="auto" />
+          <Input
+            value={values[name] ?? ""}
+            onChange={(e) => set(name, e.target.value)}
+            dir="auto"
+          />
         </label>
       ))}
       <Choice
         label={t(["اللجنة", "Committee"])}
-        value={committee}
-        onChange={setCommittee}
+        value={values["committee"] ?? ""}
+        onChange={(committee) => set("committee", committee)}
         options={committees.map(([key, arName, enName]) => [key, ar ? arName : enName])}
         ar={ar}
       />
-      {errors.length > 0 && (
+      {unknownSkills.length > 0 && (
+        <p className="text-sm">
+          {t([
+            "مهارات ليست في القائمة ولن تُنسخ: ",
+            "Skills not on the list, will not be copied: ",
+          ])}
+          <bdi>{unknownSkills.join(ar ? "، " : ", ")}</bdi>
+        </p>
+      )}
+      {row.status === "update" && (
+        <div role="status" className="rounded-xl bg-secondary p-3 text-sm">
+          <strong>{t(["سيُعدّل العضو الموجود:", "This changes the existing member:"])}</strong>
+          <ImportChanges ar={ar} row={row} />
+        </div>
+      )}
+      {(row.errors.length > 0 || failure) && (
         <ul role="alert" className="text-sm text-primary">
-          {errors.map((message) => (
+          {[...row.errors.map((e) => t(e)), ...(failure ? [failure] : [])].map((message) => (
             <li key={message}>{message}</li>
           ))}
         </ul>
       )}
-      <BrandButton type="submit" disabled={busy}>
-        {t(["إضافة العضو", "Add member"])}
+      <BrandButton type="submit" disabled={busy || row.errors.length > 0}>
+        {row.status === "new"
+          ? t(["قبول وإضافة العضو", "Accept and add member"])
+          : row.status === "update"
+            ? t(["قبول وتحديث العضو", "Accept and update member"])
+            : t(["قبول", "Accept"])}
       </BrandButton>
     </form>
   );

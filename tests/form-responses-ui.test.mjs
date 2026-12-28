@@ -47,3 +47,50 @@ test("the board shows each response under its questions, and accepted applicatio
     assert.ok(page.replaceAll("<!-- -->", "").includes(part), part);
   assert.equal(page.match(/Add as member/g).length, 1);
 });
+
+test("accepting an existing member's application shows what it changes first", async () => {
+  const { AcceptForm } = await load("/src/components/club/admin/ResponsesWorkspace.tsx");
+  const { joinQuestionId } = await load("/src/lib/club/join-form.ts");
+  const questions = [
+    { id: joinQuestionId("studentId"), kind: "student_id", label: "الرقم", label_en: "Student ID" },
+    { id: joinQuestionId("major"), kind: "multiple_choice", label: "التخصص", label_en: "Major" },
+  ];
+  const page = text(
+    await render(
+      h(
+        QueryClientProvider,
+        { client: new QueryClient() },
+        h(AcceptForm, {
+          form: { id: "f", kind: "join", questions },
+          response: {
+            id: "1",
+            status: "new",
+            answers: { [questions[0].id]: "120230001", [questions[1].id]: "Web" },
+          },
+          ar: false,
+          role: "super_admin",
+          state: {
+            members: [
+              {
+                id: "m",
+                student_id: "120230001",
+                major: "Multimedia",
+                committee: "media",
+                member_status: "active",
+                is_founder: false,
+              },
+            ],
+            private: [],
+            roles: [{ member_id: "m", committee: "media", position: "member" }],
+            skills: [],
+            levels: [],
+          },
+          onDone: () => {},
+        }),
+      ),
+      { lang: "en" },
+    ),
+  );
+  for (const part of ["This changes the existing member", "Multimedia", "Accept and update member"])
+    assert.ok(page.includes(part), part);
+});

@@ -1,7 +1,9 @@
 import Papa from "papaparse";
 import { normalizeAdminSearch } from "./admin-search.ts";
 import type { FormAnswers, QuestionKind } from "./forms.ts";
+import { joinQuestionId } from "./join-form.ts";
 import { committeeKey } from "./member-import.ts";
+import { planImport, type ImportState } from "./member-update.ts";
 
 export type ResponseQuestion = {
   id: string;
@@ -172,5 +174,65 @@ export function memberFromAnswers(questions: ResponseQuestion[], answers: FormAn
     whatsapp: first("phone"),
     email: first("email"),
     committee: committee ?? "",
+  };
+}
+
+/** A join application as one member import row, plus the ticked skills the club's list lacks. */
+export function applicationRecord(
+  questions: ResponseQuestion[],
+  answers: FormAnswers,
+  state: Pick<ImportState, "members" | "skills">,
+) {
+  const found = memberFromAnswers(questions, answers);
+  const text = (field: Parameters<typeof joinQuestionId>[0]) =>
+    String(answers[joinQuestionId(field)] ?? "").trim();
+  const name = text("fullName");
+  const major = text("major");
+  const skills: string[] = [];
+  const unknownSkills: string[] = [];
+  for (const ticked of [answers[joinQuestionId("skillList")] ?? []].flat().map(String)) {
+    const wanted = ticked.trim().toLowerCase();
+    const skill = state.skills.find((s) =>
+      [s.name, s.name_en].some((n) => n?.trim().toLowerCase() === wanted),
+    );
+    if (skill) skills.push(skill.name || skill.name_en);
+    else unknownSkills.push(ticked);
+  }
+  const record: Record<string, string> = {
+    ...found,
+    ...(name && { [/\p{Script=Arabic}/u.test(name) ? "name_ar" : "name_en"]: name }),
+    ...(major && { major }),
+    ...(skills.length && { skills: skills.join(";") }),
+    status: "active",
+  };
+  // Membership starts on acceptance; an existing member keeps their date.
+  if (!state.members.some((m) => m.student_id === found.student_id.trim()))
+    record["joined_on"] = new Date().toLocaleDateString("en-CA");
+  return { record, unknownSkills };
+}
+
+/**
+ * Bulk accept. New members (and ones with nothing to change) go through; a row that would change
+ * an existing member, or cannot be saved, is held so an admin reviews it on its own.
+ */
+export function planApplications(
+  responses: Pick<FormResponse, "id" | "answers" | "status">[],
+  questions: ResponseQuestion[],
+  state: ImportState,
+  options: Parameters<typeof planImport>[2],
+) {
+  const waiting = responses.filter((r) => r.status !== "accepted");
+  const mapped = waiting.map((r) => applicationRecord(questions, r.answers, state));
+  const rows = planImport(
+    mapped.map((m) => m.record),
+    state,
+    options,
+  );
+  const ok = (i: number) => rows[i]!.status === "new" || rows[i]!.status === "same";
+  return {
+    patches: rows.filter((r) => r.status === "new").map((r) => r.patch),
+    accept: waiting.filter((_, i) => ok(i)).map((r) => r.id),
+    held: rows.filter((_, i) => !ok(i)).map((r) => r.name),
+    unknownSkills: [...new Set(mapped.flatMap((m, i) => (ok(i) ? m.unknownSkills : [])))],
   };
 }
