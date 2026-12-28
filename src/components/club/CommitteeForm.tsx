@@ -36,8 +36,8 @@ import {
   type Lang,
 } from "@/lib/club/model";
 import { hrefOf } from "@/lib/club/paths";
-import { formError } from "@/lib/club/forms";
-import { joinAnswers, joinSlug } from "@/lib/club/join-form";
+import { badQuestionOf, formError } from "@/lib/club/forms";
+import { joinAnswers, joinFieldOf, joinSlug } from "@/lib/club/join-form";
 import { submitForm } from "@/lib/club/public-api";
 import { cn } from "@/lib/utils";
 import { ZodError } from "zod";
@@ -65,6 +65,12 @@ const fieldLabels: Record<string, Pair> = {
   initiative: ["المبادرة", "Initiative"],
   teamIssue: ["التعامل مع العضو غير الملتزم", "Team issue"],
   eventChange: ["التغيير المفاجئ", "Unexpected change"],
+  committee: ["اللجنة", "Committee"],
+  major: ["التخصص", "Major"],
+  studyYear: ["السنة الدراسية", "Study year"],
+  skillList: ["المهارات", "Skills"],
+  hasExperience: ["سبق المشاركة التطوعية", "Volunteered before"],
+  portfolio: ["رابط الأعمال", "Portfolio link"],
 };
 
 const fieldsOf = (q: Question) => (q.kind === "study" ? ["major", "studyYear"] : [q.name]);
@@ -308,6 +314,7 @@ export function CommitteeForm() {
       await submitForm(joinSlug, answers, String(values["website"] ?? ""));
       setDone(true);
     } catch (err) {
+      const rejected = joinFieldOf(badQuestionOf(err));
       setError(
         err instanceof ZodError
           ? (() => {
@@ -319,11 +326,13 @@ export function CommitteeForm() {
                 : `Check: ${names.join(", ") || "the required fields"}.`;
             })()
           : err instanceof Error && err.message === "form_duplicate"
-            ? t([
-                "تم تسجيل طلب سابق بهذا الرقم الجامعي.",
-                "An application with this student ID already exists.",
-              ])
-            : formError(err, ar),
+            ? t(["تم استلام طلبك من قبل.", "Your application is already received."])
+            : rejected
+              ? t([
+                  `تحقق من: ${fieldLabels[rejected]![0]}.`,
+                  `Check: ${fieldLabels[rejected]![1]}.`,
+                ])
+              : formError(err, ar),
       );
       if (err instanceof Error && ["form_closed", "form_full"].includes(err.message))
         setRefused(true);

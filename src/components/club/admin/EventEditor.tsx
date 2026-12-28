@@ -89,7 +89,7 @@ export function EventEditor({ ...props }: EditorProps) {
 
         return (
           <ArticlePreview articleKind="events" previewItem={previewItem} preview={preview}>
-            <EventDetail event={previewItem} lang={lang} previewImage={preview} />
+            <EventDetail event={previewItem} lang={lang} previewImage={preview} preview />
           </ArticlePreview>
         );
       }}

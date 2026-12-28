@@ -132,6 +132,45 @@ test("every option the wizard can send is one the join form accepts", async () =
     }
 });
 
+test("each join field keeps the question id the migration seeded", async () => {
+  const labels = {
+    committee: "Committee",
+    fullName: "Full name",
+    studentId: "Student ID",
+    whatsapp: "WhatsApp number",
+    email: "University email",
+    major: "Major",
+    studyYear: "Study year",
+    skillList: "Skills",
+    skills: "Skill details",
+    why: "Why you want to join",
+    contribution: "Contribution",
+    hasExperience: "Volunteered before",
+    experience: "Experience",
+    roles: "Preferred areas",
+    portfolio: "Portfolio link",
+    leadership: "Leadership",
+    commitment: "Commitment",
+    hours: "Weekly hours",
+    lateTask: "Late task",
+    outsidePreference: "Outside preferred area",
+    eventIdea: "Event idea",
+    workshopPrep: "Workshop preparation",
+    initiative: "Initiative",
+    teamIssue: "Team issue",
+    eventChange: "Unexpected change",
+  };
+  await owner();
+  const { rows } = await db.query(
+    "select id, label_en from club_form_questions where form_id = $1",
+    [joinId],
+  );
+  assert.equal(rows.length, Object.keys(labels).length);
+  for (const { id, label_en } of rows) assert.equal(labels[join.joinFieldOf(id)], label_en, id);
+  for (const field of Object.keys(labels))
+    assert.equal(join.joinFieldOf(join.joinQuestionId(field)), field);
+});
+
 for (const committee of ["activities", "relations", "media"])
   test(`a ${committee} application is stored once per student ID`, async () => {
     const answers = join.joinAnswers(application(committee));

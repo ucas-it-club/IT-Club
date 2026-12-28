@@ -4,37 +4,41 @@ import { committees as committeeNames } from "./model.ts";
 
 export const joinSlug = "committee-application";
 
-const fields = [
-  "committee",
-  "fullName",
-  "studentId",
-  "whatsapp",
-  "email",
-  "major",
-  "studyYear",
-  "skillList",
-  "skills",
-  "why",
-  "contribution",
-  "hasExperience",
-  "experience",
-  "roles",
-  "portfolio",
-  "leadership",
-  "commitment",
-  "hours",
-  "lateTask",
-  "outsidePreference",
-  "eventIdea",
-  "workshopPrep",
-  "initiative",
-  "teamIssue",
-  "eventChange",
-] as const;
-type Field = (typeof fields)[number];
+const questionNumbers = {
+  committee: 1,
+  fullName: 2,
+  studentId: 3,
+  whatsapp: 4,
+  email: 5,
+  major: 6,
+  studyYear: 7,
+  skillList: 8,
+  skills: 9,
+  why: 10,
+  contribution: 11,
+  hasExperience: 12,
+  experience: 13,
+  roles: 14,
+  portfolio: 15,
+  leadership: 16,
+  commitment: 17,
+  hours: 18,
+  lateTask: 19,
+  outsidePreference: 20,
+  eventIdea: 21,
+  workshopPrep: 22,
+  initiative: 23,
+  teamIssue: 24,
+  eventChange: 25,
+} as const;
+type Field = keyof typeof questionNumbers;
+const fields = Object.keys(questionNumbers) as Field[];
 
 export const joinQuestionId = (field: Field) =>
-  `60000000-0000-4000-8000-${String(fields.indexOf(field) + 1).padStart(12, "0")}`;
+  `60000000-0000-4000-8000-${String(questionNumbers[field]).padStart(12, "0")}`;
+
+export const joinFieldOf = (questionId: string) =>
+  fields.find((field) => joinQuestionId(field) === questionId);
 
 const questions: Question[] = committees.flatMap((c) => c.steps.flatMap((s) => [...s.questions]));
 
