@@ -31,6 +31,7 @@ export function MemberProfileFields({
             <label key={key} className="block text-sm font-bold">
               <span className="mb-2 block">{ar ? `المسمّى ${a}` : `${en} title`}</span>
               <Input
+                key={item?.[key] ?? ""}
                 name={key}
                 maxLength={200}
                 defaultValue={item?.[key] || ""}

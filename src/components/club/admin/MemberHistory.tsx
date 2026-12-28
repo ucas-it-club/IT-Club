@@ -219,6 +219,7 @@ export function MemberHistory({
       )}
       {draft ? (
         <div className="grid gap-4 sm:grid-cols-2">
+          <input type="hidden" name="historyDraft" value="open" />
           {!draft.id &&
             select(
               t("النوع", "Type"),
