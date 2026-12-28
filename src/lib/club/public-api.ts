@@ -275,6 +275,16 @@ export async function contentExists(ref: string, kinds: ContentCollection[]) {
   return results.some((found) => found.length > 0);
 }
 
+export async function hasContent(kind: ContentCollection) {
+  const found = await request<{ id: string }[]>(
+    `${contentTables[kind]}?select=id&limit=1`,
+    { method: "GET" },
+    fetch,
+  );
+
+  return found.length > 0;
+}
+
 export async function loadPublic(f: Fetcher = fetch, callerSignal?: AbortSignal) {
   const deadline = AbortSignal.timeout(8000);
   const signal = callerSignal ? AbortSignal.any([callerSignal, deadline]) : deadline;

@@ -10,7 +10,7 @@ import {
   type Lang,
 } from "./model";
 import { hrefOf, itemPage, pageOf } from "./paths";
-import { contentExists } from "./public-api";
+import { contentExists, hasContent } from "./public-api";
 import { alternates, itemLd, itemSeo, ldJson, pages as copy, seo, type PageKey } from "./seo";
 import { loadClubData, refreshClubData } from "./ssr-data";
 
@@ -58,7 +58,18 @@ export async function loadPage(
   if (!kind || !loaded) return {};
 
   if (!ref) {
-    if (isUnavailableSection(kind, loaded.data, loaded.settings)) throw notFound();
+    if (!isUnavailableSection(kind, loaded.data, loaded.settings)) return {};
+    if (kind === "members" && loaded.settings?.teamVisible === false) throw notFound();
+
+    const found = await hasContent(kind).catch(() => undefined);
+
+    if (found === false) throw notFound();
+
+    if (found === undefined) return {};
+
+    const fresh = await refreshClubData(queryClient);
+
+    if (fresh && isUnavailableSection(kind, fresh.data, fresh.settings)) throw notFound();
 
     return {};
   }
