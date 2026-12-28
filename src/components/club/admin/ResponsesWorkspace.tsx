@@ -2,6 +2,16 @@ import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Download, Mail, MailOpen, UserPlus } from "lucide-react";
 import { BrandButton } from "../BrandButton";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -158,6 +168,7 @@ function ResponsePanel({ form, ar, role }: { form: ResponseForm; ar: boolean; ro
   const [failure, setFailure] = useState("");
   const [adding, setAdding] = useState<FormResponse | null>(null);
   const [notice, setNotice] = useState("");
+  const [bulk, setBulk] = useState<ReturnType<typeof planApplications> | null>(null);
   const { committees } = useClub();
 
   const columns: [string, string][] = [
@@ -219,6 +230,26 @@ function ResponsePanel({ form, ar, role }: { form: ResponseForm; ar: boolean; ro
         await loadImportState(isSuperAdmin(role)),
         { role, committees },
       );
+      if (plan.patches.length) setBulk(plan);
+      else await saveAccepted(plan);
+    } catch {
+      acceptFailed();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const acceptFailed = () =>
+    setFailure(
+      t([
+        "لم يكتمل القبول. تحقق من الاتصال ثم أعد المحاولة، ولن يتكرر أي عضو.",
+        "Accepting did not finish. Check the connection and retry; no member is added twice.",
+      ]),
+    );
+
+  async function saveAccepted(plan: ReturnType<typeof planApplications>) {
+    setBusy(true);
+    try {
       if (plan.patches.length) {
         await importMembers(plan.patches);
         await refreshMembers(queryClient);
@@ -240,12 +271,7 @@ function ResponsePanel({ form, ar, role }: { form: ResponseForm; ar: boolean; ro
             plan.held.join(ar ? "، " : ", "),
         );
     } catch {
-      setFailure(
-        t([
-          "لم يكتمل القبول. تحقق من الاتصال ثم أعد المحاولة، ولن يتكرر أي عضو.",
-          "Accepting did not finish. Check the connection and retry; no member is added twice.",
-        ]),
-      );
+      acceptFailed();
     } finally {
       await queryClient.invalidateQueries({ queryKey });
       setBusy(false);
@@ -611,6 +637,30 @@ function ResponsePanel({ form, ar, role }: { form: ResponseForm; ar: boolean; ro
         </>
       )}
 
+      <AlertDialog open={bulk !== null} onOpenChange={(open) => !open && setBulk(null)}>
+        <AlertDialogContent dir={ar ? "rtl" : "ltr"}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {ar
+                ? `إضافة أعضاء جدد: ${bulk?.patches.length}`
+                : `Create ${bulk?.patches.length} new member${bulk?.patches.length === 1 ? "" : "s"}?`}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {t([
+                "لا يمكن التراجع عن إضافة الأعضاء من هنا.",
+                "Adding members cannot be undone from here.",
+              ])}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t(["إلغاء", "Cancel"])}</AlertDialogCancel>
+            <AlertDialogAction onClick={() => bulk && void saveAccepted(bulk)}>
+              {t(["قبول", "Accept"])}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       <Dialog open={adding !== null} onOpenChange={(open) => !open && setAdding(null)}>
         <DialogContent dir={ar ? "rtl" : "ltr"} className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
@@ -827,6 +877,7 @@ export function AcceptForm({
             : t(["هذا الشخص عضو بالفعل.", "Already a member."]),
       );
     } catch {
+      await refreshMembers(queryClient);
       await queryClient.invalidateQueries({ queryKey: importStateKey });
       setFailure(
         saved
@@ -835,8 +886,8 @@ export function AcceptForm({
               "The member was saved but the response status was not. Try again.",
             ])
           : t([
-              "لم يُحفظ شيء. تحقق من الصلاحية والاتصال، ثم أغلق النافذة وأعد المحاولة.",
-              "Nothing was saved. Check access and connection, then reopen this window.",
+              "تعذر التأكد من الحفظ. تحقق من الصلاحية والاتصال ومن تبويب الأعضاء، ثم أعد المحاولة.",
+              "The save could not be confirmed. Check access, connection and the Members tab, then try again.",
             ]),
       );
     } finally {
