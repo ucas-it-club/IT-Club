@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import { useClub } from "./club-context";
@@ -35,6 +35,8 @@ const dismissedBefore = () => {
     return gone;
   }
 };
+
+const neverChanges = () => () => {};
 
 function splashShowing() {
   const { classList } = document.documentElement;
@@ -73,10 +75,9 @@ export function FloatingJoin({ ar }: { ar: boolean }) {
   const open = applicationsOpen(settings);
   const root = useRef<HTMLDivElement>(null);
   const [out, setOut] = useState(false);
-  const [dismissed, setDismissed] = useState(true);
-  const shown = open && !dismissed;
-
-  useEffect(() => setDismissed(dismissedBefore()), []);
+  const stored = useSyncExternalStore(neverChanges, dismissedBefore, () => false);
+  const [closed, setClosed] = useState(false);
+  const shown = open && !stored && !closed;
 
   useEffect(() => {
     if (!shown) return;
@@ -113,7 +114,7 @@ export function FloatingJoin({ ar }: { ar: boolean }) {
     try {
       localStorage.setItem(DISMISSED, "1");
     } catch {}
-    setDismissed(true);
+    setClosed(true);
     document.getElementById("club-main")?.focus({ preventScroll: true });
   };
 
