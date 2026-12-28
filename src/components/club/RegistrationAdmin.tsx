@@ -67,7 +67,7 @@ export function RegistrationAdmin({ canEdit }: { canEdit: boolean }) {
                 setNotice("");
 
                 try {
-                  await saveJoinLimit(Number(limit));
+                  if (draftLimit !== undefined) await saveJoinLimit(Number(limit));
                   if (draftEnabled !== undefined) await saveRegistrationOpen(draftEnabled);
                   await client.invalidateQueries({ queryKey: registrationKey });
                   void client.invalidateQueries({ queryKey: clubPublicKey });
