@@ -61,7 +61,7 @@ one, the database logs hold the data until Supabase's log retention removes them
 
 ## What it does with odd rows
 
-- A WhatsApp or phone number written as a local mobile (`059…`, `056…`, with or without the 0) gets `+970`. `972` is never assumed.
+- In application rows, a WhatsApp or phone number written as a local mobile (`059…`, `056…`, with or without the 0) gets `+970`. `972` is never assumed.
 - The same request id twice is imported once and counted as repeated.
 - The same student ID in several applications is kept, and listed by the first command.
 - Running it again adds only rows that are not there. A response an admin deleted since the
