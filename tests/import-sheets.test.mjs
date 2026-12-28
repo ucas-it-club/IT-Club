@@ -178,6 +178,22 @@ test("a date that does not exist is refused by row", () => {
   assert.match(errors.join(), /d\.csv row 2.*date/);
 });
 
+test("data under an extra column is refused, an empty extra column is not", () => {
+  const header = [...eventHeader, "ملاحظات"];
+  const read = (note) =>
+    readSheets([{ name: "n.csv", text: csv(header, [...signup(11), note]) }]).errors;
+  assert.deepEqual(read(""), []);
+  assert.match(read("سري").join(), /n\.csv row 2.*column 9/);
+  assert.doesNotMatch(read("سري").join(), /سري/);
+});
+
+test("an event phone without a country code is refused", () => {
+  const row = signup(12);
+  row[5] = "";
+  const { errors } = readSheets([{ name: "p.csv", text: csv(eventHeader, row) }]);
+  assert.match(errors.join(), /p\.csv row 2.*country code/);
+});
+
 test("a sheet of a deleted event stops the whole import", async () => {
   await assert.rejects(
     run([{ name: "gone.csv", text: csv(eventHeader, signup(5, gone)) }], { apply: true }),

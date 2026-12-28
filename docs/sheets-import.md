@@ -27,7 +27,8 @@ npx supabase@2.121.0 db query --linked --file "$HOME/club-csv/import.sql"
 
 The first command prints each file's row count and any problem. It writes no SQL if a row has
 no request id or an unreadable date (expected: `2026-11-01 10:30` or
-`2026-11-01T08:30:00.000Z`), or a file has unknown headers. Fix it and run again.
+`2026-11-01T08:30:00.000Z`), a cell has data under an unknown column, an event phone has no
+970 or 972 code, or a file has unknown headers. Fix it and run again.
 
 The second command **ends in an error on purpose**: `DRY RUN, nothing was saved.` followed by
 one line per file:

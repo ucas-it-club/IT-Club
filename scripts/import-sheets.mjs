@@ -66,6 +66,22 @@ const realDate = (text) => {
 };
 const committeeKey = (value) => committeeNames.find(([, name]) => name === value)?.[0] ?? value;
 
+const known = {
+  apply: [
+    ...currentHeader,
+    ...["التعهد", "التخصص والسنة الدراسية", "مساهمة المتقدم"],
+    ...["التخصص المحدد", "السنة الدراسية المحددة"],
+  ],
+  short: [
+    ...["معرّف الطلب", "التاريخ", "الاسم الكامل", "البريد الإلكتروني", "الهاتف"],
+    ...["الرقم الجامعي", "التخصص", "اللجنة", "عرّفنا بنفسك"],
+  ],
+  event: [
+    ...["معرّف الطلب", "التاريخ", "معرّف الفعالية", "اسم الفعالية", "الاسم الكامل"],
+    ...["مقدمة الهاتف", "رقم الهاتف", "الالتزام بالحضور"],
+  ],
+};
+
 function layout(header) {
   const has = (...names) => names.every((name) => header.includes(name));
   if (has("معرّف الطلب", "التاريخ", "معرّف الفعالية", "الاسم الكامل", "رقم الهاتف")) return "event";
@@ -129,6 +145,8 @@ export function readSheets(files) {
       const shifted = kind === "apply" && majors.includes(line[7]) && /^[1-4]$/.test(line[8] ?? "");
       const columns = shifted ? currentHeader : header;
       const cell = (column) => (line[columns.indexOf(column)] ?? "").replaceAll("\0", "").trim();
+      const stray = line.findIndex((value, i) => value.trim() && !known[kind].includes(columns[i]));
+      if (stray >= 0) return errors.push(`${at}: data in unknown column ${stray + 1}`);
       const id = cell("معرّف الطلب").toLowerCase();
       const created = cell("التاريخ");
       if (!uuid.test(id)) return errors.push(`${at}: the request id is missing or not a UUID`);
@@ -147,11 +165,14 @@ export function readSheets(files) {
         const event = cell("معرّف الفعالية").toLowerCase();
         if (!uuid.test(event)) return errors.push(`${at} (${id}): the event id is not a UUID`);
         const number = cell("رقم الهاتف").replace(/^0/, "");
+        const code = cell("مقدمة الهاتف").replace(/^\+/, "");
+        if (number && !["970", "972"].includes(code))
+          return errors.push(`${at} (${id}): the phone has no 970 or 972 country code`);
         rows.push({
           ...row,
           event,
           name: cell("الاسم الكامل") || null,
-          phone: number ? `+${cell("مقدمة الهاتف").replace(/^\+/, "")}${number}` : null,
+          phone: number ? `+${code}${number}` : null,
           attendance: cell("الالتزام بالحضور") === "نعم",
         });
       } else {
