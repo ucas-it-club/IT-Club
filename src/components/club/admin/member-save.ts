@@ -21,18 +21,17 @@ export function memberData({
   committee: string;
   original?: Content | null | undefined;
 }) {
-  const role = values["role"] || "";
-  const role_en = values["role_en"] || "";
-  const retitled =
-    !original || role !== (original.role ?? "") || role_en !== (original.role_en ?? "");
   const data: Partial<Content> = {
-    ...(retitled ? { role, role_en } : {}),
     profileEnabled: values["profileEnabled"] === "on",
     showOnTeam: values["showOnTeam"] === "on",
     ...(committee ? { committee } : {}),
     isFounder: committee === "administrative",
     memberStatus: memberStatuses.find((s) => s === values["memberStatus"]) ?? "active",
   };
+  for (const key of ["role", "role_en"] as const) {
+    const title = values[key] || "";
+    if (!original || title !== (original[key] ?? "")) data[key] = title;
+  }
   const branch = values["campusBranch"];
   if (branch === "male" || branch === "female") data.campusBranch = branch;
   for (const key of ["certificateName_en", "major", "joinedOn"] as const) {

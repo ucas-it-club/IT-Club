@@ -65,7 +65,7 @@ select id, 'development', joined_on from public.club_members where committee = '
 insert into public.club_member_history (member_id, kind, position, from_date)
 select id, 'role',
   case
-    when trim(coalesce(role_en, '')) ~* 'vice[ -]president' or trim(coalesce(role, '')) ~ '^نائبة? رئيس النادي'
+    when trim(coalesce(role_en, '')) ~* 'vice[ -]president' or trim(coalesce(role, '')) ~ '^نائبة? رئيسة? النادي'
       then 'vice_president'
     else 'president'
   end,
@@ -152,6 +152,9 @@ begin
   if new.kind <> 'role' then return null; end if;
   -- Past rows, and date corrections, change nothing current (and keep a typed title).
   if tg_op = 'INSERT' and new.to_date is not null then return null; end if;
+  if tg_op = 'UPDATE' and new.to_date is not null and old.to_date is not null then
+    return null;
+  end if;
   if tg_op = 'UPDATE' and new.committee is not distinct from old.committee
     and new.position is not distinct from old.position
     and (new.to_date is null) = (old.to_date is null) then
@@ -205,7 +208,8 @@ begin
 end;
 $$;
 create trigger club_committees_renamed after update on public.club_committees
-  for each row execute function club_private.committee_renamed();
+  for each row when (old.name_ar <> new.name_ar or old.name_en <> new.name_en)
+  execute function club_private.committee_renamed();
 
 revoke all on function club_private.close_open_history(), club_private.history_changed(),
   club_private.member_columns_to_history(), club_private.committee_renamed(),

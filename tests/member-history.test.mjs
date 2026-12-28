@@ -142,7 +142,19 @@ test("past rows and date corrections leave a typed title alone", async () => {
     "update club_member_history set from_date='2025-01-01' where member_id=$1 and to_date is null",
     [ids.p1],
   );
+  await db.query(
+    "update club_member_history set position='deputy' where member_id=$1 and to_date is not null",
+    [ids.p1],
+  );
   assert.equal((await member("p1")).role_en, " President of the Club");
+  await db.query(
+    `insert into club_member_history(member_id,kind,committee,position,from_date,to_date)
+     values($1,'role','media','member','2024-01-01','2024-06-01')`,
+    [ids.other],
+  );
+  await db.query("update club_member_history set position='head' where member_id=$1", [ids.other]);
+  assert.equal((await member("other")).committee, "administrative");
+  assert.equal((await member("other")).role_en, "Treasurer");
 });
 
 test("Development team membership sits beside the Committee", async () => {
@@ -183,6 +195,9 @@ test("the old admin and the import still write rows", async () => {
 test("a rename reaches head and deputy titles", async () => {
   await add("lina", "media");
   await give("lina", "deputy", "media", "2027-01-01");
+  await db.query("update club_members set role_en='Typed' where id=$1", [ids.lina]);
+  await db.query("update club_committees set name_en=name_en where id='media'");
+  assert.equal((await member("lina")).role_en, "Typed");
   await db.query("update club_committees set name_en='Press' where id='media'");
   assert.equal((await member("lina")).role_en, "Press committee deputy");
 });

@@ -11,6 +11,6 @@ Issue #97. `club_member_history` holds dated rows: Committee and position, or De
 - President, vice president and Committee head put the Member on the Board. A deputy stays with the Committee.
 - President and vice president belong to no Committee. A Board member with any other title has no row until an admin adds one.
 - Committee ids are fixed, because roles, the join form and the import depend on them. Editors and super admins edit the names. The join form still stores the built-in Arabic name as its answer, and built-in names stay accepted in the import.
-- Committee editors add deputy and member rows inside their Committees. Ending a row without a new one is for editors and super admins.
+- Committee editors add deputy and member rows inside their Committees. Ending a Committee row without a new one is for editors and super admins.
 - Visitors never read the rows, so no dates are public.
 - If the public read of Committee names fails, the site shows the built-in names.

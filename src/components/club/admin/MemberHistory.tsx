@@ -53,6 +53,11 @@ export function MemberHistory({
   const allowedPositions = positions.filter(
     ([key]) => canManageAllMembers(memberRole) || !isBoardPosition(key),
   );
+  const canEdit = (row: HistoryRow) =>
+    row.kind === "development" ||
+    canManageAllMembers(memberRole) ||
+    (!isBoardPosition(row.position!) &&
+      canManageMember(memberRole, { committee: row.committee ?? "" }));
   const blank = (): Draft => ({
     kind: "role",
     committee: allowedCommittees[0]?.[0] ?? null,
@@ -179,32 +184,35 @@ export function MemberHistory({
               <span className="text-muted-foreground" dir="ltr">
                 {row.from_date ?? "?"} → {row.to_date ?? t("الآن", "now")}
               </span>
-              <span className="ms-auto flex gap-2">
-                <BrandButton
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  aria-label={`${t("تعديل", "Edit")} ${describe(row)}`}
-                  onClick={() => setDraft(row)}
-                >
-                  {t("تعديل", "Edit")}
-                </BrandButton>
-                {!row.to_date && (
+              {canEdit(row) && (
+                <span className="ms-auto flex gap-2">
                   <BrandButton
                     type="button"
                     variant="outline"
                     size="sm"
-                    disabled={busy}
-                    aria-label={`${t("إنهاء", "End")} ${describe(row)}`}
-                    onClick={() => {
-                      const from = row.from_date ?? "";
-                      void save({ ...row, to_date: from > today() ? from : today() });
-                    }}
+                    aria-label={`${t("تعديل", "Edit")} ${describe(row)}`}
+                    onClick={() => setDraft(row)}
                   >
-                    {t("إنهاء", "End")}
+                    {t("تعديل", "Edit")}
                   </BrandButton>
-                )}
-              </span>
+                  {!row.to_date &&
+                    (row.kind === "development" || canManageAllMembers(memberRole)) && (
+                      <BrandButton
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={busy}
+                        aria-label={`${t("إنهاء", "End")} ${describe(row)}`}
+                        onClick={() => {
+                          const from = row.from_date ?? "";
+                          void save({ ...row, to_date: from > today() ? from : today() });
+                        }}
+                      >
+                        {t("إنهاء", "End")}
+                      </BrandButton>
+                    )}
+                </span>
+              )}
             </li>
           ))}
         </ul>
