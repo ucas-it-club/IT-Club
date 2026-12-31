@@ -7,7 +7,8 @@ Content tables used to keep each item in one `data` jsonb column (issue #50). Ev
 ## Consequences
 
 - A save sends every column, and an absent field as null, so an edit clears what the editor removed. Reads leave null columns unset, as absent keys were in `data`.
-- Some columns are never in a save, so the editor cannot reset them: news `featured`, and members' `student_id` and `email`, which visitors cannot read and the editor does not set.
+- The news editor saves `featured` explicitly. Saves that omit the flag preserve it. Editing existing news waits for the admin read because public rows lack publication status.
+- Member saves omit `student_id` and `email`, which visitors cannot read and the editor does not set.
 - Private parts are separate kinds with their own reads. Visitors cannot read the member record (status, certificate name, join date), so the admin reads it with its session and merges it into the public data. Members' private details live in `club_member_private`.
 - A save replaces the whole record or list. So the member record, private details, skills and an event's people become editable only after their admin read has loaded; otherwise blank inputs would overwrite saved values. After a member save, the admin cache is updated before the refetch, so reopening the member cannot show the old record and save it again.
 - An event's people and partners save after the event row, which must exist first. A failed read of event people fails the whole load, so an event never opens with its people missing.

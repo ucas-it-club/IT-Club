@@ -17,6 +17,7 @@ export function NewsEditor(props: EditorProps) {
   const { item } = props;
   const { lang } = useClub();
   const ar = lang === "ar";
+  const [featured, setFeatured] = useState(item?.featured === true);
   const [publicationStatus, setPublicationStatus] = useState<"draft" | "published">(
     item?.publicationStatus || "draft",
   );
@@ -28,7 +29,7 @@ export function NewsEditor(props: EditorProps) {
       article
       extraFields={[{ key: "date", ar: "تاريخ الخبر", en: "News date", type: "date" }]}
       onSave={async (input) => {
-        await input.persist({ ...input.value, ...articleData(input), publicationStatus });
+        await input.persist({ ...input.value, ...articleData(input), publicationStatus, featured });
         return undefined;
       }}
       renderPreview={(previewItem, _draft, preview) => (
@@ -37,33 +38,47 @@ export function NewsEditor(props: EditorProps) {
         </ArticlePreview>
       )}
       footer={(markDirty) => (
-        <label className="block">
-          <span className="mb-2 block">{ar ? "حالة النشر" : "Publication status"}</span>
-          <Select
-            value={publicationStatus}
-            onValueChange={(value) => {
-              if (value === "draft" || value === "published") {
-                setPublicationStatus(value);
+        <div className="space-y-4">
+          <label className="block">
+            <span className="mb-2 block">{ar ? "حالة النشر" : "Publication status"}</span>
+            <Select
+              value={publicationStatus}
+              onValueChange={(value) => {
+                if (value === "draft" || value === "published") {
+                  setPublicationStatus(value);
+                  markDirty();
+                }
+              }}
+              dir={ar ? "rtl" : "ltr"}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="draft">
+                    {ar ? "مسودة — غير ظاهرة للزوار" : "Draft — private"}
+                  </SelectItem>
+                  <SelectItem value="published">
+                    {ar ? "منشور — ظاهر للزوار" : "Published — public"}
+                  </SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </label>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              name="featured"
+              checked={featured}
+              onChange={(event) => {
+                setFeatured(event.target.checked);
                 markDirty();
-              }
-            }}
-            dir={ar ? "rtl" : "ltr"}
-          >
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="draft">
-                  {ar ? "مسودة — غير ظاهرة للزوار" : "Draft — private"}
-                </SelectItem>
-                <SelectItem value="published">
-                  {ar ? "منشور — ظاهر للزوار" : "Published — public"}
-                </SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </label>
+              }}
+            />
+            {ar ? "تمييز الخبر في الصفحة الرئيسية" : "Feature on the home page"}
+          </label>
+        </div>
       )}
     >
       {() => <ArticleFields item={item} />}
