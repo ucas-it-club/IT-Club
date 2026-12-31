@@ -636,9 +636,18 @@ export function AdminDashboard({ role, user, sections, renderSection }: Props) {
           kind && target
             ? target === "new"
               ? null
-              : entries[kind].find((row) => row.id === target)
+              : (kind === "news" ? news.data : entries[kind])?.find((row) => row.id === target)
             : undefined;
         if (kind && target && item === undefined) {
+          if (kind === "news" && news.isError) {
+            return (
+              <p role="alert">
+                {ar
+                  ? "تعذّر تحميل الخبر. أعد المحاولة."
+                  : "Could not load the news item. Try again."}
+              </p>
+            );
+          }
           if (status) return status;
           return (
             <section className="glass listing">
