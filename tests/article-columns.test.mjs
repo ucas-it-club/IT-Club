@@ -134,8 +134,14 @@ test("missing optional fields save as null, so an edit clears them", () => {
     assert.equal(row[key], null, key);
 });
 
-test("a news save never writes featured, so an edit keeps the flag", () => {
-  assert.ok(!("featured" in api.articleToRow("news", { ...bare, featured: true })));
+test("news saves round-trip both featured states and preserve omitted flags", () => {
+  for (const featured of [true, false]) {
+    const row = api.articleToRow("news", { ...bare, featured });
+    assert.equal(row.featured, featured);
+    assert.equal(api.articleFromRow("news", row).featured, featured);
+  }
+  assert.ok(!("featured" in api.articleToRow("news", bare)));
+  assert.ok(!("featured" in api.articleToRow("events", { ...bare, featured: true })));
 });
 
 test("public reads select columns for events and news, not data", async () => {
@@ -155,6 +161,8 @@ test("public reads select columns for events and news, not data", async () => {
     assert.ok(!select.split(",").includes("data"), table);
     assert.ok(select.split(",").includes("title_en"), table);
   }
+  const news = calls.find((url) => url.pathname.endsWith("club_news"));
+  assert.ok(news.searchParams.get("select").split(",").includes("featured"));
   assert.equal(data.news[0].title_en, "News");
   assert.equal(data.news[0].featured, true);
   assert.equal(data.news[0].slug, "n");
