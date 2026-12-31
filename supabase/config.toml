@@ -12,3 +12,6 @@ verify_jwt = false
 
 [functions.submit-form]
 verify_jwt = false
+
+[functions.translate-content]
+verify_jwt = true
