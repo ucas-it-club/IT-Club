@@ -151,7 +151,9 @@ export function articleToRow(kind: Article, value: Omit<Content, "id">) {
     date: value.date ?? null,
   };
 
-  if (kind === "news") return row;
+  if (kind === "news") {
+    return value.featured === undefined ? row : { ...row, featured: value.featured };
+  }
 
   const registration = value.eventRegistration;
 
