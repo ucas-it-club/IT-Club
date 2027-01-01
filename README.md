@@ -1,188 +1,96 @@
-# UCAS IT Club Platform
+# UCAS IT Club
 
-A web-based content management and administration platform for the IT Club, built with TypeScript and Supabase.
+**[ucasit.club](https://ucasit.club/)** · [العربية](https://ucasit.club/) · [English](https://ucasit.club/en) · [Local setup](#local-setup) · [Contributing](#contributing)
 
-## Overview
+الموقع الرسمي للنادي التكنولوجي في الكلية الجامعية للعلوم التطبيقية. تابع أخبار النادي وفعالياته وتعرّف على الفريق باللغتين العربية والإنجليزية.
 
-The platform combines a bilingual public club website, an administration dashboard, a centralized media library, and Google Sheets-backed registration workflows.
+The student technology club at the University College of Applied Sciences (UCAS) uses this site to publish news, announce events and welcome new members. Club volunteers manage both languages from one dashboard.
 
-The current application exposes:
+| [العربية](https://ucasit.club/) | [English](https://ucasit.club/en) |
+| --- | --- |
+| ![الصفحة الرئيسية للنادي التكنولوجي مع قائمة التنقل من اليمين إلى اليسار](docs/readme/home-ar.jpg) | ![UCAS IT Club homepage with English navigation and club introduction](docs/readme/home-en.jpg) |
 
-```text
-/                -> Public IT Club website (Arabic)
-/en              -> Public IT Club website (English)
-/news/<slug>     -> A news item by its readable name (same under /en)
-/admin           -> Administration dashboard
-/club/...        -> Old addresses, permanently redirected to the ones above
+## Explore the site
+
+- **Students** can browse [events](https://ucasit.club/en/events), read [club news](https://ucasit.club/en/news) and [meet the team](https://ucasit.club/en/team).
+- **Organizers** can manage announcements, event registration and member profiles through the restricted [/admin](https://ucasit.club/admin) dashboard.
+- **Editors** can upload JPG, PNG and WebP images up to 5 MB, reuse them across pages and see where each image appears before removing it.
+
+Arabic is the default language. Add `/en` before a public route to open its English version, for example [الأخبار](https://ucasit.club/news) and [News](https://ucasit.club/en/news).
+
+## Local setup
+
+Use Git, [Node.js 24](https://nodejs.org/) with npm, and [Bun](https://bun.sh/). You also need a development Supabase project with the [database migrations](supabase/migrations) applied.
+
+### 1. Install dependencies
+
+```bash
+git clone https://github.com/ucas-it-club/IT-Club.git
+cd IT-Club
+bun install --frozen-lockfile
 ```
 
-Supabase provides authentication, PostgreSQL data management, Row Level Security, and media storage.
+### 2. Configure the environment
 
-## Features
-
-### Public Platform
-
-- Club information and configurable content.
-- Members, events, news, and partners.
-- Public media.
-- Membership and event registration through Google Sheets.
-- Social contact channels without storing contact messages.
-
-### Administration
-
-- Authenticated administration.
-- Editor and super administrator roles.
-- Content creation and editing.
-- Club settings management.
-- Submission management.
-- Member and project management.
-
-### Media Library
-
-- JPG, PNG, and WebP uploads.
-- Maximum upload size of 5 MB.
-- Image compression and resizing.
-- Search and rename.
-- Reuse existing media across content.
-- Track media usage.
-- Prevent deletion of referenced images.
-
-## Architecture
-
-```text
-Web Application (TanStack Start)
-├── Public website (SSR + React Query)
-│   └── Public PostgREST reads
-├── Administration dashboard
-│   └── Supabase Auth, PostgreSQL, RLS, and Storage
-└── Registration workflows
-    └── Google Apps Script and Google Sheets
-```
-
-## Data Model
-
-| Table                                                                            | Responsibility                            |
-| -------------------------------------------------------------------------------- | ----------------------------------------- |
-| `club_members`                                                                   | Club members                              |
-| `club_events`                                                                    | Events and registration configuration     |
-| `club_news`                                                                      | News articles                             |
-| `club_partners`                                                                  | Club partners                             |
-| `club_settings`                                                                  | Official club text and links              |
-| `club_visits`                                                                    | Privacy-preserving session visit count    |
-| `club_feedback`                                                                  | Site Feedback from visitors (admins read) |
-| `club_admins`                                                                    | Editor and super administrator roles      |
-| `club_media`                                                                     | Media library records                     |
-| `club_member_media`, `club_event_media`, `club_news_media`, `club_partner_media` | Media relationships for each content type |
-
-`club_submissions` remains in the original migration for legacy compatibility, but new membership and event registrations are stored in Google Sheets. It is not part of the current public workflow.
-
-## Authorization
-
-The security boundary is enforced at the PostgreSQL/Supabase layer.
-
-Roles include `editor` and `super_admin`.
-
-UI restrictions are complemented by Row Level Security so authorization does not depend only on hidden or disabled interface controls.
-
-Public media is available to the club website, while media-library management requires an authorized account.
-
-## Technology Stack
-
-| Area                      | Technology                  |
-| ------------------------- | --------------------------- |
-| Language                  | TypeScript                  |
-| Build Tool                | Vite                        |
-| Runtime / Package Manager | Bun                         |
-| Backend                   | Supabase                    |
-| Database                  | PostgreSQL                  |
-| Authentication            | Supabase Auth               |
-| Authorization             | PostgreSQL RLS              |
-| Storage                   | Supabase Storage            |
-| Testing                   | Node test runner and PGlite |
-| Formatting                | Prettier                    |
-| Linting                   | ESLint                      |
-
-## Environment Configuration
+Copy [.env.example](.env.example) to `.env.local` in the repository root. Set the following values for your development project.
 
 ```dotenv
 VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
+VITE_SITE_URL=http://localhost:5173
 ```
 
-Never place service-role keys, database passwords, or other private credentials in `VITE_*` variables or source control.
+> [!IMPORTANT]
+> The browser can read `VITE_*` values. Keep service-role keys and database passwords out of these variables. Never commit `.env.local`.
 
-## Development
+### 3. Start the site
 
 ```bash
-bun install --frozen-lockfile
-bun run dev
-bun run typecheck
-bun run test
-bun run lint
-bun run build
-bun run build:static
+npm run dev
 ```
 
-Run `bun run check` before merging to execute type checking, tests, linting, and the production build in sequence.
+Open the URL printed by Vite. Check both `/` and `/en`. If Vite selects another port, update `VITE_SITE_URL` to match and restart the server.
 
-See [docs/architecture.md](docs/architecture.md) for runtime paths, module boundaries, and the maintenance checklist.
+## How it works
 
-## Database Setup
+| Area | Implementation |
+| --- | --- |
+| Public pages | React and TypeScript with TanStack Start for server rendering, TanStack Router for localized routes and React Query for shared data |
+| Administration | Supabase Auth identifies users. PostgreSQL Row Level Security enforces access to club records. |
+| Media | Supabase Storage holds images. PostgreSQL records which members, events, articles and partners use each image. |
+| Registration | Google Apps Script sends membership and event registrations to Google Sheets. The legacy `club_submissions` table is outside this workflow. |
 
-The repository includes Supabase SQL migrations for the required schema, policies, storage configuration, and related functions.
+Read the [architecture guide](docs/architecture.md) for request paths and module boundaries. The [product overview](PRODUCT.md) and [glossary](GLOSSARY.md) explain club workflows and terminology.
 
-Administrative users are created through Supabase Authentication and then assigned their platform role through the provided SQL setup.
+## Development checks
 
-Production credentials should remain outside the repository.
+Run `npm run check` before opening a pull request. This matches the [GitHub Actions workflow](.github/workflows/check.yml).
 
-## Testing
-
-PGlite-based tests cover database-oriented behavior including visitor access, authenticated users, editor and administrator permissions, submission privacy, validation, role revocation, and media/content relationships.
-
-Local database tests do not replace verification against a real Supabase deployment.
-
-## Deployment
-
-Before deployment:
-
-1. Configure the required `VITE_SUPABASE_*` variables.
-2. Apply every migration in `supabase/migrations` to the intended Supabase project, in filename order.
-3. Configure administrative accounts.
-4. Deploy and configure the current Google Apps Script integration.
-5. Verify RLS policies.
-6. Test authentication, media uploads, content editing, membership registration, and event registration.
-7. Build the application for the selected hosting platform.
-
-Do not commit `.env.local` or production secrets.
-
-## What This Project Demonstrates
-
-- TypeScript web application development.
-- Supabase integration.
-- PostgreSQL schema design.
-- Row Level Security.
-- Authentication and role-based authorization.
-- Storage and media workflows.
-- Database validation.
-- Automated database-oriented testing.
-- Administration dashboard development.
-- Translating organizational requirements into a working system.
+| Command | Purpose |
+| --- | --- |
+| `npm run typecheck` | Check TypeScript types |
+| `npm test` | Run Node tests, including PGlite database and permission tests |
+| `npm run lint` | Check code with ESLint |
+| `npm run build` | Build the production application |
+| `npm run test:e2e` | Run Playwright browser tests separately |
 
 ## Contributing
 
-1. Fork the repository.
-2. Create a focused branch.
-3. Configure a local development environment.
-4. Implement and test the change.
-5. Run type checking, tests, and a production build.
-6. Open a pull request describing the change and any database migration impact.
+1. Find or open a [GitHub issue](https://github.com/ucas-it-club/IT-Club/issues) describing the problem and expected behavior.
+2. Create a focused branch from the latest `master`.
+3. Add tests for changed behavior. For interface changes, verify Arabic right-to-left and English left-to-right layouts on desktop and mobile.
+4. Run `npm run check` and open a pull request against `master`. Link the issue, summarize your tests and include screenshots for visual changes.
+
+### Database changes
+
+Add a new migration in [supabase/migrations](supabase/migrations) and follow the [local testing and release guide](docs/supabase-migrations.md). Never edit a migration that has already run. After merge to `master`, the supervisor applies production migrations from their laptop. Avoid direct production edits through the dashboard or SQL editor.
+
+## Help and maintainers
+
+For club questions, use the [contact page](https://ucasit.club/en/contact). For reproducible bugs, include the affected URL, language, browser and steps in a [GitHub issue](https://github.com/ucas-it-club/IT-Club/issues/new). Remove private data from screenshots.
+
+Maintained by [UCAS IT Club](https://github.com/ucas-it-club). Original author: [Hala Dalloul](https://github.com/hala-dalloul).
 
 ## License
 
-This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
-
-## Author
-
-Hala Dalloul
-
-GitHub: https://github.com/hala-dalloul
+[MIT](LICENSE) © 2026 Hala Dalloul
