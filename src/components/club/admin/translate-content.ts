@@ -10,11 +10,20 @@ const limits = {
 };
 type Values = Record<string, string>;
 
-export function planTranslation(values: Values) {
-  const pairs = Object.entries(limits).filter(
+export function planTranslation(
+  values: Values,
+  previous: object = {},
+  cache: ReadonlyMap<string, string> = new Map(),
+) {
+  const candidates = Object.entries(limits).filter(
     ([name]) => name + "_en" in values && plainRichText(values[name])?.trim(),
   );
-  const text: string[] = [];
+  const pairs = candidates.filter(
+    ([key]) =>
+      !plainRichText(values[key + "_en"]).trim() || values[key] !== Reflect.get(previous, key),
+  );
+  const sources = Object.fromEntries(pairs.map(([name]) => [name, values[name]!]));
+  const missing = new Set<string>();
   function mapFields(translate: (value: string) => string) {
     const patch: Values = {};
     for (const [name] of pairs) {
@@ -29,11 +38,15 @@ export function planTranslation(values: Values) {
     return patch;
   }
   mapFields((value) => {
-    text.push(value);
+    if (!cache.has(value)) missing.add(value);
     return value;
   });
+  const text = [...missing];
   return {
     text,
+    sources,
+    hasSource: candidates.length > 0,
+    needsTranslation: pairs.length > 0,
     overwrite: pairs.some(([key]) => Boolean(plainRichText(values[key + "_en"]).trim())),
     current: (next: Values) =>
       pairs.every(
@@ -46,8 +59,9 @@ export function planTranslation(values: Values) {
         translations.some((t) => typeof t !== "string" || !t.trim())
       )
         throw new Error("invalid");
-      let index = 0;
-      const patch = mapFields(() => translations[index++]);
+      const entries = new Map(cache);
+      text.forEach((value, i) => entries.set(value, translations[i]));
+      const patch = mapFields((value) => entries.get(value)!);
       if (pairs.some(([name, max]) => patch[name + "_en"]!.length > max)) throw new Error("size");
       return patch;
     },

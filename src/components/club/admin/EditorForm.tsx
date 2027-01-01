@@ -258,6 +258,8 @@ export function EditorForm({
         )}
       </div>
       <TranslateButton
+        key={kind + (item?.id ?? "new")}
+        initial={item}
         ar={ar}
         kind={kind}
         disabled={busy}
