@@ -8,7 +8,10 @@ The student technology club at the University College of Applied Sciences (UCAS)
 
 | [العربية](https://ucasit.club/) | [English](https://ucasit.club/en) |
 | --- | --- |
-| ![الصفحة الرئيسية للنادي التكنولوجي مع قائمة التنقل من اليمين إلى اليسار](docs/readme/home-ar.jpg) | ![UCAS IT Club homepage with English navigation and club introduction](docs/readme/home-en.jpg) |
+| [**الرئيسية**<br>![الرئيسية](docs/readme/home-ar.jpg)](https://ucasit.club/) | [**Home**<br>![Home](docs/readme/home-en.jpg)](https://ucasit.club/en) |
+| [**الفعاليات**<br>![الفعاليات](docs/readme/events-ar.jpg)](https://ucasit.club/events) | [**Events**<br>![Events](docs/readme/events-en.jpg)](https://ucasit.club/en/events) |
+| [**الأخبار**<br>![الأخبار](docs/readme/news-ar.jpg)](https://ucasit.club/news) | [**News**<br>![News](docs/readme/news-en.jpg)](https://ucasit.club/en/news) |
+| [**تواصل معنا**<br>![تواصل معنا](docs/readme/contact-ar.jpg)](https://ucasit.club/contact) | [**Contact us**<br>![Contact us](docs/readme/contact-en.jpg)](https://ucasit.club/en/contact) |
 
 ## Explore the site
 
