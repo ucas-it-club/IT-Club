@@ -9,6 +9,7 @@ import { BrandButton } from "@/components/club/BrandButton";
 import { Input } from "@/components/ui/input";
 import { Eye, EyeOff } from "lucide-react";
 import { ContentFields, type ContentEditorField } from "./ContentFields";
+import { TranslateButton } from "./TranslateButton";
 import { saveContent } from "@/lib/club/supabase";
 import type { loadPublic } from "@/lib/club/public-api";
 import { contentSchema, type Content, type ContentCollection } from "@/lib/club/model";
@@ -79,6 +80,8 @@ export function EditorForm({
     return values;
   });
   const [busy, setBusy] = useState(false);
+  const [translating, setTranslating] = useState(false);
+  const [translation, setTranslation] = useState({ revision: 0, description: "" });
   const [error, setError] = useState("");
   const [preview, setPreview] = useState("");
   const [imagePending, setImagePending] = useState(false);
@@ -87,7 +90,7 @@ export function EditorForm({
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
-    if (busy || imagePending) return;
+    if (busy || imagePending || translating) return;
     const values = Object.fromEntries(
       [...new FormData(e.currentTarget)].filter(
         (entry): entry is [string, string] => typeof entry[1] === "string",
@@ -254,7 +257,25 @@ export function EditorForm({
           </BrandButton>
         )}
       </div>
+      <TranslateButton
+        key={kind + (item?.id ?? "new")}
+        initial={item}
+        ar={ar}
+        kind={kind}
+        disabled={busy}
+        pending={translating}
+        onPending={setTranslating}
+        onTranslated={(patch) => {
+          const description = patch["description_en"];
+          if (description !== undefined) {
+            setTranslation((previous) => ({ revision: previous.revision + 1, description }));
+          }
+          setDirty(true);
+          setDraft((current) => ({ ...current, ...patch }));
+        }}
+      />
       <ContentFields
+        translation={translation}
         ar={ar}
         item={item}
         extraFields={extraFields}
@@ -420,7 +441,7 @@ export function EditorForm({
 
       {footer?.(() => setDirty(true))}
       <div className="flex flex-wrap gap-3">
-        <BrandButton type="submit" disabled={busy || imagePending}>
+        <BrandButton type="submit" disabled={busy || imagePending || translating}>
           {busy ? (ar ? "جارٍ الحفظ…" : "Saving…") : ar ? "حفظ ونشر" : "Save and publish"}
         </BrandButton>
         <BrandButton type="button" variant="outline" disabled={busy} onClick={onCancel}>

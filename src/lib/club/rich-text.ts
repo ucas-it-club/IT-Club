@@ -138,6 +138,16 @@ export function encodeRichText(html: string) {
   return prefix + serialize(parse(html));
 }
 
+export function mapRichText(value: string, transform: (text: string) => string) {
+  if (!isRichText(value)) return transform(value);
+  function visit(node: RichNode | string): RichNode | string {
+    return typeof node === "string"
+      ? transform(node)
+      : { ...node, children: node.children.map(visit) };
+  }
+  return prefix + serialize(parse(value.slice(prefix.length)).map(visit));
+}
+
 export function plainRichText(value: string | undefined) {
   if (!value) return "";
   if (!isRichText(value)) return value;

@@ -42,6 +42,7 @@ for (const lang of ["ar", "en"]) {
           assert.ok(!html.includes('name="' + field + '"'), kind + " / " + field);
       }
       assert.match(html, lang === "ar" ? /حفظ ونشر/ : /Save and publish/);
+      assert.match(html, lang === "ar" ? /ترجمة إلى الإنجليزية/ : /Translate to English/);
       assert.equal(html.includes('name="featured"'), kind === "news");
       if (kind === "news") {
         assert.match(html, lang === "ar" ? /تمييز الخبر/ : /Feature on the home page/);

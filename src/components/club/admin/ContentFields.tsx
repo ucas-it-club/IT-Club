@@ -9,6 +9,7 @@ export type ContentEditorField = {
 };
 
 export function ContentFields({
+  translation,
   ar,
   item,
   extraFields,
@@ -16,6 +17,7 @@ export function ContentFields({
   onDescriptionChange,
 }: {
   ar: boolean;
+  translation: { revision: number; description: string };
   item: Content | null;
   extraFields: readonly ContentEditorField[];
   onDirty: () => void;
@@ -35,9 +37,14 @@ export function ContentFields({
           <span className="mb-2 block">{ar ? a : en}</span>
           {key === "description" || key === "description_en" ? (
             <RichTextEditor
+              key={key === "description_en" ? translation.revision : key}
               name={key}
               required
-              defaultValue={item?.[key] || ""}
+              defaultValue={
+                key === "description_en" && translation.revision
+                  ? translation.description
+                  : item?.[key] || ""
+              }
               dir={key.endsWith("_en") ? "ltr" : "rtl"}
               onDirty={onDirty}
               onValueChange={(value) => onDescriptionChange(key, value)}
