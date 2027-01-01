@@ -4,7 +4,7 @@ import { Languages, LoaderCircle } from "lucide-react";
 import { BrandButton } from "../BrandButton";
 import { supabase } from "@/lib/club/supabase";
 import type { Content, ContentCollection } from "@/lib/club/model";
-import { planTranslation } from "./translate-content";
+import { planTranslation, translationErrorCode, translationMessage } from "./translate-content";
 
 type Props = {
   ar: boolean;
@@ -33,12 +33,7 @@ async function translate(
   const { data, error } = await supabase().functions.invoke("translate-content", {
     body: text ? { kind, text } : { kind, action: "usage" },
   });
-  if (error) {
-    const response = error.context;
-    const code =
-      response instanceof Response ? (await response.json().catch(() => null))?.error : null;
-    throw new Error(code || "unavailable");
-  }
+  if (error) throw new Error(await translationErrorCode(error.context));
   for (const totals of [data?.usage?.day, data?.usage?.month]) {
     if (!Number.isSafeInteger(totals?.requests) || !Number.isSafeInteger(totals?.characters))
       throw new Error("meter");
@@ -60,18 +55,19 @@ export function TranslateButton({
   const cache = useRef(new Map<string, string>());
   const queryClient = useQueryClient();
   const queryKey = ["club-admin", "translation-usage", kind];
-  const { data: usage } = useQuery({
+  const { data: usage, error: usageError } = useQuery({
     queryKey,
     queryFn: async () => (await translate(kind)).usage,
     staleTime: 30000,
     retry: false,
   });
+  const missing = usageError?.message === "missing";
   function format(period: Period) {
     const locale = ar ? "ar" : "en";
     const requests = period.requests.toLocaleString(locale);
     const characters = period.characters.toLocaleString(locale);
     return ar
-      ? requests + " طلبات · " + characters + " حرف"
+      ? "الطلبات " + requests + " · الأحرف " + characters
       : requests + " requests · " + characters + " characters";
   }
   async function run(form: HTMLFormElement) {
@@ -134,26 +130,10 @@ export function TranslateButton({
           : "Translated. Review the English text before saving.",
       );
     } catch (error) {
-      void queryClient.invalidateQueries({ queryKey });
       const code = error instanceof Error ? error.message : "";
-      if (code === "size")
-        setNotice(
-          ar
-            ? "النص طويل جدًا أو فيه تنسيقات كثيرة. لم يتغير النص."
-            : "Text or formatting exceeds the translation limit. Text unchanged.",
-        );
-      else if (code === "busy")
-        setNotice(
-          ar
-            ? "خدمة الترجمة مشغولة. حاول لاحقًا."
-            : "Translation service is busy. Try again later.",
-        );
-      else
-        setNotice(
-          ar
-            ? "تعذّرت الترجمة. لم يتغير النص، حاول لاحقًا."
-            : "Translation failed. Text unchanged. Try again later.",
-        );
+      if (code === "busy" || code === "unavailable" || code === "network" || code === "size")
+        void queryClient.invalidateQueries({ queryKey });
+      setNotice(translationMessage(code, ar));
     } finally {
       onPending(false);
     }
@@ -165,7 +145,7 @@ export function TranslateButton({
       <BrandButton
         type="button"
         variant="outline"
-        disabled={disabled || pending}
+        disabled={disabled || pending || missing}
         aria-busy={pending}
         onClick={(e) => {
           if (e.currentTarget.form) void run(e.currentTarget.form);
@@ -181,10 +161,12 @@ export function TranslateButton({
             : "Translate to English"}
       </BrandButton>
       <span className="text-sm text-muted-foreground" role="status">
-        {notice ||
-          (ar
-            ? "تُرسل النصوص العربية إلى Cloudflare Workers AI عند الضغط فقط."
-            : "Arabic text is sent to Cloudflare Workers AI only when you click.")}
+        {missing
+          ? translationMessage("missing", ar)
+          : notice ||
+            (ar
+              ? "تُرسل النصوص العربية إلى Cloudflare Workers AI عند الضغط فقط."
+              : "Arabic text is sent to Cloudflare Workers AI only when you click.")}
       </span>
       {usage && (
         <div className="flex w-full flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground tabular-nums">
