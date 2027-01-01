@@ -282,3 +282,25 @@ test("restoring a cleared translation reuses this editor's cache", async () => {
   assert.deepEqual(plan.text, []);
   assert.deepEqual(plan.finish([]), { title_en: "News" });
 });
+
+test("missing translation deployment and connectivity errors are actionable without exposing server details", async () => {
+  const { translationErrorCode, translationMessage } = await load(
+    "/src/components/club/admin/translate-content.ts",
+  );
+  for (const [status, body, code] of [
+    [404, { code: "NOT_FOUND", message: "Requested function was not found" }, "missing"],
+    [503, { error: "meter" }, "meter"],
+    [503, { error: "unavailable" }, "setup"],
+    [401, { message: "Invalid JWT" }, "session"],
+    [403, { error: "forbidden" }, "forbidden"],
+    [429, { error: "busy" }, "busy"],
+    [502, { error: "unavailable" }, "unavailable"],
+    [502, { error: "private raw data" }, "unavailable"],
+  ]) {
+    assert.equal(await translationErrorCode(Response.json(body, { status })), code);
+  }
+  assert.equal(await translationErrorCode(new TypeError("fetch failed")), "network");
+  assert.match(translationMessage("missing", true), /غير منشورة/);
+  assert.match(translationMessage("missing", false), /not deployed/);
+  assert.doesNotMatch(translationMessage("private raw data", true), /private/);
+});
