@@ -48,6 +48,7 @@ export function SettingsEditor({ initial, onSave, onDirtyChange }: SettingsEdito
 
   return (
     <form
+      data-admin-save=""
       className="grid gap-5 rounded-3xl border border-border bg-card p-6 sm:grid-cols-2"
       onChange={() => setDirty(true)}
       onSubmit={async (event) => {
