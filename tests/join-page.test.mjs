@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
-import { club, close, hrefs, renderPage, text } from "./helpers/render.mjs";
+import { createElement as h } from "react";
+import { club, close, hrefs, load, render, renderPage, text } from "./helpers/render.mjs";
 
 after(close);
 
@@ -101,4 +102,20 @@ test("the join page asks no server whether applications are open", async () => {
   }
 
   assert.deepEqual(asked, []);
+});
+
+test("the application received screen has a level one heading that keeps its role", async () => {
+  const { ApplicationReceived } = await load("/src/components/club/CommitteeForm.tsx");
+
+  for (const [lang, heading] of [
+    ["ar", "وصل طلبك. شكراً لك!"],
+    ["en", "Application received. Thank you!"],
+  ]) {
+    const markup = await render(h(ApplicationReceived, { lang, committee: ["الإعلام", "Media"] }), {
+      lang,
+    });
+
+    assert.deepEqual(h1s(markup), [heading]);
+    assert.doesNotMatch(markup, /<h1[^>]*role=/);
+  }
 });

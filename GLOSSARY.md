@@ -33,6 +33,11 @@ _Avoid_: finished, old, expired
 The rotating strip of large image tiles at the top of the home page and of the events and news pages. Each tile shows one Event or one news item: its cover image, a date and a title, with a link to the full page. Only Upcoming and Running Events appear in it. When there are none, the most recent Past Event appears with a "Past" mark.
 _Avoid_: carousel, reel, banner
 
+## Hero state
+
+One of the four things the home hero shows between the logo brackets, taking turns: the club name, who we are, the numbers, the slogan.
+_Avoid_: slide, step, story
+
 ## Membership
 
 **Member**:

@@ -85,8 +85,8 @@ const icons: Record<string, LucideIcon> = {
 };
 const chooseTitle: Pair = ["أي لجنة تريد الانضمام إليها؟", "Which committee do you want to join?"];
 
-const closedCard =
-  "mx-auto mt-6 max-w-3xl rounded-[2rem] border border-border bg-card p-8 text-center shadow-card sm:mt-8 sm:p-12";
+const card = "club-panel mx-auto mt-6 max-w-3xl scroll-mt-24 sm:mt-8";
+const closedCard = "club-panel mx-auto mt-6 max-w-2xl p-8 text-center sm:mt-8 sm:p-12";
 
 function JoinClosed({ lang }: { lang: Lang }) {
   const { settings } = useClub();
@@ -127,6 +127,23 @@ function JoinClosed({ lang }: { lang: Lang }) {
         </Link>
       </div>
     </section>
+  );
+}
+
+export function ApplicationReceived({ lang, committee }: { lang: Lang; committee: Pair }) {
+  const t = inLang(lang);
+  return (
+    <div role="status" className={cn(card, "p-10 text-center sm:p-14")}>
+      <h1 className="text-2xl font-extrabold text-primary">
+        {t(["وصل طلبك. شكراً لك!", "Application received. Thank you!"])}
+      </h1>
+      <p className="mt-3 text-muted-foreground">
+        {t([
+          `سنراجع طلبك للانضمام إلى لجنة ${committee[0]} ونراسلك على الواتساب أو البريد.`,
+          `We'll review your application to the ${committee[1]} committee and contact you by WhatsApp or email.`,
+        ])}
+      </p>
+    </div>
   );
 }
 
@@ -499,22 +516,7 @@ export function CommitteeForm() {
     );
   }
 
-  const card =
-    "mx-auto mt-6 max-w-3xl scroll-mt-24 rounded-[2rem] border border-border bg-card shadow-card sm:mt-8";
-
-  if (done)
-    return (
-      <div className={cn(card, "p-10 text-center sm:p-14")}>
-        <h2 role="status" className="text-2xl font-extrabold text-primary">
-          {t(["وصل طلبك. شكراً لك!", "Application received. Thank you!"])}
-        </h2>
-        <p className="mt-3 text-muted-foreground">
-          {ar
-            ? `سنراجع طلبك للانضمام إلى لجنة ${committee!.name[0]} ونراسلك على الواتساب أو البريد.`
-            : `We'll review your application to the ${committee!.name[1]} committee and contact you by WhatsApp or email.`}
-        </p>
-      </div>
-    );
+  if (done) return <ApplicationReceived lang={lang} committee={committee!.name} />;
 
   if (!applicationsOpen(settings) || refused) return <JoinClosed lang={lang} />;
 
@@ -527,6 +529,7 @@ export function CommitteeForm() {
 
   return (
     <form
+      method="post"
       ref={form}
       noValidate
       onSubmit={submit}
@@ -534,13 +537,13 @@ export function CommitteeForm() {
       className={cn(card, "p-5 pt-8 sm:p-8 sm:pt-10")}
     >
       <header className="mb-6">
-        <p className="text-sm font-bold text-muted-foreground">
+        <h1 className="text-sm font-bold text-muted-foreground">
           {committee && step > 0
             ? ar
               ? `لجنة ${committee.name[0]}`
               : `${committee.name[1]} committee`
             : t(["الانضمام إلى النادي", "Join the club"])}
-        </p>
+        </h1>
         <h2 ref={heading} tabIndex={-1} className="mt-2 text-3xl font-extrabold outline-none">
           {t(current.title)}
         </h2>
@@ -587,7 +590,7 @@ export function CommitteeForm() {
               <label
                 key={c.id}
                 className={cn(
-                  "relative flex cursor-pointer items-center gap-3 rounded-2xl border-2 px-3 py-2.5 text-start transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring sm:flex-col sm:gap-1.5 sm:px-4 sm:py-3 sm:text-center",
+                  "club-shape relative flex cursor-pointer items-center gap-3 border-2 px-3 py-2.5 text-start transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring sm:flex-col sm:gap-1.5 sm:px-4 sm:py-3 sm:text-center",
                   on
                     ? "border-primary bg-primary/10"
                     : "border-border bg-background hover-gradient-outline",
@@ -602,7 +605,7 @@ export function CommitteeForm() {
                   </span>
                   <span
                     id={`${id}-blurb`}
-                    className="line-clamp-1 text-sm text-muted-foreground sm:mt-0.5 sm:line-clamp-2"
+                    className="block text-sm text-pretty text-muted-foreground sm:mt-0.5"
                   >
                     {t(c.blurb)}
                   </span>
@@ -640,7 +643,7 @@ export function CommitteeForm() {
         </p>
       )}
 
-      <aside className="mt-6 rounded-2xl bg-muted/60 p-4 text-sm leading-7 text-muted-foreground sm:col-span-2">
+      <aside className="club-shape mt-6 bg-background/60 p-4 text-sm leading-7 text-muted-foreground sm:col-span-2">
         {t([
           "طبيعة العمل التطوعي: العمل ضمن النادي التكنولوجي هو عمل تطوعي لا يُقدَّم مقابل أجر مادي، بل يقوم على التعاون والعطاء وتحمل المسؤولية، والمساهمة في تطوير البيئة الجامعية وتقديم ما ينفع الطلاب.",
           "Volunteer work: work in the IT Club is unpaid. It is based on cooperation, giving, responsibility, and contributing to a better university environment through work that benefits students.",

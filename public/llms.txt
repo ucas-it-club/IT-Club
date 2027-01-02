@@ -10,7 +10,7 @@
 
 ## Pages
 
-- [About](/en/about): vision, mission, goals and committees
+- [About](/en/about): fields of work, events, board and committees
 - [News](/en/news): club news and announcements
 - [Events](/en/events): upcoming and past events
 - [Team](/en/team): the administrative board and committees

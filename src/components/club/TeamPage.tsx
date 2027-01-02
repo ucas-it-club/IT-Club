@@ -11,7 +11,8 @@ import {
 } from "@/lib/club/model";
 import { contentImageUrls } from "@/lib/club/google-drive";
 import { hrefOf } from "@/lib/club/paths";
-import { memberCount, teamGroups, type TeamGroup } from "@/lib/club/team";
+import { countOf, nouns } from "@/lib/club/count";
+import { teamGroups, type TeamGroup } from "@/lib/club/team";
 import { FollowLink } from "./FollowLink";
 import { brandButtonClass } from "./brand-button-styles";
 import { useClub } from "./club-context";
@@ -19,7 +20,15 @@ import { PageHero } from "./PageHero";
 import { Empty } from "./ClubContent";
 import { Reveal } from "./Reveal";
 
-function MemberCard({ member, group, lang }: { member: Content; group: TeamGroup; lang: Lang }) {
+export function MemberCard({
+  member,
+  group,
+  lang,
+}: {
+  member: Content;
+  group: TeamGroup;
+  lang: Lang;
+}) {
   const ar = lang === "ar";
   const name = local(member, "title", lang);
   const typed = group.id === "board" ? local(member, "role", lang) : "";
@@ -28,15 +37,7 @@ function MemberCard({ member, group, lang }: { member: Content; group: TeamGroup
   const profile = member.profileEnabled !== false;
   const content = (
     <>
-      <img src={logo} alt="" width={28} height={36} className="team-mark" />
-      {photo ? (
-        <img src={photo} alt="" loading="lazy" width={480} height={600} className="team-cutout" />
-      ) : (
-        <svg viewBox="0 0 80 100" className="team-silhouette" aria-hidden="true">
-          <circle cx="40" cy="29" r="13" />
-          <path d="M17 100V68c0-15 10-24 23-24s23 9 23 24v32z" />
-        </svg>
-      )}
+      <Portrait photo={photo} />
       <div className="team-card-text">
         <h3>
           <span>{name}</span>
@@ -78,7 +79,7 @@ const joinText = {
   },
 } as const;
 
-function JoinBlock() {
+export function JoinBlock() {
   const { lang, settings } = useClub();
   const ar = lang === "ar";
   const instagram = safeUrl(settings.instagram);
@@ -119,8 +120,8 @@ export function TeamPage() {
         intro={
           total > 0 &&
           (ar
-            ? `${memberCount(total, lang)} في فريق النادي.`
-            : `${memberCount(total, lang)} on the club team.`)
+            ? `${countOf(total, lang, nouns.member)} في فريق النادي.`
+            : `${countOf(total, lang, nouns.member)} on the club team.`)
         }
       />
 
@@ -150,7 +151,7 @@ export function TeamPage() {
               <div className="team-side">
                 <h2 id={`team-${group.id}`}>{text(group.name)}</h2>
                 {text(group.purpose) && <p>{text(group.purpose)}</p>}
-                <p className="team-count">{memberCount(group.members.length, lang)}</p>
+                <p className="team-count">{countOf(group.members.length, lang, nouns.member)}</p>
               </div>
               <ul className="team-grid">
                 {group.members.map((member, index) => (
@@ -166,5 +167,28 @@ export function TeamPage() {
 
       <JoinBlock />
     </div>
+  );
+}
+
+export function Portrait({ photo, alt = "" }: { photo: string | undefined; alt?: string }) {
+  return (
+    <>
+      <img src={logo} alt="" width={28} height={36} className="team-mark" />
+      {photo ? (
+        <img
+          src={photo}
+          alt={alt}
+          loading="lazy"
+          width={480}
+          height={600}
+          className="team-cutout"
+        />
+      ) : (
+        <svg viewBox="0 0 80 100" className="team-silhouette" aria-hidden="true">
+          <circle cx="40" cy="29" r="13" />
+          <path d="M17 100V68c0-15 10-24 23-24s23 9 23 24v32z" />
+        </svg>
+      )}
+    </>
   );
 }

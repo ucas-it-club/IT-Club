@@ -6,6 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { inLang } from "@/lib/club/model";
 import { sendFeedback } from "@/lib/club/public-api";
+import { brandButtonClass } from "./brand-button-styles";
+import { cn } from "@/lib/utils";
 import {
   feedbackError,
   feedbackKinds,
@@ -55,8 +57,8 @@ export function FeedbackPage() {
   );
 
   return (
-    <section className="mx-auto max-w-2xl py-8 sm:py-12" aria-labelledby="feedback-heading">
-      <h1 id="feedback-heading" className="text-3xl font-black sm:text-4xl">
+    <section className="club-panel mx-auto max-w-2xl p-5 sm:p-8" aria-labelledby="feedback-heading">
+      <h1 id="feedback-heading" className="text-2xl font-black text-primary sm:text-3xl">
         {t(["ملاحظات على الموقع", "Site feedback"])}
       </h1>
       <p className="mt-3 leading-8 text-muted-foreground">
@@ -68,7 +70,7 @@ export function FeedbackPage() {
 
       {sent ? (
         <SuccessPulse on={sent}>
-          <div role="status" className="mt-8 rounded-2xl border border-border bg-card p-6">
+          <div role="status" className="club-shape mt-8 bg-background/60 p-6">
             <p className="text-lg font-bold">
               {t(["وصلتنا ملاحظتك، شكرًا لك!", "Got it, thank you!"])}
             </p>
@@ -85,22 +87,28 @@ export function FeedbackPage() {
           </div>
         </SuccessPulse>
       ) : (
-        <form onSubmit={(e) => void submit(e)} className="mt-8 space-y-6">
+        <form method="post" onSubmit={(e) => void submit(e)} className="mt-8 space-y-6">
           <fieldset>
             <legend className="mb-3 text-sm font-bold">{t(["نوع الملاحظة", "Kind"])}</legend>
-            <div role="radiogroup" className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2">
               {(Object.keys(feedbackKinds) as FeedbackKind[]).map((key) => (
-                <BrandButton
+                <label
                   key={key}
-                  type="button"
-                  role="radio"
-                  aria-checked={kind === key}
-                  variant={kind === key ? "primary" : "outline"}
-                  size="sm"
-                  onClick={() => setKind(key)}
+                  className={cn(
+                    brandButtonClass(kind === key ? "primary" : "outline", "sm"),
+                    "cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+                  )}
                 >
+                  <input
+                    type="radio"
+                    name="kind"
+                    value={key}
+                    checked={kind === key}
+                    onChange={() => setKind(key)}
+                    className="sr-only"
+                  />
                   {t(feedbackKinds[key])}
-                </BrandButton>
+                </label>
               ))}
             </div>
           </fieldset>
@@ -155,13 +163,13 @@ export function FeedbackPage() {
           {error && (
             <p
               role="alert"
-              className="rounded-xl border border-primary/30 bg-primary/5 p-4 text-primary"
+              className="club-shape border border-primary/30 bg-primary/5 p-4 text-primary"
             >
               {error}
             </p>
           )}
 
-          <BrandButton type="submit" disabled={busy || !message.trim()}>
+          <BrandButton type="submit" disabled={busy}>
             {busy ? t(["جارٍ الإرسال…", "Sending…"]) : t(["إرسال", "Send"])}
           </BrandButton>
         </form>

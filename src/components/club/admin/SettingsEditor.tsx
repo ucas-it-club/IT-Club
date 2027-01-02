@@ -22,6 +22,10 @@ const settingFields: Record<TextSetting, [string, string]> = {
   github: ["GitHub", "GitHub"],
 };
 
+const shownFields = Object.entries(settingFields).filter(
+  ([key]) => !/^(vision|mission|goals)/.test(key),
+);
+
 type SettingsEditorProps = {
   initial: Settings;
   onSave: (value: Settings) => Promise<void>;
@@ -66,7 +70,7 @@ export function SettingsEditor({ initial, onSave, onDirtyChange }: SettingsEdito
         }
       }}
     >
-      {Object.entries(settingFields).map(([key, pair]) => (
+      {shownFields.map(([key, pair]) => (
         <label key={key} className="block">
           <span className="mb-2 block text-sm font-bold">{pair[ar ? 0 : 1]}</span>
           {["vision", "mission", "goals"].some((prefix) => key.startsWith(prefix)) ? (

@@ -51,14 +51,14 @@ export const pages = {
   },
   about: {
     ar: {
-      title: "من نحن | رؤية ورسالة النادي التكنولوجي UCAS",
+      title: "من نحن | النادي التكنولوجي UCAS",
       description:
-        "تعرف على رؤية النادي التكنولوجي UCAS ورسالته ولجانه الثلاث، ومجالات عمله: تطبيقات الموبايل، مواقع الويب، الألعاب، والوسائط المتعددة.",
+        "تعرف على النادي التكنولوجي UCAS ولجانه الثلاث، ومجالات عمله: تطبيقات الموبايل، مواقع الويب، الألعاب، والوسائط المتعددة.",
     },
     en: {
-      title: "About Us | UCAS IT Club Vision & Mission",
+      title: "About Us | UCAS IT Club",
       description:
-        "Discover UCAS IT Club's vision, mission, and committees — working across mobile apps, web development, games, and multimedia.",
+        "Discover UCAS IT Club and its committees — working across mobile apps, web development, games, and multimedia.",
     },
   },
   members: {
