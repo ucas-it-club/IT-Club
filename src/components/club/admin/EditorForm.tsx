@@ -225,6 +225,7 @@ export function EditorForm({
 
   return (
     <form
+      data-admin-save=""
       onSubmit={save}
       onChange={(event) => {
         setDirty(true);

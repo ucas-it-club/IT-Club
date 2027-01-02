@@ -1,4 +1,6 @@
 import { registrationKey, newsKey } from "@/lib/club/admin-queries";
+import { extra, actions } from "@/lib/club/admin-commands";
+import { AdminPalette } from "./AdminPalette";
 import { DashboardLink } from "./DashboardLink";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useBlocker, useLocation, useNavigate } from "@tanstack/react-router";
@@ -93,26 +95,6 @@ const colors: Partial<Record<DashboardPage, string>> = {
   contactMessages: "jade",
   feedback: "violet",
 };
-const extra = {
-  dashboard: ["نظرة عامة", "Overview"],
-  review: ["صندوق المراجعة", "Review inbox"],
-  agenda: ["أجندة النادي", "Club agenda"],
-  more: ["كل الأقسام", "All sections"],
-  add: ["إضافة جديدة", "Add new"],
-  search: ["البحث", "Search"],
-  calendar: ["التقويم", "Calendar"],
-  updates: ["أحدث المحتوى", "Latest content"],
-  account: ["حسابي", "My account"],
-} as const;
-const actions = {
-  members: ["إضافة عضو", "Add member"],
-  events: ["إنشاء فعالية", "Create event"],
-  news: ["كتابة خبر", "Write news"],
-  partners: ["إضافة شراكة", "Add partnership"],
-  media: ["رفع صورة", "Upload image"],
-  achievements: ["الإنجازات", "Achievements"],
-  contributions: ["المساهمات", "Contributions"],
-} as const;
 const queue = ["joinRequests", "contactMessages", "feedback"] as const;
 const groups = [
   ["", "", ["dashboard", "review", "agenda"]],
@@ -154,6 +136,7 @@ export function AdminDashboard({ role, user, sections, renderSection }: Props) {
   const { dark, toggle } = useTheme();
   const [paused, pause] = useState(false);
   const [week, setWeek] = useState(0);
+  const [palette, setPalette] = useState<"search" | "help" | null>(null);
   const [term, setTerm] = useState("");
   const [dirty, setDirty] = useState(false);
   const [today, setToday] = useState(() => dayKey(new Date()));
@@ -197,6 +180,7 @@ export function AdminDashboard({ role, user, sections, renderSection }: Props) {
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (
+        palette ||
         e.key !== "/" ||
         e.metaKey ||
         e.ctrlKey ||
@@ -211,7 +195,7 @@ export function AdminDashboard({ role, user, sections, renderSection }: Props) {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [page, navigate]);
+  }, [page, navigate, palette]);
 
   const summary = useQuery({
     queryKey: ["dashboard-applications", user.id, today, week],
@@ -247,7 +231,11 @@ export function AdminDashboard({ role, user, sections, renderSection }: Props) {
     queryFn: loadNews,
     enabled:
       canEditNews &&
-      (general || page === "search" || page === "updates" || (page === "news" && !!target)),
+      (palette === "search" ||
+        general ||
+        page === "search" ||
+        page === "updates" ||
+        (page === "news" && !!target)),
     refetchInterval: 60000,
     retry: false,
     gcTime: 0,
@@ -678,6 +666,14 @@ export function AdminDashboard({ role, user, sections, renderSection }: Props) {
   return (
     <div className={"uc-dashboard" + (paused ? " still" : "")}>
       <SiteBackground />
+      <AdminPalette
+        ar={ar}
+        tabs={sections.tabs}
+        entries={entries}
+        mode={palette}
+        setMode={setPalette}
+        go={(hash) => void navigate({ hash, viewTransition: false })}
+      />
       <div className="workarea">
         <header className="tools">
           <AdminNavigation
@@ -687,11 +683,16 @@ export function AdminDashboard({ role, user, sections, renderSection }: Props) {
             dashboard={{ label, totals, username }}
           />
           {brand}
-          <DashboardLink hash="search" className="find" aria-label={label("search")}>
+          <button
+            type="button"
+            onClick={() => setPalette("search")}
+            className="find"
+            aria-label={label("search")}
+          >
             <Search size={19} />
             <span>{ar ? "بحث في النادي…" : "Search club…"}</span>
-            <kbd>/</kbd>
-          </DashboardLink>
+            <kbd>Ctrl K</kbd>
+          </button>
           <div className="spacer" />
           {site}
           <div className="divider" />
