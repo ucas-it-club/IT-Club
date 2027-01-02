@@ -128,6 +128,23 @@ function isH3SwallowedErrorBody(body: string): boolean {
 
 const retiredHost = "ucas.itclub-143.workers.dev";
 
+const committeeHosts = new Set([
+  "events.ucasit.club",
+  "media.ucasit.club",
+  "communications.ucasit.club",
+  "partnerships.ucasit.club",
+]);
+
+export function committeeEntry(request: Request): Response | undefined {
+  if (request.method !== "GET" && request.method !== "HEAD") return undefined;
+  const url = new URL(request.url);
+  if (!committeeHosts.has(url.hostname)) return undefined;
+  if (url.pathname === "/") url.pathname = "/admin";
+  else if (url.pathname === "/en" || url.pathname === "/en/") url.pathname = "/en/admin";
+  else return undefined;
+  return Response.redirect(url.href, 302);
+}
+
 function permanentMove(request: Request): Response | undefined {
   if (request.method !== "GET" && request.method !== "HEAD") return undefined;
 
@@ -221,7 +238,7 @@ export { cacheableHtml, htmlCacheKey };
 export default {
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- opaque platform env/context, forwarded untouched
   async fetch(request: Request, env: unknown, ctx: unknown) {
-    const moved = permanentMove(request);
+    const moved = committeeEntry(request) ?? permanentMove(request);
 
     if (moved) return moved;
 
